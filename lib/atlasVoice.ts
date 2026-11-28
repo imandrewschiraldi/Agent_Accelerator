@@ -382,50 +382,126 @@ export function toSpeakableText(answer: string): string {
 // also notoriously empty until the async 'voiceschanged' event fires on
 // first load, so the pick is cached and re-attempted on that event rather
 // than looked up fresh (and wrongly empty) on every speak() call.
+//
+// Which named voices exist at all is entirely up to the browser/OS (Edge's
+// "Online (Natural)" voices don't exist in Chrome; macOS's "Daniel" isn't
+// installed unless downloaded; "Google UK English Male" depends on Chrome
+// having network access to Google's voice service) — a fixed priority list
+// of exact names silently falls through to whatever's left on a machine
+// that has none of them. Scoring every available voice by name/quality
+// hints instead means SOME crisp male-leaning voice gets picked on any
+// machine that has one, under any name. This is a stock OS/browser voice
+// picked for character, not a clone of the (copyrighted) MCU JARVIS voice
+// itself, which this deliberately doesn't attempt.
 let resolvedVoice: SpeechSynthesisVoice | null = null;
 let voiceListenerAttached = false;
+const VOICE_OVERRIDE_STORAGE_KEY = "atlas-voice-name";
+// A user-picked exact voice name (see setVoiceOverride) always wins over
+// the heuristic below — the only way to actually guarantee a specific
+// sound, since this module can't know what's installed on someone's
+// machine, or hear it, ahead of time.
+let manualVoiceName: string | null = null;
+
+const MALE_NAME_HINTS = [
+  /\bryan\b/i, /\bthomas\b/i, /\bguy\b/i, /\bdavis\b/i, /\bdaniel\b/i,
+  /\baaron\b/i, /\boliver\b/i, /\bdavid\b/i, /\bmark\b/i, /\balex\b/i,
+  /\beric\b/i, /\bgordon\b/i, /\bjames\b/i, /\barthur\b/i, /\bfred\b/i,
+];
+const FEMALE_NAME_HINTS = [
+  /\bzira\b/i, /\bsamantha\b/i, /\bvictoria\b/i, /\bkaren\b/i, /\bmoira\b/i,
+  /\btessa\b/i, /\bsusan\b/i, /\ballison\b/i, /\bava\b/i, /\bserena\b/i,
+  /\bfiona\b/i, /\bkate\b/i, /\bzoe\b/i, /\bamy\b/i, /\bemma\b/i,
+];
+
+function scoreVoice(v: SpeechSynthesisVoice): number {
+  let score = 0;
+  if (/\bmale\b/i.test(v.name) && !/female/i.test(v.name)) score += 40;
+  if (/female/i.test(v.name)) score -= 60;
+  if (MALE_NAME_HINTS.some((re) => re.test(v.name))) score += 50;
+  if (FEMALE_NAME_HINTS.some((re) => re.test(v.name))) score -= 50;
+  // "Online (Natural)"/"Neural" network voices are a different, far
+  // higher-fidelity engine than the old local OS defaults — a bigger
+  // factor in sounding crisp/non-robotic than which name got picked.
+  if (/online \(natural\)|neural|natural/i.test(v.name)) score += 25;
+  if (!v.localService) score += 10;
+  if (v.lang === "en-GB") score += 8; // clipped/formal delivery, closest to the reference character
+  else if (v.lang.startsWith("en")) score += 5;
+  return score;
+}
 
 function pickBestVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
-  const byNamePattern = (pattern: RegExp) => voices.find((v) => pattern.test(v.name));
-  return (
-    // A calm, crisp, formal-sounding male voice — the closest the Web
-    // Speech API gets to a "JARVIS-like" assistant register, in priority
-    // order of actual audio quality. This is a stock OS/browser voice
-    // picked for character, not a clone of the (copyrighted) MCU JARVIS
-    // voice itself, which this deliberately doesn't attempt. UK English
-    // ones are preferred first — the clipped, formal delivery reads
-    // closest to that vibe. Covers Edge's "Online (Natural)" male voices,
-    // macOS/Safari's "Daniel", and Chrome's "Google UK English Male".
-    byNamePattern(/Microsoft Ryan Online \(Natural\)/i) ||
-    byNamePattern(/Microsoft Thomas Online \(Natural\)/i) ||
-    byNamePattern(/^Daniel$/i) ||
-    byNamePattern(/Google UK English Male/i) ||
-    byNamePattern(/Microsoft Guy Online \(Natural\)/i) ||
-    byNamePattern(/Microsoft Davis Online \(Natural\)/i) ||
-    byNamePattern(/Natural/i) || // any other Edge "Online (Natural)" voice
-    byNamePattern(/Google US English/i) || // Chrome's higher-quality network voice
-    byNamePattern(/Samantha/i) || // macOS/Safari's good default
-    voices.find((v) => v.lang === "en-US" && !v.localService) || // any other non-local (network) en-US voice
-    voices.find((v) => v.lang.startsWith("en")) ||
-    voices[0]
-  );
+  const english = voices.filter((v) => v.lang.startsWith("en"));
+  const pool = english.length ? english : voices;
+  return pool.reduce((best, v) => (scoreVoice(v) > scoreVoice(best) ? v : best), pool[0]);
+}
+
+// Cached, not recomputed on every listAvailableVoices() call — it's read
+// via useSyncExternalStore, which requires a stable (Object.is-equal)
+// snapshot between renders unless notify() actually fired, or React
+// re-invokes getSnapshot in a loop warning about an unstable result.
+let cachedVoiceList: { name: string; lang: string }[] = [];
+
+function resolveVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  cachedVoiceList = voices
+    .map((v) => ({ name: v.name, lang: v.lang }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const override = manualVoiceName ? voices.find((v) => v.name === manualVoiceName) : undefined;
+  resolvedVoice = override ?? pickBestVoice(voices);
+  notify();
 }
 
 function ensureVoiceResolved() {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   if (!voiceListenerAttached) {
     voiceListenerAttached = true;
-    window.speechSynthesis.onvoiceschanged = () => {
-      resolvedVoice = pickBestVoice(window.speechSynthesis.getVoices());
-    };
+    window.speechSynthesis.onvoiceschanged = resolveVoice;
   }
-  if (!resolvedVoice) {
-    resolvedVoice = pickBestVoice(window.speechSynthesis.getVoices());
+  if (!resolvedVoice) resolveVoice();
+}
+
+/** Every voice this browser currently exposes — only populated once the
+ *  async 'voiceschanged' event has fired at least once (see above), so a
+ *  caller should resubscribe via subscribe()/notify rather than call this
+ *  once and assume it's complete. */
+export function listAvailableVoices(): { name: string; lang: string }[] {
+  return cachedVoiceList;
+}
+
+export function getVoiceOverride() {
+  return manualVoiceName;
+}
+
+/** The voice actually in use right now — whichever of the user's own pick
+ *  or the auto-picked best-available voice last resolved. */
+export function getResolvedVoiceName() {
+  return resolvedVoice?.name ?? null;
+}
+
+/** Lets the user pick an exact voice by name from their own browser's own
+ *  list (see listAvailableVoices) — the only way to guarantee a specific
+ *  sound, since no heuristic here can know what's actually installed on a
+ *  given machine or hear how it sounds. Pass null to go back to the
+ *  automatic best-available pick. */
+export function setVoiceOverride(name: string | null) {
+  manualVoiceName = name;
+  try {
+    if (name) window.localStorage.setItem(VOICE_OVERRIDE_STORAGE_KEY, name);
+    else window.localStorage.removeItem(VOICE_OVERRIDE_STORAGE_KEY);
+  } catch {
+    // Private browsing / storage disabled — the pick still applies for
+    // the rest of this session, just won't be remembered next visit.
   }
+  resolveVoice();
 }
 
 if (typeof window !== "undefined") {
+  try {
+    manualVoiceName = window.localStorage.getItem(VOICE_OVERRIDE_STORAGE_KEY);
+  } catch {
+    // Private browsing / storage disabled — just starts on the automatic pick.
+  }
   // Kick off voice loading as soon as this module runs client-side, so a
   // voice is already resolved by the time the first reply needs speaking
   // rather than falling back to the default on that first call.
