@@ -12,7 +12,7 @@ import { ThemeMenu } from "@/components/portal/ThemeMenu";
 import * as atlasVoice from "@/lib/atlasVoice";
 
 type Role = "ADMIN" | "MANAGER" | "AGENT";
-type Profile = { name: string; profileImageUrl: string | null };
+type Profile = { name: string; profileImageUrl: string | null; timeZone?: string | null };
 
 type Source = { uri: string; title: string };
 type CrmRecord = { label: string; href: string };
@@ -126,7 +126,34 @@ function useAtlasContext() {
   return { pathname, label, line };
 }
 
-function AtlasAssistant() {
+// "Good morning"/"Good afternoon" + first name, read in the viewer's own
+// profile time zone (not the server's) — noon is the cutoff, per spec.
+// Falls back to the browser's local zone when no profile time zone is set
+// yet, same fallback CalendarWidget's own shiftToZone already uses.
+function buildWakeGreeting(firstName: string, timeZone?: string | null): string {
+  let hour = new Date().getHours();
+  try {
+    hour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        hourCycle: "h23",
+        timeZone: timeZone || undefined,
+      }).format(new Date()),
+    );
+  } catch {
+    // Unrecognized time zone string — already defaulted to local above.
+  }
+  const partOfDay = hour < 12 ? "Good morning" : "Good afternoon";
+  return firstName ? `${partOfDay}, ${firstName}.` : `${partOfDay}.`;
+}
+
+function AtlasAssistant({
+  firstName,
+  timeZone,
+}: {
+  firstName: string;
+  timeZone?: string | null;
+}) {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -179,6 +206,17 @@ function AtlasAssistant() {
   function openPanel() {
     setOpen(true);
     requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  // The actual "Hey Atlas"/widget-click wake handler — not Cmd/Ctrl+K,
+  // which just opens the panel to type into. Opens the panel and speaks a
+  // time-of-day greeting; speak() itself resumes listening once it's done
+  // (see atlasVoice.ts), so no explicit "start listening" call is needed
+  // here — saying nothing else after the greeting just falls through to
+  // the normal wake-grace/conversation-timeout handling already in place.
+  function greetAndWake() {
+    openPanel();
+    atlasVoice.speak(buildWakeGreeting(firstName, timeZone), () => {});
   }
 
   // Global Cmd/Ctrl+K opens (or focuses, if already open) this panel from
@@ -245,7 +283,7 @@ function AtlasAssistant() {
   // though it's just a module-level variable assignment underneath).
   useEffect(() => {
     atlasVoice.setHandlers({
-      onWake: openPanel,
+      onWake: greetAndWake,
       onCommand: (text) => void submitQuestion(text),
     });
   });
@@ -689,7 +727,7 @@ export function TopBarActions({
         className="absolute top-0 left-4 z-40 hidden items-center sm:left-6 lg:left-10 lg:flex"
         style={{ height: HEADER_HEIGHT }}
       >
-        <AtlasAssistant />
+        <AtlasAssistant firstName={name.split(" ")[0] || name} timeZone={profile?.timeZone} />
       </div>
       {!isVault && (
         <div

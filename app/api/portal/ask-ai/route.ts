@@ -563,13 +563,18 @@ export async function POST(req: NextRequest) {
     const responseParts: Array<Record<string, unknown>> =
       data?.candidates?.[0]?.content?.parts ?? [];
     const functionCallPart = responseParts.find((p) => p.functionCall) as
-      | { functionCall: { name: string; args?: { query?: string } } }
+      | { functionCall: { name: string; args?: { query?: string } }; thoughtSignature?: string }
       | undefined;
 
     if (functionCallPart) {
       const { name, args } = functionCallPart.functionCall;
       const query = args?.query ?? "";
-      contents.push({ role: "model", parts: [{ functionCall: functionCallPart.functionCall }] });
+      // Echo back the ENTIRE original part object, not a reconstructed
+      // { functionCall } — newer Gemini models attach a `thoughtSignature`
+      // alongside the functionCall and reject the next round with a 400
+      // ("missing a thought_signature") if it isn't round-tripped back
+      // exactly as received.
+      contents.push({ role: "model", parts: [functionCallPart] });
 
       if (name === "search_crm") {
         const result = await searchCrm(guard.session.user.id, query);

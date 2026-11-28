@@ -114,9 +114,21 @@ export function setHandlers(handlers: {
 // Lets something other than the wake word itself open the panel — e.g. the
 // Overview page's clickable A.T.L.A.S. HUD widget — by reusing the exact
 // same handler the real wake word already calls, rather than wiring up a
-// second, separate "open the panel" channel.
+// second, separate "open the panel" channel. Mirrors the real wake-word
+// branch of handleResult (minus the transcript parsing, since there's no
+// speech yet) so a manual trigger leaves Atlas in exactly the same
+// state — actively capturing, conversation open — as actually saying
+// "Hey Atlas" would.
 export function triggerWakeManually() {
+  playChime();
+  status = "capturing";
+  conversationActive = true;
+  capturedFinal = "";
+  captureBuffer = "";
   onWake?.();
+  armSilenceTimer();
+  armConversationTimer();
+  notify();
 }
 
 function clearSilenceTimer() {
@@ -128,6 +140,10 @@ function clearSilenceTimer() {
 
 function armSilenceTimer() {
   clearSilenceTimer();
+  // Atlas is mid-reply (e.g. speaking a wake greeting right as this fires)
+  // — nothing to wait on from the user yet, and speak()'s own onend is
+  // what resumes listening once it's actually done talking.
+  if (status === "speaking") return;
   const delay = captureBuffer.trim() ? SILENCE_AUTO_SEND_MS : WAKE_GRACE_MS;
   silenceTimer = setTimeout(() => {
     const text = captureBuffer.trim();

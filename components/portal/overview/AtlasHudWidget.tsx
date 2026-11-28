@@ -19,7 +19,17 @@ export function AtlasHudWidget() {
     atlasVoice.getStatus,
     () => "off" as atlasVoice.VoiceStatus,
   );
-  const active = voiceStatus === "capturing" || voiceStatus === "speaking";
+  const conversationActive = useSyncExternalStore(
+    atlasVoice.subscribe,
+    atlasVoice.getConversationActive,
+    () => false,
+  );
+  // "standby" + conversationActive is still actively listening — Atlas
+  // just isn't mid-command — same distinction TopBarActions' pill makes.
+  const active =
+    voiceStatus === "capturing" ||
+    voiceStatus === "speaking" ||
+    (voiceStatus === "standby" && conversationActive);
 
   function activate() {
     if (voiceStatus === "off" || voiceStatus === "unsupported") {
