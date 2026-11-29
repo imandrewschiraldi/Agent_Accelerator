@@ -250,7 +250,7 @@ export const F90_PHASES: F90Phase[] = [
           {
             heading: "1. Open & Discover",
             prompt:
-              "Follow the approved call script to build rapport and establish urgency, then complete the Client Suitability Sheet (health history, medications, budget, and coverage goals) while you're still on the phone — pick the lead below and fill it out live, right here, or on that lead's own detail page.",
+              "Follow the approved call script to build rapport and establish urgency, then complete the Client Suitability Sheet (health history, medications, budget, and coverage goals) while you're still on the phone — print it out, or fill in the digital copy on that lead's own detail page as you go.",
           },
           {
             heading: "2. Field Underwrite",

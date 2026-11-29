@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Input, Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import {
@@ -104,6 +105,26 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
   const [form, setForm] = useState<SuitabilityLead>(lead);
   const [saving, setSaving] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  // Starts open if a spouse has already been filled in (so existing data
+  // is never hidden behind a click), collapsed otherwise — most leads
+  // don't have a second applicant, so showing a full blank field grid for
+  // one up front reads as more work than there actually is.
+  const [spouseOpen, setSpouseOpen] = useState(() =>
+    Boolean(
+      lead.client2FirstName ||
+        lead.client2LastName ||
+        lead.client2Age ||
+        lead.client2Occupation ||
+        lead.client2DateOfBirth ||
+        lead.client2Height ||
+        lead.client2Weight ||
+        lead.client2Surgeries ||
+        lead.client2Medications ||
+        lead.client2Smoker != null ||
+        lead.client2Bankruptcy != null ||
+        lead.client2DuiFelony != null,
+    ),
+  );
 
   function set<K extends keyof SuitabilityLead>(key: K, value: SuitabilityLead[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -269,32 +290,42 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
         </div>
 
         <div>
-          <p className={sectionLabel}>Client 2</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {textField("client2FirstName", "First Name")}
-            {textField("client2LastName", "Last Name")}
-            {numField("client2Age", "Age")}
-            {textField("client2Occupation", "Occupation")}
-            {textField("client2DateOfBirth", "Date of Birth", undefined, "date")}
-            {yesNoField("client2Smoker", "Smoker")}
-            {textField("client2Height", "Height", "e.g. 5'4\"")}
-            {textField("client2Weight", "Weight", "e.g. 150 lbs")}
-            {yesNoField("client2Bankruptcy", "Bankruptcies in last 10 yrs?")}
-            {yesNoField("client2DuiFelony", "DUIs or felonies on record?")}
-            <div className="sm:col-span-3">
-              {textField("client2Surgeries", "Major surgeries in the last 20 years")}
+          <button
+            type="button"
+            onClick={() => setSpouseOpen((open) => !open)}
+            className={`flex w-full items-center gap-1.5 text-left ${sectionLabel}`}
+            aria-expanded={spouseOpen}
+          >
+            <ChevronRight className={`h-3.5 w-3.5 transition-transform ${spouseOpen ? "rotate-90" : ""}`} />
+            Spouse
+          </button>
+          {spouseOpen && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {textField("client2FirstName", "First Name")}
+              {textField("client2LastName", "Last Name")}
+              {numField("client2Age", "Age")}
+              {textField("client2Occupation", "Occupation")}
+              {textField("client2DateOfBirth", "Date of Birth", undefined, "date")}
+              {yesNoField("client2Smoker", "Smoker")}
+              {textField("client2Height", "Height", "e.g. 5'4\"")}
+              {textField("client2Weight", "Weight", "e.g. 150 lbs")}
+              {yesNoField("client2Bankruptcy", "Bankruptcies in last 10 yrs?")}
+              {yesNoField("client2DuiFelony", "DUIs or felonies on record?")}
+              <div className="sm:col-span-3">
+                {textField("client2Surgeries", "Major surgeries in the last 20 years")}
+              </div>
+              <div className="sm:col-span-3">
+                <label className={label}>Prescription Medications</label>
+                <textarea
+                  value={form.client2Medications ?? ""}
+                  rows={2}
+                  onChange={(e) => set("client2Medications", e.target.value)}
+                  onBlur={(e) => commit("client2Medications", e.target.value)}
+                  className="w-full resize-none rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
+                />
+              </div>
             </div>
-            <div className="sm:col-span-3">
-              <label className={label}>Prescription Medications</label>
-              <textarea
-                value={form.client2Medications ?? ""}
-                rows={2}
-                onChange={(e) => set("client2Medications", e.target.value)}
-                onBlur={(e) => commit("client2Medications", e.target.value)}
-                className="w-full resize-none rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
-              />
-            </div>
-          </div>
+          )}
         </div>
 
         <div>
