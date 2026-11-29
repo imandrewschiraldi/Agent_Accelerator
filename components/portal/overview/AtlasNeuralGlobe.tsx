@@ -97,8 +97,25 @@ const GLYPHS = "ABCDEFGHJKLMNPRSTUVXYZ0123456789";
 
 type Pulse = { a: number; prev: number; b: number; p: number; sp: number; hops: number };
 
-export function AtlasNeuralGlobe({ className }: { className?: string }) {
+export function AtlasNeuralGlobe({
+  className,
+  active,
+}: {
+  className?: string;
+  // Omit this to get the original standalone demo behavior (its own
+  // click-to-toggle/double-click-to-restart interactivity, rendered as its
+  // own role="button"). Pass a boolean to hand control to a consumer
+  // instead — e.g. driven by this app's real A.T.L.A.S. voice status —
+  // which also drops the globe's own click handling and button semantics,
+  // since a consumer doing this is expected to own the actual click
+  // target (nesting one interactive element inside another is invalid).
+  active?: boolean;
+}) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const clockRef = useRef<HTMLElement>(null);
   const dateRef = useRef<HTMLElement>(null);
@@ -115,6 +132,13 @@ export function AtlasNeuralGlobe({ className }: { className?: string }) {
     if (!stage || !cv) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
+
+    // Captured once at mount — a consumer either drives this instance via
+    // the `active` prop for its whole lifetime, or never does; the live
+    // value when controlled flows through activeRef instead, read fresh
+    // every frame below, without needing to re-run this whole setup
+    // effect (which would replay the boot sequence) on every change.
+    const controlled = active !== undefined;
 
     // Off-screen buffers — never appended to the DOM, just drawn into and
     // then composited onto the visible canvas each frame (scene + a
@@ -400,6 +424,7 @@ export function AtlasNeuralGlobe({ className }: { className?: string }) {
       last = now;
       const spd = reduce ? 0.2 : 1;
       lastDt = dt * spd;
+      if (controlled) talkTarget = activeRef.current ? 1 : 0;
       talk += (talkTarget - talk) * Math.min(1, dt * 3);
       t += dt * spd * (1 + talk * 0.6);
       bootT += dt;
@@ -427,10 +452,10 @@ export function AtlasNeuralGlobe({ className }: { className?: string }) {
     // Mirrors the original demo's own interaction exactly: a single click
     // toggles talkTarget (frame() eases `talk` toward it, which drives the
     // voice-ring/LISTENING state), a double-click restarts the whole boot
-    // sequence from zero. Nothing here is wired to this app's real
-    // A.T.L.A.S. voice state — this component is purely the visual,
-    // reusable globe; a consumer that wants it driven by real status
-    // would replace this block with its own control instead.
+    // sequence from zero. Only attached in standalone/demo mode — when
+    // `active` is controlled externally, frame() overrides talkTarget from
+    // activeRef every frame instead (see above), and this globe has no
+    // button semantics of its own for a consumer to collide with.
     let clickTimer: ReturnType<typeof setTimeout> | null = null;
     const toggle = () => {
       talkTarget = talkTarget ? 0 : 1;
@@ -456,26 +481,38 @@ export function AtlasNeuralGlobe({ className }: { className?: string }) {
       }
       if (e.key === "r") bootT = 0;
     };
-    stage.addEventListener("click", onClick);
-    stage.addEventListener("dblclick", onDblClick);
-    stage.addEventListener("keydown", onKeyDown);
+    if (!controlled) {
+      stage.addEventListener("click", onClick);
+      stage.addEventListener("dblclick", onDblClick);
+      stage.addEventListener("keydown", onKeyDown);
+    }
 
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(hudInterval);
       ro.disconnect();
-      stage.removeEventListener("click", onClick);
-      stage.removeEventListener("dblclick", onDblClick);
-      stage.removeEventListener("keydown", onKeyDown);
+      if (!controlled) {
+        stage.removeEventListener("click", onClick);
+        stage.removeEventListener("dblclick", onDblClick);
+        stage.removeEventListener("keydown", onKeyDown);
+      }
     };
+    // `active`'s initial value only decides controlled-vs-standalone mode
+    // for this instance's whole lifetime; live updates flow through
+    // activeRef instead of re-running this setup (which would replay the
+    // boot sequence on every status change).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const controlled = active !== undefined;
   return (
     <div
       ref={stageRef}
-      role="button"
-      tabIndex={0}
-      aria-label="A.T.L.A.S. Tap to talk, double tap to restart"
+      {...(!controlled && {
+        role: "button",
+        tabIndex: 0,
+        "aria-label": "A.T.L.A.S. Tap to talk, double tap to restart",
+      })}
       className={`atlasGlobe-stage ${michroma.variable} ${plexMono.variable} ${className ?? ""}`}
     >
       <canvas ref={canvasRef} className="atlasGlobe-canvas" />
