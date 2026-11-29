@@ -457,6 +457,71 @@ if (typeof window !== "undefined") {
   ensureVoiceResolved();
 }
 
+// Incremental speech for a streamed answer — queues one sentence at a time
+// as the text arrives from the server instead of waiting for the whole
+// answer before saying anything (see speak() below, which is the older
+// "I already have the complete text" entry point, still used for the wake
+// greeting). The browser's own speechSynthesis queue plays utterances back
+// to back in the order they were queued, so calling pushStreamSentence
+// repeatedly as sentences complete produces continuous speech with no extra
+// wiring needed for ordering.
+let streamActive = false;
+let streamPendingCount = 0;
+let streamEnded = false;
+
+function finalizeStreamIfDone() {
+  if (!streamEnded || streamPendingCount > 0) return;
+  streamActive = false;
+  status = shouldBeListening ? "standby" : "off";
+  notify();
+  if (shouldBeListening) {
+    startRecognitionSession();
+    if (conversationActive) armConversationTimer();
+  }
+}
+
+/** Call once, right as the first delta of a streamed answer arrives (hands-
+ *  free only — a no-op when muted, same as speak()). */
+export function startStreamSpeech() {
+  if (muted || typeof window === "undefined" || typeof window.speechSynthesis === "undefined") return;
+  ensureVoiceResolved();
+  streamActive = true;
+  streamPendingCount = 0;
+  streamEnded = false;
+  status = "speaking";
+  recognition?.stop();
+  clearConversationTimer();
+  notify();
+}
+
+/** Queues one more sentence/chunk of the answer as it finishes streaming
+ *  in. Safe to call even when startStreamSpeech was skipped (muted) —
+ *  streamActive stays false and this just no-ops. */
+export function pushStreamSentence(text: string) {
+  if (!streamActive || !text.trim() || typeof window.speechSynthesis === "undefined") return;
+  const utterance = new SpeechSynthesisUtterance(toSpeakableText(text));
+  if (resolvedVoice) utterance.voice = resolvedVoice;
+  utterance.rate = 0.97;
+  utterance.pitch = 0.92;
+  streamPendingCount++;
+  const onSettled = () => {
+    streamPendingCount--;
+    finalizeStreamIfDone();
+  };
+  utterance.onend = onSettled;
+  utterance.onerror = onSettled;
+  window.speechSynthesis.speak(utterance);
+}
+
+/** Call once the server has sent its "done" event — resumes listening once
+ *  whatever's still queued finishes playing, same as speak()'s onend does
+ *  for a single utterance. */
+export function endStreamSpeech() {
+  if (!streamActive) return;
+  streamEnded = true;
+  finalizeStreamIfDone();
+}
+
 export function speak(text: string, onDone: () => void) {
   if (muted || !text.trim() || typeof window.speechSynthesis === "undefined") {
     onDone();

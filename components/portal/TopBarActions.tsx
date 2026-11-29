@@ -21,7 +21,22 @@ type ChatTurn = {
   text: string;
   sources?: Source[];
   records?: CrmRecord[];
+  // True while this message's text is still arriving from the stream —
+  // drives the UI (and, in hands-free mode, which sentences have already
+  // been spoken vs. still-incoming) but never sticks around once "done"
+  // lands, so a message from an earlier, already-finished turn is never
+  // mistaken for one still in flight.
+  streaming?: boolean;
 };
+
+// A "sentence" for incremental hands-free speech is text up through a
+// terminator (. ! ?) followed by actual whitespace — the trailing-whitespace
+// requirement is what tells a mid-number decimal point ("$3.5 million")
+// apart from a real sentence end, since more text immediately follows it
+// with no space. Falls short for an abbreviation ("Dr. Smith") the same way
+// any punctuation-only sentence splitter would — an acceptable rough edge
+// for an extra pause in speech, not a correctness bug.
+const SENTENCE_BOUNDARY = /^(.*?[.!?])\s+([\s\S]*)$/;
 
 // Minimal ambient typing for the Web Speech API's SpeechRecognition — not
 // reliably present across TS's DOM lib versions, and the webkit-prefixed
@@ -158,6 +173,11 @@ function AtlasAssistant({
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // What to show in place of a bare "Thinking…" while a tool call is in
+  // flight (e.g. "Checking your calendar…") — reset to null the moment the
+  // first bit of actual answer text starts streaming in, since at that
+  // point the growing message itself is the progress indicator.
+  const [statusText, setStatusText] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -244,8 +264,31 @@ function AtlasAssistant({
     setMessages((m) => [...m, { role: "user", text: trimmed }]);
     setQuestion("");
     setLoading(true);
+    setStatusText(null);
     setError(null);
     setOpen(true);
+
+    // Hands-free speech is chunked sentence-by-sentence as the answer
+    // streams in (see atlasVoice.startStreamSpeech) rather than waiting for
+    // the whole thing — `speechBuffer` holds whatever's been received but
+    // not yet handed off as a complete sentence.
+    const speakAsItArrives = handsFreeOn;
+    let speechBuffer = "";
+    let startedAnswer = false;
+
+    function flushSentences(final: boolean) {
+      while (true) {
+        const match = speechBuffer.match(SENTENCE_BOUNDARY);
+        if (!match) break;
+        atlasVoice.pushStreamSentence(match[1]);
+        speechBuffer = match[2];
+      }
+      if (final && speechBuffer.trim()) {
+        atlasVoice.pushStreamSentence(speechBuffer);
+        speechBuffer = "";
+      }
+    }
+
     try {
       const res = await fetch("/api/portal/ask-ai", {
         method: "POST",
@@ -256,24 +299,84 @@ function AtlasAssistant({
           context: { pathname: atlasContext.pathname, line: atlasContext.line },
         }),
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => null);
         setError(data?.error ?? "Something went wrong.");
-      } else {
-        setMessages((m) => [
-          ...m,
-          { role: "model", text: data.answer, sources: data.sources, records: data.records },
-        ]);
-        // Spoken replies are a hands-free thing, not something every typed
-        // question triggers — speak() itself no-ops if Mute is on.
-        if (handsFreeOn && typeof data.answer === "string") {
-          atlasVoice.speak(data.answer, () => {});
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let gotError: string | null = null;
+
+      readLoop: while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let boundary: number;
+        while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+          const rawEvent = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const jsonText = rawEvent
+            .split("\n")
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trim())
+            .join("");
+          if (!jsonText) continue;
+          let event: { type: string; text?: string; error?: string; sources?: Source[]; records?: CrmRecord[] };
+          try {
+            event = JSON.parse(jsonText);
+          } catch {
+            continue;
+          }
+
+          if (event.type === "status") {
+            setStatusText(event.text ?? null);
+          } else if (event.type === "delta" && typeof event.text === "string") {
+            setStatusText(null);
+            if (!startedAnswer) {
+              startedAnswer = true;
+              setMessages((m) => [...m, { role: "model", text: "", streaming: true }]);
+              if (speakAsItArrives) atlasVoice.startStreamSpeech();
+            }
+            const delta = event.text;
+            setMessages((m) => {
+              const next = [...m];
+              const last = next[next.length - 1];
+              next[next.length - 1] = { ...last, text: last.text + delta };
+              return next;
+            });
+            if (speakAsItArrives) {
+              speechBuffer += delta;
+              flushSentences(false);
+            }
+          } else if (event.type === "done") {
+            if (startedAnswer) {
+              setMessages((m) => {
+                const next = [...m];
+                const last = next[next.length - 1];
+                next[next.length - 1] = { ...last, sources: event.sources, records: event.records, streaming: false };
+                return next;
+              });
+            }
+            if (speakAsItArrives) {
+              flushSentences(true);
+              atlasVoice.endStreamSpeech();
+            }
+          } else if (event.type === "error") {
+            gotError = event.error ?? "Something went wrong.";
+            break readLoop;
+          }
         }
       }
+
+      if (gotError) setError(gotError);
     } catch {
       setError("Couldn't reach A.T.L.A.S.");
     } finally {
       setLoading(false);
+      setStatusText(null);
     }
   }
 
@@ -542,7 +645,10 @@ function AtlasAssistant({
                 >
                   {m.role === "user" ? "You" : "A.T.L.A.S."}
                 </p>
-                <p className="whitespace-pre-wrap text-foreground">{m.text}</p>
+                <p className="whitespace-pre-wrap text-foreground">
+                  {m.text}
+                  {m.streaming && <span className="animate-pulse">▍</span>}
+                </p>
                 {m.records && m.records.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {m.records.map((r) => (
@@ -558,9 +664,9 @@ function AtlasAssistant({
                 )}
               </div>
             ))}
-            {loading && (
+            {loading && !messages[messages.length - 1]?.streaming && (
               <p className={`text-muted ${hasThread ? "mt-3" : ""}`}>
-                Thinking…
+                {statusText ?? "Thinking…"}
               </p>
             )}
             {error && (

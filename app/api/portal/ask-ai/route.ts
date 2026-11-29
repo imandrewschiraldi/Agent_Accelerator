@@ -17,7 +17,48 @@ import { F90_TOTAL_STEPS } from "@/lib/f90Content";
 // was wired up, while flash-lite answered cleanly — more than enough model
 // for a quick insurance/underwriting Q&A box anyway.
 const GEMINI_MODEL = "gemini-flash-lite-latest";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+// Streamed (not a single blocking call) so the final answer can start
+// appearing to the user — and, in hands-free mode, start being spoken —
+// word by word as Gemini generates it, instead of the whole exchange going
+// silent until the entire answer (plus however many tool-call round trips
+// it took to get there) has fully landed. `alt=sse` is what gets the
+// Generative Language API to emit standard "data: {...}\n\n" lines instead
+// of one slowly-growing JSON array, which is far simpler to parse
+// incrementally as it arrives.
+const GEMINI_STREAM_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse`;
+
+/** Reads a fetch Response's body as Gemini's SSE stream, yielding each
+ *  parsed `data: {...}` chunk (a partial GenerateContentResponse) as it
+ *  arrives, rather than waiting for the whole response to finish. */
+async function* iterateGeminiSse(res: Response): AsyncGenerator<Record<string, unknown>> {
+  const reader = res.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary: number;
+    while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+      const rawEvent = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const jsonText = rawEvent
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trim())
+        .join("");
+      if (!jsonText || jsonText === "[DONE]") continue;
+      try {
+        yield JSON.parse(jsonText);
+      } catch {
+        // A boundary split mid-JSON (shouldn't happen with well-formed SSE,
+        // but a malformed/partial chunk just gets skipped rather than
+        // crashing the whole stream over one bad frame).
+      }
+    }
+  }
+}
 
 const LINKUP_URL = "https://api.linkup.so/v1/search";
 const FIRECRAWL_URL = "https://api.firecrawl.dev/v2/search";
@@ -481,6 +522,23 @@ async function searchCrm(
   return { matches, records };
 }
 
+// Shown to the user the instant a tool call is detected (before the tool
+// itself has even run) so a question that needs a round trip or two reads
+// as "Atlas is doing something" rather than a silent "Thinking…" for
+// however long that takes — the live-search/CRM-lookup cases in particular
+// used to be the slowest, most dead-air-feeling part of the whole exchange.
+const TOOL_STATUS_LABELS: Record<string, string> = {
+  search_crm: "Checking your CRM…",
+  web_search: "Searching the web…",
+  get_schedule: "Checking your calendar…",
+  get_my_production_today: "Checking today's production…",
+  get_team_headcount: "Checking your team…",
+  get_my_goals: "Checking your goals…",
+  get_my_leaderboard_rank: "Checking the leaderboard…",
+  get_my_pipeline_summary: "Checking your pipeline…",
+  get_my_f90_progress: "Checking your First 90 Days progress…",
+};
+
 const SYSTEM_INSTRUCTION =
   "You are a quick-reference assistant built into a final expense insurance agency's internal sales platform, surfaced from a header search box that supports follow-up questions in the same conversation. Answer directly and briefly — get straight to the point. No preamble, no restating the question, no disclaimers or caveats, no hedging about what you do or don't have access to. One or two sentences for most questions; a short list only when the question genuinely calls for one. Use the conversation history to understand follow-ups (\"what about...\", \"and if they also...\") without making the user repeat earlier details. " +
   "Route to the agency's own underwriting-guide excerpts (when the user message includes a block of them) whenever the question is about a specific person's eligibility — gender, age, a medical condition, prescription, or medication, which carrier(s)/product(s) would accept them, which carrier to use, or where they'd get approved. Those excerpts are this agency's own real, current carrier rules — the authoritative source for that kind of question. Use them directly (name the carrier/product you're quoting, no need to flag that you're using them) and treat them as the proof check that overrides the live web search findings for that question where the two disagree — the search findings can still fill in whatever the excerpts themselves don't address. " +
@@ -585,172 +643,205 @@ export async function POST(req: NextRequest) {
     { role: "user", parts: [{ text: userText }] },
   ];
 
-  const allRecords: CrmRecord[] = [];
-  let answer: string | undefined;
-  const allSources: Source[] = [];
+  const agentId = guard.session.user.id;
+  const role = guard.session.user.role;
 
-  // At most 4 rounds — enough for both tools to get called in sequence
-  // plus a final answer, not an open-ended agent loop; this is a quick-
-  // reference box, not a task runner.
-  for (let round = 0; round < 4; round++) {
-    let res: Response;
-    try {
-      res = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-          contents,
-          tools: [
-            {
-              functionDeclarations: [
-                CRM_SEARCH_TOOL,
-                WEB_SEARCH_TOOL,
-                SCHEDULE_TOOL,
-                MY_PRODUCTION_TOOL,
-                TEAM_HEADCOUNT_TOOL,
-                MY_GOALS_TOOL,
-                LEADERBOARD_RANK_TOOL,
-                PIPELINE_SUMMARY_TOOL,
-                F90_PROGRESS_TOOL,
-              ],
-            },
-          ],
-          generationConfig: { maxOutputTokens: 750, temperature: 0.3 },
-        }),
-      });
-    } catch (err) {
-      console.error("Gemini API request failed", err);
-      return NextResponse.json({ error: "Couldn't reach the AI assistant. Try again in a moment." }, { status: 502 });
-    }
-
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error("Gemini API error", res.status, detail);
-      const error =
-        res.status === 429
-          ? "The AI assistant has hit its usage limit for now. Check the Gemini API plan/billing — this won't clear on its own until quota resets."
-          : "Couldn't reach the AI assistant. Try again in a moment.";
-      return NextResponse.json({ error }, { status: 502 });
-    }
-
-    const data = await res.json();
-    const responseParts: Array<Record<string, unknown>> =
-      data?.candidates?.[0]?.content?.parts ?? [];
-    const functionCallPart = responseParts.find((p) => p.functionCall) as
-      | {
-          functionCall: { name: string; args?: { query?: string; period?: string } };
-          thoughtSignature?: string;
-        }
-      | undefined;
-
-    if (functionCallPart) {
-      const { name, args } = functionCallPart.functionCall;
-      const query = args?.query ?? "";
-      // Echo back the ENTIRE original part object, not a reconstructed
-      // { functionCall } — newer Gemini models attach a `thoughtSignature`
-      // alongside the functionCall and reject the next round with a 400
-      // ("missing a thought_signature") if it isn't round-tripped back
-      // exactly as received.
-      contents.push({ role: "model", parts: [functionCallPart] });
-
-      if (name === "search_crm") {
-        const result = await searchCrm(guard.session.user.id, query);
-        allRecords.push(...result.records);
-        contents.push({
-          // Gemini's Content role is only ever "user" or "model" — unlike
-          // OpenAI's separate "function"/"tool" role, a functionResponse
-          // part is sent back as the "user" turn. Gemini rejected every
-          // tool-call round with a 400 ("Role 'function' is not
-          // supported") until this was caught, meaning search_crm/
-          // web_search never actually worked once the model tried to call
-          // either of them — see the "Couldn't reach the AI assistant"
-          // error every one of those requests surfaced instead.
-          role: "user",
-          parts: [{ functionResponse: { name, response: { matches: result.matches } } }],
-        });
-      } else if (name === "web_search") {
-        const result = await liveSearch(query);
-        allSources.push(...(result?.sources ?? []));
-        contents.push({
-          role: "user",
-          parts: [
-            {
-              functionResponse: {
-                name,
-                response: result
-                  ? { findings: result.contextText }
-                  : { findings: "No results found." },
-              },
-            },
-          ],
-        });
-      } else if (name === "get_schedule") {
-        const result = await getSchedule(guard.session.user.id, args?.period ?? "today");
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_my_production_today") {
-        const result = await getMyProductionToday(guard.session.user.id);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_team_headcount") {
-        const result = await getTeamHeadcount(guard.session.user.id, guard.session.user.role);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_my_goals") {
-        const result = await getMyGoals(guard.session.user.id);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_my_leaderboard_rank") {
-        const result = await getMyLeaderboardRank(guard.session.user.id);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_my_pipeline_summary") {
-        const result = await getMyPipelineSummary(guard.session.user.id);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else if (name === "get_my_f90_progress") {
-        const result = await getMyF90Progress(guard.session.user.id);
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: result } }],
-        });
-      } else {
-        contents.push({
-          role: "user",
-          parts: [{ functionResponse: { name, response: { error: "Unknown tool" } } }],
-        });
+  // Everything from here down streams to the client as newline-delimited
+  // SSE "data:" events (type: "status" | "delta" | "done" | "error") instead
+  // of one blocking JSON response — see TopBarActions.tsx's submitQuestion
+  // for the matching reader. A request that fails before this point (bad
+  // input, no API key, not signed in) still answers with a plain JSON error
+  // above, same as always; only once we're actually talking to Gemini does
+  // the response become a stream, since by then headers are already
+  // committed to text/event-stream and a non-200 can no longer be sent.
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      function send(event: Record<string, unknown>) {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
       }
-      continue;
-    }
 
-    answer = responseParts.find((p) => typeof p.text === "string")?.text as
-      | string
-      | undefined;
-    break;
-  }
+      const allRecords: CrmRecord[] = [];
+      const allSources: Source[] = [];
+      let answered = false;
 
-  if (!answer) {
-    return NextResponse.json({ error: "Didn't get a usable answer back. Try rephrasing the question." }, { status: 502 });
-  }
+      try {
+        // At most 4 rounds — enough for both tools to get called in
+        // sequence plus a final answer, not an open-ended agent loop; this
+        // is a quick-reference box, not a task runner.
+        for (let round = 0; round < 4; round++) {
+          let res: Response;
+          try {
+            res = await fetch(GEMINI_STREAM_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+                contents,
+                tools: [
+                  {
+                    functionDeclarations: [
+                      CRM_SEARCH_TOOL,
+                      WEB_SEARCH_TOOL,
+                      SCHEDULE_TOOL,
+                      MY_PRODUCTION_TOOL,
+                      TEAM_HEADCOUNT_TOOL,
+                      MY_GOALS_TOOL,
+                      LEADERBOARD_RANK_TOOL,
+                      PIPELINE_SUMMARY_TOOL,
+                      F90_PROGRESS_TOOL,
+                    ],
+                  },
+                ],
+                generationConfig: { maxOutputTokens: 750, temperature: 0.3 },
+              }),
+            });
+          } catch (err) {
+            console.error("Gemini API request failed", err);
+            send({ type: "error", error: "Couldn't reach the AI assistant. Try again in a moment." });
+            controller.close();
+            return;
+          }
 
-  // Dedupe by href/uri — the same lead or page could come back across a
-  // couple of tool-call rounds (a follow-up question re-searching the same
-  // thing).
-  const records = Array.from(new Map(allRecords.map((r) => [r.href, r])).values());
-  const sources = Array.from(new Map(allSources.map((s) => [s.uri, s])).values());
+          if (!res.ok) {
+            const detail = await res.text().catch(() => "");
+            console.error("Gemini API error", res.status, detail);
+            const error =
+              res.status === 429
+                ? "The AI assistant has hit its usage limit for now. Check the Gemini API plan/billing — this won't clear on its own until quota resets."
+                : "Couldn't reach the AI assistant. Try again in a moment.";
+            send({ type: "error", error });
+            controller.close();
+            return;
+          }
 
-  return NextResponse.json({ answer, sources, records });
+          // A round either calls exactly one tool or produces the final
+          // text answer, never both (Gemini decides before generating
+          // anything) — so the very first part seen tells us which kind of
+          // round this is. A tool call always arrives as one complete part
+          // (not token-streamed), so there's no benefit to forwarding it; a
+          // text part is the real answer, and every further text part/
+          // chunk this round gets forwarded to the client immediately as
+          // it streams in.
+          let roundKind: "unknown" | "tool" | "final" = "unknown";
+          let functionCallPart:
+            | { functionCall: { name: string; args?: { query?: string; period?: string } }; thoughtSignature?: string }
+            | undefined;
+
+          for await (const chunk of iterateGeminiSse(res)) {
+            const chunkParts =
+              (chunk as { candidates?: Array<{ content?: { parts?: Array<Record<string, unknown>> } }> })
+                .candidates?.[0]?.content?.parts ?? [];
+            for (const part of chunkParts) {
+              if (part.functionCall && roundKind === "unknown") {
+                roundKind = "tool";
+                functionCallPart = part as typeof functionCallPart;
+              } else if (typeof part.text === "string") {
+                if (roundKind === "unknown") roundKind = "final";
+                if (roundKind === "final") {
+                  answered = true;
+                  send({ type: "delta", text: part.text });
+                }
+              }
+            }
+          }
+
+          if (roundKind === "final") break;
+
+          if (roundKind !== "tool" || !functionCallPart) {
+            // Empty/unusable response for this round — nothing left to try.
+            break;
+          }
+
+          const { name, args } = functionCallPart.functionCall;
+          const query = args?.query ?? "";
+          const statusLabel = TOOL_STATUS_LABELS[name];
+          if (statusLabel) send({ type: "status", text: statusLabel });
+
+          // Echo back the ENTIRE original part object, not a reconstructed
+          // { functionCall } — newer Gemini models attach a
+          // `thoughtSignature` alongside the functionCall and reject the
+          // next round with a 400 ("missing a thought_signature") if it
+          // isn't round-tripped back exactly as received.
+          contents.push({ role: "model", parts: [functionCallPart] });
+
+          if (name === "search_crm") {
+            const result = await searchCrm(agentId, query);
+            allRecords.push(...result.records);
+            contents.push({
+              // Gemini's Content role is only ever "user" or "model" —
+              // unlike OpenAI's separate "function"/"tool" role, a
+              // functionResponse part is sent back as the "user" turn.
+              role: "user",
+              parts: [{ functionResponse: { name, response: { matches: result.matches } } }],
+            });
+          } else if (name === "web_search") {
+            const result = await liveSearch(query);
+            allSources.push(...(result?.sources ?? []));
+            contents.push({
+              role: "user",
+              parts: [
+                {
+                  functionResponse: {
+                    name,
+                    response: result ? { findings: result.contextText } : { findings: "No results found." },
+                  },
+                },
+              ],
+            });
+          } else if (name === "get_schedule") {
+            const result = await getSchedule(agentId, args?.period ?? "today");
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_production_today") {
+            const result = await getMyProductionToday(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_team_headcount") {
+            const result = await getTeamHeadcount(agentId, role);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_goals") {
+            const result = await getMyGoals(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_leaderboard_rank") {
+            const result = await getMyLeaderboardRank(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_pipeline_summary") {
+            const result = await getMyPipelineSummary(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_f90_progress") {
+            const result = await getMyF90Progress(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else {
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: { error: "Unknown tool" } } }] });
+          }
+        }
+      } catch (err) {
+        console.error("A.T.L.A.S. stream failed", err);
+        send({ type: "error", error: "Something went wrong. Try again." });
+        controller.close();
+        return;
+      }
+
+      if (!answered) {
+        send({ type: "error", error: "Didn't get a usable answer back. Try rephrasing the question." });
+        controller.close();
+        return;
+      }
+
+      // Dedupe by href/uri — the same lead or page could come back across a
+      // couple of tool-call rounds (a follow-up question re-searching the
+      // same thing).
+      const records = Array.from(new Map(allRecords.map((r) => [r.href, r])).values());
+      const sources = Array.from(new Map(allSources.map((s) => [s.uri, s])).values());
+      send({ type: "done", sources, records });
+      controller.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
 }
