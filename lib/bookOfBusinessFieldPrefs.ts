@@ -28,6 +28,12 @@ export const FIELD_OPTIONS: Record<
     { key: "phone", label: "Phone" },
     { key: "state", label: "State" },
     { key: "carrier", label: "Carrier" },
+    { key: "product", label: "Product" },
+    { key: "policyNumber", label: "Policy #" },
+    { key: "effectiveDate", label: "Effective Date" },
+    { key: "monthlyPremium", label: "Monthly Premium" },
+    { key: "beneficiaryName", label: "Beneficiary" },
+    { key: "beneficiaryRelationship", label: "Beneficiary Relationship" },
   ],
 };
 

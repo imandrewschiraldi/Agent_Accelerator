@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   LayoutGrid,
   List as ListIcon,
   Plus,
@@ -128,6 +130,190 @@ function formatCurrency(value: string | number) {
     currency: "USD",
     maximumFractionDigits: 0,
   });
+}
+
+// Value-getters for the Client list's newer toggleable columns only —
+// Phone/State/Carrier stay the hand-written columns they already were
+// (Carrier in particular is always shown, a fixed column like Name/Value,
+// not actually gated by its own FIELD_OPTIONS.CLIENT entry — that entry
+// only ever drove PolicyCard's board-view summary line). Keeping those
+// three as-is avoids touching already-working behavior; this map only
+// covers the real Policy fields added to FIELD_OPTIONS.CLIENT this round.
+const POLICY_EXTRA_FIELD_VALUES: Record<
+  string,
+  (p: OpportunityPolicy) => string | null
+> = {
+  product: (p) => p.product,
+  policyNumber: (p) => p.policyNumber ?? null,
+  effectiveDate: (p) =>
+    p.effectiveDate ? new Date(p.effectiveDate).toLocaleDateString() : null,
+  monthlyPremium: (p) =>
+    p.monthlyPremium ? formatCurrency(p.monthlyPremium) : null,
+  beneficiaryName: (p) => p.beneficiaryName ?? null,
+  beneficiaryRelationship: (p) => p.beneficiaryRelationship ?? null,
+};
+
+type SortDir = "asc" | "desc";
+
+function policyDate(p: OpportunityPolicy): number {
+  return new Date(
+    p.status === "ISSUED" && p.issuedAt ? p.issuedAt : p.submittedAt,
+  ).getTime();
+}
+
+// One sort-value getter per sortable Client-list column — a plain string or
+// number so the generic comparator below never needs to know what column
+// it's comparing.
+const POLICY_SORT_VALUES: Record<
+  string,
+  (p: OpportunityPolicy) => string | number
+> = {
+  clientName: (p) => p.clientName.toLowerCase(),
+  annualPremium: (p) => Number(p.annualPremium),
+  carrier: (p) => p.carrier.toLowerCase(),
+  commissionAmount: (p) => Number(p.commissionAmount ?? 0),
+  state: (p) => p.state ?? "",
+  phone: (p) => p.clientPhone ?? "",
+  product: (p) => (p.product ?? "").toLowerCase(),
+  policyNumber: (p) => p.policyNumber ?? "",
+  effectiveDate: (p) => (p.effectiveDate ? new Date(p.effectiveDate).getTime() : 0),
+  monthlyPremium: (p) => Number(p.monthlyPremium ?? 0),
+  beneficiaryName: (p) => (p.beneficiaryName ?? "").toLowerCase(),
+  beneficiaryRelationship: (p) => (p.beneficiaryRelationship ?? "").toLowerCase(),
+  date: policyDate,
+};
+
+const LEAD_SORT_VALUES: Record<
+  string,
+  (lead: OpportunityLead) => string | number
+> = {
+  name: (lead) => `${lead.firstName} ${lead.lastName}`.toLowerCase(),
+  createdAt: (lead) => new Date(lead.createdAt).getTime(),
+  ...Object.fromEntries(
+    Object.entries(LEAD_FIELD_VALUES).map(([key, getValue]) => [
+      key,
+      (lead: OpportunityLead) => (getValue(lead) ?? "").toLowerCase(),
+    ]),
+  ),
+};
+
+function sortItems<T>(
+  items: T[],
+  sortValues: Record<string, (item: T) => string | number>,
+  sortKey: string,
+  sortDir: SortDir,
+): T[] {
+  const getValue = sortValues[sortKey];
+  if (!getValue) return items;
+  const sorted = [...items].sort((a, b) => {
+    const va = getValue(a);
+    const vb = getValue(b);
+    const cmp =
+      typeof va === "number" && typeof vb === "number"
+        ? va - vb
+        : String(va).localeCompare(String(vb));
+    return sortDir === "asc" ? cmp : -cmp;
+  });
+  return sorted;
+}
+
+function SortableTh({
+  label,
+  sortKey,
+  activeSortKey,
+  sortDir,
+  onSort,
+}: {
+  label: string;
+  sortKey: string;
+  activeSortKey: string;
+  sortDir: SortDir;
+  onSort: (key: string) => void;
+}) {
+  const active = activeSortKey === sortKey;
+  return (
+    <th className="px-4 py-3">
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={cn(
+          "flex items-center gap-1 hover:text-foreground",
+          active && "text-foreground",
+        )}
+      >
+        {label}
+        <span className="text-[9px]">
+          {active ? (sortDir === "asc" ? "▲" : "▼") : ""}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+const PAGE_SIZE_OPTIONS = [20, 50, 100];
+
+// Mirrors the Contacts page's own pagination bar exactly (same layout,
+// same page-size buttons) so the two list views feel like one product.
+function PaginationBar({
+  total,
+  page,
+  pageSize,
+  pageCount,
+  onPageChange,
+  onPageSizeChange,
+  noun,
+}: {
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  noun: string;
+}) {
+  const rangeStart = total === 0 ? 0 : page * pageSize + 1;
+  const rangeEnd = Math.min(total, (page + 1) * pageSize);
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+      <span>
+        Showing {rangeStart}–{rangeEnd} of {total.toLocaleString()} {noun}
+      </span>
+      <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5">
+          Show:
+          {PAGE_SIZE_OPTIONS.map((size) => (
+            <button
+              key={size}
+              onClick={() => onPageSizeChange(size)}
+              className={cn(
+                "rounded px-2 py-1 text-xs font-bold",
+                pageSize === size ? "bg-copper text-black" : "text-muted hover:text-foreground",
+              )}
+            >
+              {size}
+            </button>
+          ))}
+        </div>
+        <button
+          disabled={page === 0}
+          onClick={() => onPageChange(Math.max(0, page - 1))}
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-border disabled:opacity-30"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <span>
+          Page {page + 1} of {pageCount}
+        </span>
+        <button
+          disabled={page >= pageCount - 1}
+          onClick={() => onPageChange(Math.min(pageCount - 1, page + 1))}
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-border disabled:opacity-30"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function LeadCard({
@@ -315,6 +501,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  // List-view-only — the board view still shows every item across its
+  // columns (pagination doesn't make sense for a Kanban board, which needs
+  // the full set to group into columns), so these only affect the table
+  // rendered when view === "list".
+  const [sortKey, setSortKey] = useState("date");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
   // Set instead of ever patching a Lead straight to a "Sold" stage — see
   // isSoldStage below.
   const [soldLeadPrompt, setSoldLeadPrompt] = useState<OpportunityLead | null>(
@@ -375,6 +569,9 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
       loadStages();
       loadOpportunities();
       setFields(loadFieldPrefs(phase as BookOfBusinessPhase));
+      setSortKey(phase === "LEAD" ? "createdAt" : "date");
+      setSortDir("desc");
+      setPage(0);
     }
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -424,6 +621,40 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const leadListFields = FIELD_OPTIONS.LEAD.filter((f) =>
     fields.includes(f.key),
   );
+  // Only the newer Policy fields (product/policyNumber/etc.) — Phone/State/
+  // Carrier stay the hand-written columns they already were (see
+  // POLICY_EXTRA_FIELD_VALUES's own comment).
+  const clientExtraListFields = FIELD_OPTIONS.CLIENT.filter(
+    (f) => fields.includes(f.key) && f.key in POLICY_EXTRA_FIELD_VALUES,
+  );
+
+  function handleSort(key: string) {
+    if (key === sortKey) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+    setPage(0);
+  }
+
+  // Only the list view actually sorts/paginates — the board view needs its
+  // full, unsorted-by-the-user set to group correctly into stage columns.
+  const sortedLeads = sortItems(visibleLeads, LEAD_SORT_VALUES, sortKey, sortDir);
+  const sortedPolicies = sortItems(
+    visiblePolicies,
+    POLICY_SORT_VALUES,
+    sortKey,
+    sortDir,
+  );
+  const pageCount = Math.max(
+    1,
+    Math.ceil((phase === "LEAD" ? sortedLeads.length : sortedPolicies.length) / pageSize),
+  );
+  const currentPage = Math.min(page, pageCount - 1);
+  const pageStart = currentPage * pageSize;
+  const pagedLeads = sortedLeads.slice(pageStart, pageStart + pageSize);
+  const pagedPolicies = sortedPolicies.slice(pageStart, pageStart + pageSize);
 
   const columns = useMemo(() => {
     const grouped = new Map<string, (OpportunityLead | OpportunityPolicy)[]>();
@@ -684,7 +915,10 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
             placeholder="Search Opportunities"
             className="pl-9"
           />
@@ -741,129 +975,58 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </div>
         </DndContext>
       ) : phase === "LEAD" ? (
-        <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Stage</th>
-                <th className="px-4 py-3">Value</th>
-                {leadListFields.map((f) => (
-                  <th key={f.key} className="px-4 py-3">
-                    {f.label}
-                  </th>
-                ))}
-                <th className="px-4 py-3">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleLeads.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={4 + leadListFields.length}
-                    className="px-4 py-6 text-center text-muted"
-                  >
-                    No opportunities in this pipeline yet.
-                  </td>
-                </tr>
-              )}
-              {visibleLeads.map((lead) => (
-                <tr
-                  key={lead.id}
-                  className="border-b border-border/60 hover:bg-surface2"
-                >
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/agent/leads/${lead.id}`)}
-                      className="font-semibold text-white hover:metal-copper-text hover:underline"
-                    >
-                      {lead.firstName} {lead.lastName}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={lead.pipelineStageId ?? ""}
-                        disabled={updatingId === lead.id}
-                        onChange={(e) => changeLeadStage(lead, e.target.value)}
-                        className="min-w-[160px] py-1 text-xs"
-                      >
-                        {stages.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-foreground">
-                    {formatCurrency(DEFAULT_LEAD_VALUE)}
-                  </td>
+        <div>
+          <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  <SortableTh label="Name" sortKey="name" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  <th className="px-4 py-3">Stage</th>
+                  <th className="px-4 py-3">Value</th>
                   {leadListFields.map((f) => (
-                    <td key={f.key} className="px-4 py-3 text-muted">
-                      {LEAD_FIELD_VALUES[f.key]?.(lead) ?? "—"}
-                    </td>
+                    <SortableTh
+                      key={f.key}
+                      label={f.label}
+                      sortKey={f.key}
+                      activeSortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
                   ))}
-                  <td className="px-4 py-3 text-muted">
-                    {new Date(lead.createdAt).toLocaleDateString()}
-                  </td>
+                  <SortableTh label="Created" sortKey="createdAt" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                <th className="px-4 py-3">Client</th>
-                <th className="px-4 py-3">Stage</th>
-                <th className="px-4 py-3">Value</th>
-                <th className="px-4 py-3">Carrier</th>
-                <th className="px-4 py-3">Commission</th>
-                {fields.includes("state") && (
-                  <th className="px-4 py-3">State</th>
+              </thead>
+              <tbody>
+                {pagedLeads.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={4 + leadListFields.length}
+                      className="px-4 py-6 text-center text-muted"
+                    >
+                      No opportunities in this pipeline yet.
+                    </td>
+                  </tr>
                 )}
-                {fields.includes("phone") && (
-                  <th className="px-4 py-3">Phone</th>
-                )}
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Notes</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {visiblePolicies.length === 0 && (
-                <tr>
-                  <td colSpan={10} className="px-4 py-6 text-center text-muted">
-                    No opportunities in this pipeline yet.
-                  </td>
-                </tr>
-              )}
-              {visiblePolicies.map((p) => {
-                const isDemo = p.id.startsWith("demo-");
-                return (
+                {pagedLeads.map((lead) => (
                   <tr
-                    key={p.id}
+                    key={lead.id}
                     className="border-b border-border/60 hover:bg-surface2"
                   >
                     <td className="px-4 py-3">
                       <button
                         type="button"
-                        onClick={() => setEditingPolicy(p)}
+                        onClick={() => router.push(`/agent/leads/${lead.id}`)}
                         className="font-semibold text-white hover:metal-copper-text hover:underline"
                       >
-                        {p.clientName}
+                        {lead.firstName} {lead.lastName}
                       </button>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Select
-                          value={p.pipelineStageId ?? ""}
-                          disabled={updatingId === p.id}
-                          onChange={(e) => changePolicyStage(p, e.target.value)}
+                          value={lead.pipelineStageId ?? ""}
+                          disabled={updatingId === lead.id}
+                          onChange={(e) => changeLeadStage(lead, e.target.value)}
                           className="min-w-[160px] py-1 text-xs"
                         >
                           {stages.map((s) => (
@@ -875,78 +1038,200 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-foreground">
-                      {formatCurrency(p.annualPremium)}
+                      {formatCurrency(DEFAULT_LEAD_VALUE)}
                     </td>
-                    <td className="px-4 py-3 text-muted">
-                      <CarrierLogo
-                        name={p.carrier}
-                        className="h-5 w-auto object-contain"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-muted">
-                      {p.commissionAmount
-                        ? formatCurrency(p.commissionAmount)
-                        : "—"}
-                    </td>
-                    {fields.includes("state") && (
-                      <td className="px-4 py-3 text-muted">{p.state ?? "—"}</td>
-                    )}
-                    {fields.includes("phone") && (
-                      <td className="px-4 py-3 text-muted">
-                        {p.clientPhone ?? "—"}
+                    {leadListFields.map((f) => (
+                      <td key={f.key} className="px-4 py-3 text-muted">
+                        {LEAD_FIELD_VALUES[f.key]?.(lead) ?? "—"}
                       </td>
-                    )}
+                    ))}
                     <td className="px-4 py-3 text-muted">
-                      {new Date(
-                        p.status === "ISSUED" && p.issuedAt
-                          ? p.issuedAt
-                          : p.submittedAt,
-                      ).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setEditingPolicy(p)}
-                        className={cn(
-                          "flex items-center gap-1 text-xs font-semibold",
-                          p.notes?.trim() || p.followUpAt
-                            ? "text-copper hover:text-copper"
-                            : "text-muted hover:text-foreground",
-                        )}
-                      >
-                        {p.followUpAt ? (
-                          <CalendarClock className="h-3.5 w-3.5" />
-                        ) : (
-                          <StickyNote className="h-3.5 w-3.5" />
-                        )}
-                        {p.followUpAt
-                          ? new Date(p.followUpAt).toLocaleDateString(
-                              undefined,
-                              { month: "short", day: "numeric" },
-                            )
-                          : p.notes?.trim()
-                            ? "Notes"
-                            : "Add"}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      {!isDemo && (
-                        <button
-                          type="button"
-                          onClick={() => deletePolicy(p)}
-                          disabled={deletingId === p.id}
-                          className="text-muted hover:text-red-light disabled:opacity-40"
-                          aria-label={`Delete policy for ${p.clientName}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      {new Date(lead.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            total={sortedLeads.length}
+            page={currentPage}
+            pageSize={pageSize}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(0);
+            }}
+            noun="opportunities"
+          />
+        </div>
+      ) : (
+        <div>
+          <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  <SortableTh label="Client" sortKey="clientName" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  <th className="px-4 py-3">Stage</th>
+                  <SortableTh label="Value" sortKey="annualPremium" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  <SortableTh label="Carrier" sortKey="carrier" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  <SortableTh label="Commission" sortKey="commissionAmount" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  {fields.includes("state") && (
+                    <SortableTh label="State" sortKey="state" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  )}
+                  {fields.includes("phone") && (
+                    <SortableTh label="Phone" sortKey="phone" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  )}
+                  {clientExtraListFields.map((f) => (
+                    <SortableTh
+                      key={f.key}
+                      label={f.label}
+                      sortKey={f.key}
+                      activeSortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                    />
+                  ))}
+                  <SortableTh label="Date" sortKey="date" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+                  <th className="px-4 py-3">Notes</th>
+                  <th className="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedPolicies.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={10 + clientExtraListFields.length}
+                      className="px-4 py-6 text-center text-muted"
+                    >
+                      No opportunities in this pipeline yet.
+                    </td>
+                  </tr>
+                )}
+                {pagedPolicies.map((p) => {
+                  const isDemo = p.id.startsWith("demo-");
+                  return (
+                    <tr
+                      key={p.id}
+                      className="border-b border-border/60 hover:bg-surface2"
+                    >
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPolicy(p)}
+                          className="font-semibold text-white hover:metal-copper-text hover:underline"
+                        >
+                          {p.clientName}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={p.pipelineStageId ?? ""}
+                            disabled={updatingId === p.id}
+                            onChange={(e) => changePolicyStage(p, e.target.value)}
+                            className="min-w-[160px] py-1 text-xs"
+                          >
+                            {stages.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-foreground">
+                        {formatCurrency(p.annualPremium)}
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        <CarrierLogo
+                          name={p.carrier}
+                          className="h-5 w-auto object-contain"
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        {p.commissionAmount
+                          ? formatCurrency(p.commissionAmount)
+                          : "—"}
+                      </td>
+                      {fields.includes("state") && (
+                        <td className="px-4 py-3 text-muted">{p.state ?? "—"}</td>
+                      )}
+                      {fields.includes("phone") && (
+                        <td className="px-4 py-3 text-muted">
+                          {p.clientPhone ?? "—"}
+                        </td>
+                      )}
+                      {clientExtraListFields.map((f) => (
+                        <td key={f.key} className="px-4 py-3 text-muted">
+                          {POLICY_EXTRA_FIELD_VALUES[f.key]?.(p) ?? "—"}
+                        </td>
+                      ))}
+                      <td className="px-4 py-3 text-muted">
+                        {new Date(
+                          p.status === "ISSUED" && p.issuedAt
+                            ? p.issuedAt
+                            : p.submittedAt,
+                        ).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPolicy(p)}
+                          className={cn(
+                            "flex items-center gap-1 text-xs font-semibold",
+                            p.notes?.trim() || p.followUpAt
+                              ? "text-copper hover:text-copper"
+                              : "text-muted hover:text-foreground",
+                          )}
+                        >
+                          {p.followUpAt ? (
+                            <CalendarClock className="h-3.5 w-3.5" />
+                          ) : (
+                            <StickyNote className="h-3.5 w-3.5" />
+                          )}
+                          {p.followUpAt
+                            ? new Date(p.followUpAt).toLocaleDateString(
+                                undefined,
+                                { month: "short", day: "numeric" },
+                              )
+                            : p.notes?.trim()
+                              ? "Notes"
+                              : "Add"}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3">
+                        {!isDemo && (
+                          <button
+                            type="button"
+                            onClick={() => deletePolicy(p)}
+                            disabled={deletingId === p.id}
+                            className="text-muted hover:text-red-light disabled:opacity-40"
+                            aria-label={`Delete policy for ${p.clientName}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            total={sortedPolicies.length}
+            page={currentPage}
+            pageSize={pageSize}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(0);
+            }}
+            noun="clients"
+          />
         </div>
       )}
 
