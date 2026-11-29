@@ -490,6 +490,16 @@ model Lead {
   @@index([vaultOrigin, status])
   @@index([wasRecycled])
   @@index([pipelineStageId])
+  // The Contacts page's "Import Batch" smart-list filter (lib/contactFilters.ts)
+  // does an exact-match lookup on this column with nothing else backing it.
+  @@index([sourceImportId])
+  // Dedup lookups (CSV import's up-to-5,000-row `phone IN (...)` chunks in
+  // lib/csv.ts, and the manual duplicate-check route) scan unindexed
+  // otherwise.
+  @@index([phone])
+  // The default "All Contacts" view (no status filter) sorts by assignedAt —
+  // the existing [assignedAgentId, status] index doesn't help that sort.
+  @@index([assignedAgentId, assignedAt])
   @@map("leads")
 }
 
@@ -855,6 +865,13 @@ model Policy {
   @@index([issuedAt])
   @@index([carrierPlanId])
   @@index([pipelineStageId])
+  // Every Book of Business Client-phase pipeline (opportunities/route.ts)
+  // and its live counts widget (opportunities/counts/route.ts) filter/group
+  // on exactly this pair.
+  @@index([agentId, leadType])
+  // Traced whenever a policy is linked back to its originating lead (vault
+  // claim logic, calendar event linkage).
+  @@index([leadId])
   @@index([followUpAt])
   @@map("policies")
 }
