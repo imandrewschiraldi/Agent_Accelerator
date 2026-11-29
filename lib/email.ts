@@ -1,11 +1,28 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazily constructed, not a module-level `new Resend(...)` — the Resend
+// constructor throws synchronously when the key is missing, which used to
+// crash Next's build-time page-data collection (and would crash any cold
+// start) for every route that merely imports this file, even ones that
+// never actually send an email, in any environment without
+// RESEND_API_KEY set (a local/dev checkout, a preview deploy without the
+// secret configured, etc.) — not just the one invite-email route that
+// needs it.
+let resend: Resend | null = null;
+function getResendClient(): Resend {
+  if (!resend) {
+    if (!process.env.RESEND_API_KEY) {
+      throw new Error("RESEND_API_KEY isn't configured — can't send email.");
+    }
+    resend = new Resend(process.env.RESEND_API_KEY);
+  }
+  return resend;
+}
 
 export async function sendInviteEmail(params: { to: string; agentName: string; inviteUrl: string }) {
   const { to, agentName, inviteUrl } = params;
 
-  const { error } = await resend.emails.send({
+  const { error } = await getResendClient().emails.send({
     from: process.env.RESEND_FROM_EMAIL ?? "Agent Accelerator <onboarding@resend.dev>",
     to,
     subject: "You've been added to Agent Accelerator",
