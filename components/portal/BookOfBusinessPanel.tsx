@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -48,6 +49,7 @@ import {
 import { PolicyEditForm } from "@/components/portal/PolicyEditForm";
 import { CarrierLogo } from "@/components/portal/CarrierLogo";
 import { BobFiltersDrawer } from "@/components/portal/bob/BobFiltersDrawer";
+import { PipelineAnalyticsPanel } from "@/components/portal/bob/PipelineAnalyticsPanel";
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
 
 type BobField = BobLeadFilterField | BobPolicyFilterField;
@@ -71,7 +73,7 @@ type BobSmartList = {
 const DEFAULT_LEAD_VALUE = 1200;
 
 type Phase = "LEAD" | "CLIENT";
-type ViewMode = "board" | "list";
+type ViewMode = "board" | "list" | "analytics";
 
 type Stage = {
   id: string;
@@ -1116,6 +1118,20 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             >
               <ListIcon className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setView("analytics")}
+              aria-label="Analytics view"
+              title="Analytics view"
+              className={cn(
+                "rounded-md p-1.5 transition-colors",
+                view === "analytics"
+                  ? "bg-copper/20 text-copper"
+                  : "text-muted hover:text-foreground",
+              )}
+            >
+              <BarChart3 className="h-4 w-4" />
+            </button>
           </div>
           <Button variant="primary" onClick={() => setShowAddForm(true)}>
             <Plus className="size-4" />
@@ -1353,6 +1369,8 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             })}
           </div>
         </DndContext>
+      ) : view === "analytics" ? (
+        <PipelineAnalyticsPanel phase={phase} leadType={leadType} />
       ) : phase === "LEAD" ? (
         <div>
           <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">

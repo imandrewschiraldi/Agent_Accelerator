@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from "recharts";
+import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import type { LeadType } from "@/lib/leadType";
+
+type StageStat = { name: string; everReached: number; avgDaysInStage: number | null };
+type Analytics = {
+  totalRecords: number;
+  stageStats: StageStat[];
+  conversion: { terminalStageName: string | null; convertedCount: number; conversionRate: number };
+};
+
+function tooltipStyle() {
+  return {
+    background: "var(--color-surface2)",
+    border: "1px solid var(--color-border)",
+    borderRadius: 8,
+  };
+}
+
+/** Conversion rate + time-in-stage analytics for the Book of Business
+ *  pipeline currently selected (phase + leadType) — every number here is
+ *  reconstructed from PipelineStageHistory (written at every stage move
+ *  going forward, see lib/pipelineSync.ts's logStageChanges) plus each
+ *  record's own createdAt, never a separately-tracked metric of its own.
+ *  "Ever reached" isn't a strict funnel (a record can move backward or
+ *  sideways through non-linear stages like "No Answer"/"Callback Later"),
+ *  so it's shown as a per-stage reach count ordered by the pipeline's own
+ *  stage order, not as implied step-over-step drop-off percentages. */
+export function PipelineAnalyticsPanel({
+  phase,
+  leadType,
+}: {
+  phase: "LEAD" | "CLIENT";
+  leadType: LeadType;
+}) {
+  const [data, setData] = useState<Analytics | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function load() {
+      setData(null);
+      setError(null);
+      fetch(`/api/portal/pipeline-analytics?phase=${phase}&leadType=${leadType}`)
+        .then((res) => (res.ok ? res.json() : Promise.reject(res)))
+        .then((d) => setData(d))
+        .catch(() => setError("Failed to load analytics."));
+    }
+    load();
+  }, [phase, leadType]);
+
+  if (error) return <p className="text-sm text-red-light">{error}</p>;
+  if (!data) return <p className="text-sm text-muted">Loading...</p>;
+
+  if (data.totalRecords === 0) {
+    return <p className="text-sm text-muted">No records in this pipeline yet.</p>;
+  }
+
+  const reachData = data.stageStats.map((s) => ({ name: s.name, value: s.everReached }));
+  const dwellData = data.stageStats
+    .filter((s) => s.avgDaysInStage !== null)
+    .map((s) => ({ name: s.name, value: s.avgDaysInStage as number }));
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-wrap items-center gap-6">
+        <div>
+          <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+            Conversion Rate
+          </p>
+          <p className="font-condensed text-3xl font-extrabold text-white">
+            {data.conversion.conversionRate}%
+          </p>
+          <p className="text-xs text-muted">
+            {data.conversion.convertedCount} of {data.totalRecords} reached{" "}
+            {data.conversion.terminalStageName ?? "the terminal stage"}
+          </p>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Stage Reach</CardTitle>
+        </CardHeader>
+        <p className="mb-3 text-sm text-muted">
+          How many records have ever reached each stage, in pipeline order.
+        </p>
+        <div style={{ height: Math.max(180, reachData.length * 36) }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={reachData} layout="vertical" margin={{ left: 8, right: 16 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
+              <XAxis type="number" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                stroke="var(--color-muted)"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+                width={140}
+              />
+              <Tooltip
+                cursor={{ fill: "var(--color-surface2)" }}
+                contentStyle={tooltipStyle()}
+                formatter={(value: unknown): [string, string] => [String(value), "Records"]}
+              />
+              <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                {reachData.map((_, i) => (
+                  <Cell key={i} fill="var(--copper-metal)" />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Average Time in Stage</CardTitle>
+        </CardHeader>
+        <p className="mb-3 text-sm text-muted">
+          Average days spent in each stage before moving on — only counts completed moves, not
+          records still sitting there.
+        </p>
+        {dwellData.length === 0 ? (
+          <p className="text-sm text-muted">No completed stage moves yet.</p>
+        ) : (
+          <div style={{ height: Math.max(180, dwellData.length * 36) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dwellData} layout="vertical" margin={{ left: 8, right: 16 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
+                <XAxis type="number" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  stroke="var(--color-muted)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  width={140}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--color-surface2)" }}
+                  contentStyle={tooltipStyle()}
+                  formatter={(value: unknown): [string, string] => [`${value} days`, "Avg. time"]}
+                />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                  {dwellData.map((_, i) => (
+                    <Cell key={i} fill="var(--color-teal-light)" />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </Card>
+
+      <Card className="overflow-x-auto">
+        <CardHeader>
+          <CardTitle>By Stage</CardTitle>
+        </CardHeader>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="font-condensed border-b border-border text-left text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+              <th className="pb-2">Stage</th>
+              <th className="pb-2 text-right">Ever Reached</th>
+              <th className="pb-2 text-right">Avg. Days in Stage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.stageStats.map((s) => (
+              <tr key={s.name} className="border-b border-border/60 last:border-b-0">
+                <td className="py-2 text-foreground">{s.name}</td>
+                <td className="py-2 text-right text-foreground">{s.everReached}</td>
+                <td className="py-2 text-right text-muted">
+                  {s.avgDaysInStage === null ? "—" : `${s.avgDaysInStage} days`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
