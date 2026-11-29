@@ -395,12 +395,6 @@ export function toSpeakableText(answer: string): string {
 // itself, which this deliberately doesn't attempt.
 let resolvedVoice: SpeechSynthesisVoice | null = null;
 let voiceListenerAttached = false;
-const VOICE_OVERRIDE_STORAGE_KEY = "atlas-voice-name";
-// A user-picked exact voice name (see setVoiceOverride) always wins over
-// the heuristic below — the only way to actually guarantee a specific
-// sound, since this module can't know what's installed on someone's
-// machine, or hear it, ahead of time.
-let manualVoiceName: string | null = null;
 
 const MALE_NAME_HINTS = [
   /\bryan\b/i, /\bthomas\b/i, /\bguy\b/i, /\bdavis\b/i, /\bdaniel\b/i,
@@ -431,24 +425,19 @@ function scoreVoice(v: SpeechSynthesisVoice): number {
 
 function pickBestVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
+  // "Google US English" is the fixed default whenever the browser actually
+  // has it (Chrome, most platforms) — confirmed to sound right. The scoring
+  // heuristic below only kicks in as a fallback on a browser that doesn't
+  // expose it at all (Firefox, Safari, Edge-without-network-voices).
+  const googleUSEnglish = voices.find((v) => /^Google US English$/i.test(v.name));
+  if (googleUSEnglish) return googleUSEnglish;
   const english = voices.filter((v) => v.lang.startsWith("en"));
   const pool = english.length ? english : voices;
   return pool.reduce((best, v) => (scoreVoice(v) > scoreVoice(best) ? v : best), pool[0]);
 }
 
-// Cached, not recomputed on every listAvailableVoices() call — it's read
-// via useSyncExternalStore, which requires a stable (Object.is-equal)
-// snapshot between renders unless notify() actually fired, or React
-// re-invokes getSnapshot in a loop warning about an unstable result.
-let cachedVoiceList: { name: string; lang: string }[] = [];
-
 function resolveVoice() {
-  const voices = window.speechSynthesis.getVoices();
-  cachedVoiceList = voices
-    .map((v) => ({ name: v.name, lang: v.lang }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const override = manualVoiceName ? voices.find((v) => v.name === manualVoiceName) : undefined;
-  resolvedVoice = override ?? pickBestVoice(voices);
+  resolvedVoice = pickBestVoice(window.speechSynthesis.getVoices());
   notify();
 }
 
@@ -461,47 +450,7 @@ function ensureVoiceResolved() {
   if (!resolvedVoice) resolveVoice();
 }
 
-/** Every voice this browser currently exposes — only populated once the
- *  async 'voiceschanged' event has fired at least once (see above), so a
- *  caller should resubscribe via subscribe()/notify rather than call this
- *  once and assume it's complete. */
-export function listAvailableVoices(): { name: string; lang: string }[] {
-  return cachedVoiceList;
-}
-
-export function getVoiceOverride() {
-  return manualVoiceName;
-}
-
-/** The voice actually in use right now — whichever of the user's own pick
- *  or the auto-picked best-available voice last resolved. */
-export function getResolvedVoiceName() {
-  return resolvedVoice?.name ?? null;
-}
-
-/** Lets the user pick an exact voice by name from their own browser's own
- *  list (see listAvailableVoices) — the only way to guarantee a specific
- *  sound, since no heuristic here can know what's actually installed on a
- *  given machine or hear how it sounds. Pass null to go back to the
- *  automatic best-available pick. */
-export function setVoiceOverride(name: string | null) {
-  manualVoiceName = name;
-  try {
-    if (name) window.localStorage.setItem(VOICE_OVERRIDE_STORAGE_KEY, name);
-    else window.localStorage.removeItem(VOICE_OVERRIDE_STORAGE_KEY);
-  } catch {
-    // Private browsing / storage disabled — the pick still applies for
-    // the rest of this session, just won't be remembered next visit.
-  }
-  resolveVoice();
-}
-
 if (typeof window !== "undefined") {
-  try {
-    manualVoiceName = window.localStorage.getItem(VOICE_OVERRIDE_STORAGE_KEY);
-  } catch {
-    // Private browsing / storage disabled — just starts on the automatic pick.
-  }
   // Kick off voice loading as soon as this module runs client-side, so a
   // voice is already resolved by the time the first reply needs speaking
   // rather than falling back to the default on that first call.

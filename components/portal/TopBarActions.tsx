@@ -3,14 +3,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Bot, Mic, Send, X, Volume2, VolumeX, Ear, EarOff, AudioLines } from "lucide-react";
+import { Bot, Mic, Send, X, Volume2, VolumeX, Ear, EarOff } from "lucide-react";
 import { NotificationBell } from "@/components/agent/NotificationBell";
 import { HEADER_HEIGHT } from "@/components/portal/Sidebar";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
 import { QuickLinksMenu } from "@/components/portal/QuickLinksMenu";
 import { ThemeMenu } from "@/components/portal/ThemeMenu";
 import * as atlasVoice from "@/lib/atlasVoice";
-import { useClickOutside } from "@/lib/useClickOutside";
 
 type Role = "ADMIN" | "MANAGER" | "AGENT";
 type Profile = { name: string; profileImageUrl: string | null; timeZone?: string | null };
@@ -162,9 +161,7 @@ function AtlasAssistant({
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(false);
-  const [showVoicePicker, setShowVoicePicker] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const voicePickerRef = useRef<HTMLDivElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -189,23 +186,6 @@ function AtlasAssistant({
     () => false,
   );
   const handsFreeOn = voiceStatus !== "off" && voiceStatus !== "unsupported";
-  const availableVoices = useSyncExternalStore(
-    atlasVoice.subscribe,
-    atlasVoice.listAvailableVoices,
-    () => [],
-  );
-  const resolvedVoiceName = useSyncExternalStore(
-    atlasVoice.subscribe,
-    atlasVoice.getResolvedVoiceName,
-    () => null,
-  );
-  const voiceOverride = useSyncExternalStore(
-    atlasVoice.subscribe,
-    atlasVoice.getVoiceOverride,
-    () => null,
-  );
-
-  useClickOutside(voicePickerRef, showVoicePicker, () => setShowVoicePicker(false));
 
   function clearSilenceTimer() {
     if (silenceTimerRef.current) {
@@ -505,63 +485,6 @@ function AtlasAssistant({
         >
           {voiceMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
         </button>
-      )}
-      {handsFreeOn && (
-        <div ref={voicePickerRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setShowVoicePicker((v) => !v)}
-            aria-label="Choose Atlas's voice"
-            title={resolvedVoiceName ? `Voice: ${resolvedVoiceName}` : "Choose Atlas's voice"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted transition-colors hover:text-foreground"
-          >
-            <AudioLines className="h-3.5 w-3.5" />
-          </button>
-          {showVoicePicker && (
-            <div className="absolute top-full right-0 z-30 mt-2 w-64 overflow-hidden rounded-[10px] border border-border bg-surface shadow-lg">
-              <div className="border-b border-border px-3 py-2">
-                <span className="font-condensed text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
-                  Atlas&apos;s Voice
-                </span>
-              </div>
-              <div className="max-h-64 overflow-y-auto py-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    atlasVoice.setVoiceOverride(null);
-                    setShowVoicePicker(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-input-bg ${
-                    !voiceOverride ? "metal-copper-text font-semibold" : "text-foreground"
-                  }`}
-                >
-                  <span>Automatic (best available)</span>
-                </button>
-                {availableVoices.length === 0 && (
-                  <p className="px-3 py-2 text-xs text-muted">
-                    No voices reported by this browser yet.
-                  </p>
-                )}
-                {availableVoices.map((v) => (
-                  <button
-                    key={v.name}
-                    type="button"
-                    onClick={() => {
-                      atlasVoice.setVoiceOverride(v.name);
-                      setShowVoicePicker(false);
-                    }}
-                    className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-input-bg ${
-                      voiceOverride === v.name ? "metal-copper-text font-semibold" : "text-foreground"
-                    }`}
-                  >
-                    <span className="truncate">{v.name}</span>
-                    <span className="shrink-0 text-[10px] text-muted">{v.lang}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
       )}
       {voiceStatusLabel[voiceStatus] && (
         <span className="hidden text-[10px] text-muted sm:inline">
