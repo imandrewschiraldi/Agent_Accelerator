@@ -879,7 +879,13 @@ export function ContactsPage({
       {showAddContact && (
         <AddContactModal onClose={() => setShowAddContact(false)} onCreated={reload} />
       )}
-      {showImport && <ImportModal onClose={() => setShowImport(false)} onImported={reload} />}
+      {showImport && (
+        <ImportModal
+          onClose={() => setShowImport(false)}
+          onImported={reload}
+          onSmartListCreated={(list) => setSmartLists((prev) => [...prev, list])}
+        />
+      )}
       {showFilters && (
         <FiltersDrawer
           initial={filterGroup}

@@ -349,7 +349,7 @@ export async function importLeadsFromCsv(
   const duplicates: DuplicateDetail[] = [];
 
   if (rows.length === 0) {
-    return { imported: 0, skippedDuplicates: 0, errors, duplicates };
+    return { imported: 0, skippedDuplicates: 0, errors, duplicates, importId: null };
   }
 
   // Drop duplicate phone numbers within this file itself (keep the first
@@ -412,7 +412,7 @@ export async function importLeadsFromCsv(
   const skippedDuplicates = duplicates.length;
 
   if (uniqueRows.length === 0) {
-    return { imported: 0, skippedDuplicates, errors, duplicates };
+    return { imported: 0, skippedDuplicates, errors, duplicates, importId: null };
   }
 
   const importRecord = await db.import.create({
@@ -473,5 +473,5 @@ export async function importLeadsFromCsv(
     });
   }
 
-  return { imported: uniqueRows.length, skippedDuplicates, errors, duplicates };
+  return { imported: uniqueRows.length, skippedDuplicates, errors, duplicates, importId: importRecord.id };
 }

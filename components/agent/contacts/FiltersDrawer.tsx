@@ -7,7 +7,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { cn } from "@/lib/cn";
 import type { FilterCondition, FilterField, FilterGroup } from "./types";
 
-type FieldType = "text" | "phone" | "tags" | "date" | "numeric" | "boolean";
+type FieldType = "text" | "phone" | "tags" | "date" | "numeric" | "boolean" | "id";
 
 const FIELD_DEFS: { value: FilterField; label: string; category: string; type: FieldType }[] = [
   { value: "firstName", label: "First Name", category: "Standard Fields", type: "text" },
@@ -24,6 +24,7 @@ const FIELD_DEFS: { value: FilterField; label: string; category: string; type: F
   { value: "tobaccoUse", label: "Tobacco Use", category: "Other", type: "boolean" },
   { value: "dndAll", label: "DND", category: "Other", type: "boolean" },
   { value: "hasOpenTask", label: "Has Open Task", category: "Contact Activity", type: "boolean" },
+  { value: "sourceImportId", label: "Import Batch", category: "Other", type: "id" },
 ];
 
 const OPERATORS_BY_TYPE: Record<FieldType, { value: string; label: string }[]> = {
@@ -70,6 +71,7 @@ const OPERATORS_BY_TYPE: Record<FieldType, { value: string; label: string }[]> =
     { value: "isTrue", label: "is true" },
     { value: "isFalse", label: "is false" },
   ],
+  id: [{ value: "is", label: "is" }],
 };
 
 const NO_VALUE_OPERATORS = new Set([

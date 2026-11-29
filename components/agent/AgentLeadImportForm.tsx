@@ -2,17 +2,20 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { sniffCsvHeaders } from "@/lib/csvHeaders";
 import { guessMapping, mappingIsComplete, type MappingState } from "@/lib/csvMapping";
 import { ColumnSelect } from "@/components/shared/ColumnSelect";
 import { FileDropZone } from "@/components/shared/FileDropZone";
 import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import type { SmartList } from "@/components/agent/contacts/types";
 
 type ImportResult = {
   imported: number;
   skippedDuplicates: number;
   errors: { line: number; message: string }[];
   duplicates: { line: number; firstName: string; lastName: string; phone: string; reason: "in_file" | "already_imported" }[];
+  importId: string | null;
 };
 
 /**
@@ -21,7 +24,16 @@ type ImportResult = {
  * choice), so this skips the multi-file batching the admin flow needs and
  * just imports the one file picked.
  */
-export function AgentLeadImportForm({ onImported }: { onImported: () => void }) {
+export function AgentLeadImportForm({
+  onImported,
+  onSmartListCreated,
+}: {
+  onImported: () => void;
+  // Only meaningful on the Contacts page, which has somewhere to put the
+  // new list — AgentLeadImportForm's other caller (the plain "My Leads"
+  // import toggle) just omits this and the checkbox below never fires it.
+  onSmartListCreated?: (smartList: SmartList) => void;
+}) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [headers, setHeaders] = useState<string[] | null>(null);
@@ -30,6 +42,8 @@ export function AgentLeadImportForm({ onImported }: { onImported: () => void }) 
   const [leadType, setLeadType] = useState<LeadType | "">("");
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [addToSmartList, setAddToSmartList] = useState(false);
+  const [smartListName, setSmartListName] = useState("");
 
   async function handleFileChosen(files: FileList | null) {
     const file = files?.[0];
@@ -46,6 +60,7 @@ export function AgentLeadImportForm({ onImported }: { onImported: () => void }) 
     setHeaders(detected);
     setPreviewFilename(file.name);
     setMapping(guessMapping(detected));
+    setSmartListName((prev) => prev || file.name.replace(/\.csv$/i, ""));
   }
 
   async function submit() {
@@ -80,12 +95,33 @@ export function AgentLeadImportForm({ onImported }: { onImported: () => void }) 
         return;
       }
       setResult(data);
-      if (data.imported > 0) onImported();
+      if (data.imported > 0) {
+        onImported();
+        if (addToSmartList && smartListName.trim() && data.importId) {
+          const listRes = await fetch("/api/agent/smart-lists", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: smartListName.trim(),
+              filterConditions: {
+                logic: "AND",
+                conditions: [{ id: crypto.randomUUID(), field: "sourceImportId", operator: "is", value: data.importId }],
+              },
+            }),
+          });
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            onSmartListCreated?.({ ...listData.smartList, isOwner: true });
+          }
+        }
+      }
       if (fileRef.current) fileRef.current.value = "";
       setHeaders(null);
       setMapping(null);
       setLeadType("");
       setPreviewFilename("");
+      setAddToSmartList(false);
+      setSmartListName("");
     } catch {
       setError("Network error during upload");
     } finally {
@@ -197,6 +233,27 @@ export function AgentLeadImportForm({ onImported }: { onImported: () => void }) 
               onChange={(v) => setMapping({ ...mapping, stateField: v })}
             />
           </div>
+        </div>
+      )}
+
+      {onSmartListCreated && (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={addToSmartList}
+              onChange={(e) => setAddToSmartList(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Add these contacts to a new smart list
+          </label>
+          {addToSmartList && (
+            <Input
+              value={smartListName}
+              onChange={(e) => setSmartListName(e.target.value)}
+              placeholder="Smart list name"
+            />
+          )}
         </div>
       )}
 

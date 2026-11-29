@@ -23,7 +23,8 @@ export type FilterField =
   | "age"
   | "tobaccoUse"
   | "dndAll"
-  | "hasOpenTask";
+  | "hasOpenTask"
+  | "sourceImportId";
 
 export type FilterCondition = {
   id: string;
@@ -199,6 +200,13 @@ function conditionToPrisma(condition: FilterCondition): Prisma.LeadWhereInput | 
     return operator === "isTrue"
       ? { tasks: { some: { completed: false } } }
       : { tasks: { none: { completed: false } } };
+  }
+
+  // The exact-match batch ID an import's leads all share (see
+  // AgentLeadImportForm's "add these to a new smart list" option) — an
+  // opaque id, not something to text-search, so just one "is" operator.
+  if (field === "sourceImportId") {
+    return value.trim() ? { sourceImportId: value.trim() } : null;
   }
 
   return null;
