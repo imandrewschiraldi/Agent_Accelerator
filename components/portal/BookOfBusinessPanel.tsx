@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Download,
   Filter,
   LayoutGrid,
   List as ListIcon,
@@ -538,6 +539,13 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [showAddSmartList, setShowAddSmartList] = useState(false);
   const [newSmartListName, setNewSmartListName] = useState("");
   const [savingSmartList, setSavingSmartList] = useState(false);
+  // List-view checkbox selection, for the bulk action bar + CSV export.
+  // Unlike the Contacts page, there's no server-side "select all N
+  // matching" mode — the full filtered set is already loaded client-side
+  // (see loadOpportunities above), so "select everything matching" just
+  // selects every id already in sortedLeads/sortedPolicies below.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkActing, setBulkActing] = useState(false);
   // Set instead of ever patching a Lead straight to a "Sold" stage — see
   // isSoldStage below.
   const [soldLeadPrompt, setSoldLeadPrompt] = useState<OpportunityLead | null>(
@@ -874,6 +882,67 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     }
   }
 
+  const currentIds = phase === "LEAD" ? sortedLeads.map((l) => l.id) : sortedPolicies.map((p) => p.id);
+  const pagedIds = phase === "LEAD" ? pagedLeads.map((l) => l.id) : pagedPolicies.map((p) => p.id);
+  const selectedCount = selectedIds.size;
+
+  function isRowSelected(id: string) {
+    return selectedIds.has(id);
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectPage() {
+    const allOnPageSelected = pagedIds.length > 0 && pagedIds.every((id) => selectedIds.has(id));
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) {
+        pagedIds.forEach((id) => next.delete(id));
+      } else {
+        pagedIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  function selectAllMatching() {
+    setSelectedIds(new Set(currentIds));
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  async function bulkAction(action: Record<string, unknown>) {
+    setBulkActing(true);
+    await fetch("/api/portal/opportunities/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phase, ids: Array.from(selectedIds), ...action }),
+    });
+    setBulkActing(false);
+    clearSelection();
+    loadOpportunities();
+    loadCounts();
+  }
+
+  function exportCsv() {
+    const params = new URLSearchParams({ phase, leadType });
+    if (selectedCount > 0) {
+      params.set("ids", Array.from(selectedIds).join(","));
+    } else if (filterGroup.conditions.length > 0) {
+      params.set("filters", JSON.stringify(filterGroup));
+    }
+    window.location.href = `/api/portal/opportunities/export?${params.toString()}`;
+  }
+
   function onPipelineChange(value: string) {
     const [nextPhase, nextLeadType] = value.split(":") as [Phase, LeadType];
     setPhase(nextPhase);
@@ -885,6 +954,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     setPageSize(20);
     setPage(0);
     setFilterGroup(EMPTY_BOB_FILTER);
+    setSelectedIds(new Set());
     loadStages(nextPhase);
     loadSmartLists(nextPhase);
     loadOpportunities({ phase: nextPhase, leadType: nextLeadType, filters: EMPTY_BOB_FILTER });
@@ -894,6 +964,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     setFilterGroup(group);
     setShowFilters(false);
     setPage(0);
+    setSelectedIds(new Set());
     loadOpportunities({ filters: group });
   }
 
@@ -908,6 +979,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     setSortDir(list?.sortConfig?.dir ?? "desc");
     setPageSize(list?.pageSize ?? 20);
     setPage(0);
+    setSelectedIds(new Set());
     loadOpportunities({ filters });
   }
 
@@ -1139,6 +1211,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           <Settings2 className="h-4 w-4" />
           Manage Fields
         </button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
+        >
+          <Download className="h-4 w-4" />
+          Export{selectedCount > 0 ? ` (${selectedCount.toLocaleString()})` : ""}
+        </button>
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input
@@ -1152,6 +1232,77 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           />
         </div>
       </div>
+
+      {/* Bulk action bar — only shown once something's selected (no
+          dedicated "Bulk Actions" tab like Contacts has, since Book of
+          Business's board view has nowhere sensible to put one). */}
+      {selectedCount > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-copper-dim-gradient bg-surface2 px-4 py-2.5">
+          <span className="text-sm text-foreground">{selectedCount.toLocaleString()} selected</span>
+          <Select
+            value=""
+            disabled={bulkActing || stages.length === 0}
+            onChange={(e) => {
+              if (e.target.value) bulkAction({ action: "setStage", pipelineStageId: e.target.value });
+            }}
+            className="w-auto py-1 text-xs"
+          >
+            <option value="">Move to stage...</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+          {phase === "CLIENT" && (
+            <Button
+              variant="ghost"
+              className="text-xs"
+              disabled={bulkActing}
+              onClick={() => {
+                const value = window.prompt("Follow-up date (YYYY-MM-DD), or leave blank to clear:");
+                if (value === null) return;
+                bulkAction({ action: "setFollowUpAt", followUpAt: value.trim() || null });
+              }}
+            >
+              Set Follow-Up Date
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="!text-red-light text-xs"
+            disabled={bulkActing}
+            onClick={() => {
+              const noun = phase === "LEAD" ? "lead(s)" : "policy/policies";
+              if (window.confirm(`Delete ${selectedCount.toLocaleString()} ${noun}? This can't be undone.`)) {
+                bulkAction({ action: "delete" });
+              }
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete
+          </Button>
+          {selectedCount < currentIds.length && (
+            <button
+              type="button"
+              onClick={selectAllMatching}
+              className="font-condensed ml-auto text-[11px] font-bold tracking-wide text-teal-light uppercase hover:underline"
+            >
+              Select all {currentIds.length.toLocaleString()} matching this filter
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={clearSelection}
+            className={cn(
+              "font-condensed text-[11px] font-bold tracking-wide text-muted uppercase hover:underline",
+              selectedCount < currentIds.length ? "" : "ml-auto",
+            )}
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="text-sm text-muted">Loading...</p>
@@ -1208,6 +1359,13 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={pagedLeads.length > 0 && pagedLeads.every((l) => isRowSelected(l.id))}
+                      onChange={toggleSelectPage}
+                    />
+                  </th>
                   <SortableTh label="Name" sortKey="name" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                   <th className="px-4 py-3">Stage</th>
                   <th className="px-4 py-3">Value</th>
@@ -1228,7 +1386,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                 {pagedLeads.length === 0 && (
                   <tr>
                     <td
-                      colSpan={4 + leadListFields.length}
+                      colSpan={5 + leadListFields.length}
                       className="px-4 py-6 text-center text-muted"
                     >
                       No opportunities in this pipeline yet.
@@ -1240,6 +1398,13 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                     key={lead.id}
                     className="border-b border-border/60 hover:bg-surface2"
                   >
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={isRowSelected(lead.id)}
+                        onChange={() => toggleSelect(lead.id)}
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
@@ -1300,6 +1465,13 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={pagedPolicies.length > 0 && pagedPolicies.every((p) => isRowSelected(p.id))}
+                      onChange={toggleSelectPage}
+                    />
+                  </th>
                   <SortableTh label="Client" sortKey="clientName" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                   <th className="px-4 py-3">Stage</th>
                   <SortableTh label="Value" sortKey="annualPremium" activeSortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
@@ -1330,7 +1502,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                 {pagedPolicies.length === 0 && (
                   <tr>
                     <td
-                      colSpan={10 + clientExtraListFields.length}
+                      colSpan={11 + clientExtraListFields.length}
                       className="px-4 py-6 text-center text-muted"
                     >
                       No opportunities in this pipeline yet.
@@ -1344,6 +1516,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                       key={p.id}
                       className="border-b border-border/60 hover:bg-surface2"
                     >
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          disabled={isDemo}
+                          checked={isRowSelected(p.id)}
+                          onChange={() => toggleSelect(p.id)}
+                        />
+                      </td>
                       <td className="px-4 py-3">
                         <button
                           type="button"
