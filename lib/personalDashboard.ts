@@ -289,24 +289,29 @@ export async function checkAndAwardGoals(userId: string, now: Date = new Date())
     where: { userId, achievedAt: null, periodEnd: { gte: startOfDay(now) } },
   });
 
-  for (const g of goals) {
-    const { value } = await currentGoalValue(userId, g.category, g.periodStart, g.periodEnd);
-    if (value >= Number(g.targetValue)) {
-      await db.$transaction([
-        db.goal.update({ where: { id: g.id }, data: { achievedAt: now } }),
-        db.notification.create({
-          data: {
-            userId,
-            type: "GOAL_ACHIEVED",
-            payload: { goalId: g.id, category: g.category, targetValue: Number(g.targetValue) },
-          },
-        }),
-      ]);
-      await sendPushToUser(userId, {
-        title: "Goal Reached!",
-        body: `${GOAL_CATEGORY_LABELS[g.category] ?? "Goal"} goal reached`,
-        url: "/dashboard",
-      });
-    }
-  }
+  // Each goal's check/award is independent of every other goal (its own
+  // row, its own notification) — safe to run concurrently rather than one
+  // goal at a time.
+  await Promise.all(
+    goals.map(async (g) => {
+      const { value } = await currentGoalValue(userId, g.category, g.periodStart, g.periodEnd);
+      if (value >= Number(g.targetValue)) {
+        await db.$transaction([
+          db.goal.update({ where: { id: g.id }, data: { achievedAt: now } }),
+          db.notification.create({
+            data: {
+              userId,
+              type: "GOAL_ACHIEVED",
+              payload: { goalId: g.id, category: g.category, targetValue: Number(g.targetValue) },
+            },
+          }),
+        ]);
+        await sendPushToUser(userId, {
+          title: "Goal Reached!",
+          body: `${GOAL_CATEGORY_LABELS[g.category] ?? "Goal"} goal reached`,
+          url: "/dashboard",
+        });
+      }
+    }),
+  );
 }

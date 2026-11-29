@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow, Orbitron, Montserrat, Press_Start_2P, Bungee } from "next/font/google";
+import { Barlow_Condensed, Barlow } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -14,37 +14,6 @@ const barlow = Barlow({
   variable: "--font-barlow",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
-});
-
-// Digital-scoreboard look for the Dashboard/Leaderboard metric tiles.
-const orbitron = Orbitron({
-  variable: "--font-scoreboard",
-  subsets: ["latin"],
-  weight: ["600", "700", "900"],
-});
-
-// Geometric sans for Carrier Resources' carrier names — distinct from the
-// app's default Barlow, used only there, not app-wide.
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["600", "700", "800", "900"],
-});
-
-// Retro 8-bit arcade face for the Leaderboard podium's rank numerals —
-// matches the reference template's own font choice exactly.
-const pressStart2P = Press_Start_2P({
-  variable: "--font-pixel",
-  subsets: ["latin"],
-  weight: ["400"],
-});
-
-// Big neon marquee face for the Leaderboard's "LIVE LEADERBOARD" title —
-// also matches the reference template's own font choice exactly.
-const bungee = Bungee({
-  variable: "--font-bungee",
-  subsets: ["latin"],
-  weight: ["400"],
 });
 
 export const metadata: Metadata = {
@@ -91,7 +60,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${orbitron.variable} ${montserrat.variable} ${pressStart2P.variable} ${bungee.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first

@@ -161,12 +161,15 @@ export async function POST(req: NextRequest) {
   const resolvedStatus =
     status && POLICY_STATUSES.includes(status) ? status : "SUBMITTED";
   const resolvedCarrierPlanId = carrierPlanId || null;
-  const commissionAmount = await resolveCommissionAmount({
-    agentId: guard.session.user.id,
-    annualPremium,
-    carrierPlanId: resolvedCarrierPlanId,
-  });
-  const pipelineStageId = await stageIdForSystemKey("CLIENT", resolvedStatus);
+  // Independent lookups — neither reads the other's result.
+  const [commissionAmount, pipelineStageId] = await Promise.all([
+    resolveCommissionAmount({
+      agentId: guard.session.user.id,
+      annualPremium,
+      carrierPlanId: resolvedCarrierPlanId,
+    }),
+    stageIdForSystemKey("CLIENT", resolvedStatus),
+  ]);
   const policy = await db.policy.create({
     data: {
       agentId: guard.session.user.id,

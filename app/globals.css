@@ -356,7 +356,6 @@
   --font-sans: var(--font-barlow);
   --font-scoreboard: var(--font-scoreboard);
   --font-montserrat: var(--font-montserrat);
-  --font-pixel: var(--font-pixel);
   --font-bungee: var(--font-bungee);
 }
 
@@ -949,8 +948,13 @@ h4,
   font-variant-numeric: tabular-nums;
 }
 
-.font-pixel {
-  font-family: var(--font-pixel), monospace;
+/* Was never actually generated as a Tailwind utility (its only use was a
+   bare class name with no matching rule — the `h1, h2, h3, h4,
+   .font-condensed` heading rule above won by default), so the Carrier
+   Resources heading has rendered in Barlow Condensed, not Montserrat,
+   since this was first built. */
+.font-montserrat {
+  font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
 }
 
 .font-bungee {

@@ -222,8 +222,11 @@ export async function POST(req: NextRequest) {
     parsedDob = parsed;
   }
 
-  const [leadNumber] = await generateUniqueLeadNumbers(1);
-  const pipelineStageId = await stageIdForSystemKey("LEAD", "NEW");
+  // Independent lookups — neither reads the other's result.
+  const [[leadNumber], pipelineStageId] = await Promise.all([
+    generateUniqueLeadNumbers(1),
+    stageIdForSystemKey("LEAD", "NEW"),
+  ]);
   const agentId = guard.session.user.id;
 
   const lead = await db.lead.create({

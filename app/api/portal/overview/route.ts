@@ -33,10 +33,8 @@ export async function GET() {
   const [
     visibleChannelIds,
     lessons,
-    personalLifeIssued,
-    personalAnnuityIssued,
+    yearIssuedPolicies,
     agencyIssued,
-    monthIssuedPolicies,
     settings,
     widgetRows,
     recruitingUser,
@@ -66,37 +64,25 @@ export async function GET() {
         chapter: { select: { module: { select: { title: true } } } },
       },
     }),
+    // Personal Life, Personal Annuity, and Bonus Volume (monthly) below
+    // were 3 separate queries differing only in a `line`/date-floor filter
+    // — all 3 are subsets of "this viewer's own ISSUED policies since the
+    // start of the year" (the monthly floor always falls within the same
+    // calendar year), so one query covers all of them; the sums are split
+    // out in JS below instead.
     db.policy.findMany({
       where: {
         agentId: userId,
         status: "ISSUED",
         issuedAt: { gte: yearStart },
-        line: "LIFE",
       },
-      select: { annualPremium: true },
-    }),
-    db.policy.findMany({
-      where: {
-        agentId: userId,
-        status: "ISSUED",
-        issuedAt: { gte: yearStart },
-        line: "ANNUITY",
-      },
-      select: { annualPremium: true },
+      select: { annualPremium: true, line: true, issuedAt: true },
     }),
     db.policy.findMany({
       where: {
         agentId: { in: downlineIds },
         status: "ISSUED",
         issuedAt: { gte: yearStart },
-      },
-      select: { annualPremium: true },
-    }),
-    db.policy.findMany({
-      where: {
-        agentId: userId,
-        status: "ISSUED",
-        issuedAt: { gte: monthStart },
       },
       select: { annualPremium: true },
     }),
@@ -149,14 +135,12 @@ export async function GET() {
       })
     : [];
 
-  let personalLifeAP = personalLifeIssued.reduce(
-    (sum, p) => sum + Number(p.annualPremium),
-    0,
-  );
-  let personalAnnuityAP = personalAnnuityIssued.reduce(
-    (sum, p) => sum + Number(p.annualPremium),
-    0,
-  );
+  let personalLifeAP = yearIssuedPolicies
+    .filter((p) => p.line === "LIFE")
+    .reduce((sum, p) => sum + Number(p.annualPremium), 0);
+  let personalAnnuityAP = yearIssuedPolicies
+    .filter((p) => p.line === "ANNUITY")
+    .reduce((sum, p) => sum + Number(p.annualPremium), 0);
   let agencyAP = agencyIssued.reduce(
     (sum, p) => sum + Number(p.annualPremium),
     0,
@@ -164,10 +148,12 @@ export async function GET() {
   // Bonus Volume is a monthly schedule, not calendar-YTD like Hall of
   // Fame — it resets at the start of every month, so it reads against its
   // own monthly-only issued total rather than the year-to-date figure.
-  let monthlyIssuedAP = monthIssuedPolicies.reduce(
-    (sum, p) => sum + Number(p.annualPremium),
-    0,
-  );
+  let monthlyIssuedAP = yearIssuedPolicies
+    // issuedAt is nullable in the schema, but every row here already
+    // matched `status: "ISSUED"` server-side, so it's always set in
+    // practice — the `p.issuedAt &&` guard is just to satisfy the type.
+    .filter((p) => p.issuedAt && p.issuedAt >= monthStart)
+    .reduce((sum, p) => sum + Number(p.annualPremium), 0);
 
   // Demo Mode: same per-viewer, read-time-only overlay every other page
   // applies (nothing written back, no other viewer's numbers touched) —
