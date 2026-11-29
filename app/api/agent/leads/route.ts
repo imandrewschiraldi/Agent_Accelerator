@@ -155,6 +155,7 @@ export async function POST(req: NextRequest) {
   const phone =
     typeof body?.phone === "string" ? body.phone.replace(/[^\d+]/g, "") : "";
   const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const address = typeof body?.address === "string" ? body.address.trim() : "";
   const city = typeof body?.city === "string" ? body.city.trim() : "";
   const zip = typeof body?.zip === "string" ? body.zip.trim() : "";
   const source = typeof body?.source === "string" ? body.source.trim() : "";
@@ -238,6 +239,7 @@ export async function POST(req: NextRequest) {
       assignedAgentId: agentId,
       assignedAt: new Date(),
       email: email || null,
+      address: address || null,
       city: city || null,
       zip: zip || null,
       source: source || null,

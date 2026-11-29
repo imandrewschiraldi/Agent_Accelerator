@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
@@ -43,6 +43,7 @@ export function AddContactModal({
     email: "",
     leadType: "" as LeadType | "",
     source: "",
+    address: "",
     city: "",
     state: "",
     zip: "",
@@ -72,6 +73,7 @@ export function AddContactModal({
 
   async function save(addAnother: boolean) {
     setError(null);
+    if (!form.firstName.trim()) return setError("Name is required.");
     if (!form.phone.trim()) return setError("Phone is required.");
     if (!form.leadType) return setError("Lead type is required.");
     setSaving(true);
@@ -102,16 +104,44 @@ export function AddContactModal({
   }
 
   return (
-    <Modal open onClose={onClose} title="Add Contact" maxWidthClassName="max-w-lg">
+    <Drawer
+      open
+      onClose={onClose}
+      title="Add Contact"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => save(true)}
+            disabled={saving}
+            className="font-condensed text-[11px] font-bold tracking-[0.1em] text-teal-light uppercase hover:underline disabled:opacity-50"
+          >
+            Save and add another
+          </button>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button onClick={() => save(false)} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </div>
+      }
+    >
       <div className="space-y-4">
         <p className="text-sm text-muted">Goes straight into your book, ready to work.</p>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-              First name
+              First name <span className="text-red-light">*</span>
             </label>
-            <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+            <Input
+              value={form.firstName}
+              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+              required
+            />
           </div>
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
@@ -125,7 +155,12 @@ export function AddContactModal({
           <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
             Phone <span className="text-red-light">*</span>
           </label>
-          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} onBlur={checkDuplicate} />
+          <Input
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            onBlur={checkDuplicate}
+            required
+          />
           {secondaryPhones.map((p, i) => (
             <div key={i} className="mt-2 flex items-center gap-2">
               <Input
@@ -224,6 +259,7 @@ export function AddContactModal({
           <Select
             value={form.leadType}
             onChange={(e) => setForm({ ...form, leadType: e.target.value as LeadType })}
+            required
           >
             <option value="">Select lead type…</option>
             {LEAD_TYPES.map((t) => (
@@ -256,6 +292,17 @@ export function AddContactModal({
             tags={tags}
             onAdd={(tag) => setTags((prev) => [...prev, tag])}
             onRemove={(tag) => setTags((prev) => prev.filter((t) => t !== tag))}
+          />
+        </div>
+
+        <div>
+          <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+            Address
+          </label>
+          <Input
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+            placeholder="Street address"
           />
         </div>
 
@@ -296,26 +343,7 @@ export function AddContactModal({
         </label>
 
         {error && <p className="text-sm text-red-light">{error}</p>}
-
-        <div className="flex items-center justify-between gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => save(true)}
-            disabled={saving}
-            className="font-condensed text-[11px] font-bold tracking-[0.1em] text-teal-light uppercase hover:underline disabled:opacity-50"
-          >
-            Save and add another
-          </button>
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button onClick={() => save(false)} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        </div>
       </div>
-    </Modal>
+    </Drawer>
   );
 }

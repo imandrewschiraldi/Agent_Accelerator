@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ChevronRight, Copy, Download, Trash2 } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Drawer } from "@/components/ui/Drawer";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { FiltersDrawer } from "./FiltersDrawer";
@@ -87,7 +87,21 @@ export function AddSmartListModal({
   }
 
   return (
-    <Modal open onClose={onClose} title="Add Smart List" maxWidthClassName="max-w-md">
+    <Drawer
+      open
+      onClose={onClose}
+      title="Add Smart List"
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={create} disabled={!name.trim() || saving}>
+            {saving ? "Creating…" : "Create"}
+          </Button>
+        </div>
+      }
+    >
       <div className="space-y-1">
         <Input
           ref={nameInputRef}
@@ -196,15 +210,6 @@ export function AddSmartListModal({
           countParams={new URLSearchParams()}
         />
       )}
-
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={create} disabled={!name.trim() || saving}>
-          {saving ? "Creating…" : "Create"}
-        </Button>
-      </div>
-    </Modal>
+    </Drawer>
   );
 }
