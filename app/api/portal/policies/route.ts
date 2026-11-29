@@ -121,6 +121,21 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // A policy with no usable leadType is invisible everywhere in Book of
+  // Business — every Client-phase list/count filters on an exact leadType,
+  // which never matches a null column (see opportunities/route.ts and
+  // opportunities/counts/route.ts, both of which require/skip on it the
+  // same way). A linked lead always supplies one; only a standalone
+  // submission (no leadId) can reach this without one, so this only
+  // tightens that one path — it was already required client-side on the
+  // standalone form, just never enforced server-side.
+  if (!lead && !isLeadType(leadType)) {
+    return NextResponse.json(
+      { error: "A product line is required" },
+      { status: 400 },
+    );
+  }
+
   const now = new Date();
   const resolvedStatus =
     status && POLICY_STATUSES.includes(status) ? status : "SUBMITTED";
