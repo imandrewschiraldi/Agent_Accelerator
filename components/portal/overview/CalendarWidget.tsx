@@ -99,7 +99,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
 
   const [events, setEvents] = useState<CalendarEventRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<View>("month");
+  const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(() => new Date());
 
   const [detailsOccurrence, setDetailsOccurrence] =
@@ -278,12 +278,16 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
       });
     }
     if (view === "week") {
+      // Always "Mon D – Mon D" — abbreviated month on both ends even
+      // within the same month, per spec (e.g. "Nov 23 – Nov 29"), not
+      // just when the week spans two different months.
       const start = startOfWeek(anchor);
       const end = addDays(start, 6);
-      const sameMonth = start.getMonth() === end.getMonth();
-      return sameMonth
-        ? `${start.toLocaleDateString("en-US", { month: "long" })} ${start.getDate()} – ${end.getDate()}, ${end.getFullYear()}`
-        : `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+      const startLabel = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const endLabel = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const yearSuffix =
+        start.getFullYear() !== end.getFullYear() ? ` ${end.getFullYear()}` : "";
+      return `${startLabel} – ${endLabel}${yearSuffix}`;
     }
     return anchor.toLocaleDateString("en-US", {
       weekday: "long",
@@ -333,6 +337,13 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setAnchor(shiftToZone(new Date(), timeZone))}
+            className="font-condensed rounded-md border border-border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-muted uppercase transition-colors hover:text-foreground"
+          >
+            Today
+          </button>
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -342,13 +353,9 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => setAnchor(shiftToZone(new Date(), timeZone))}
-              className="font-condensed rounded-md border border-border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-muted uppercase transition-colors hover:text-foreground"
-            >
-              Today
-            </button>
+            <p className="font-condensed min-w-[150px] text-center text-[13px] font-bold tracking-wide text-foreground uppercase">
+              {headerLabel}
+            </p>
             <button
               type="button"
               onClick={() => step(1)}
@@ -360,10 +367,6 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
           </div>
         </div>
       </CardHeader>
-
-      <p className="font-condensed mb-3 text-[13px] font-bold tracking-wide text-foreground uppercase">
-        {headerLabel}
-      </p>
 
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
