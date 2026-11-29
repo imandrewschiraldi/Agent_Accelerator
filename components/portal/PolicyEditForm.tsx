@@ -7,6 +7,7 @@ import {
   plansForCarrierName,
   type CarrierWithPlans,
 } from "@/components/portal/PolicySubmitForm";
+import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 
 export type EditablePolicy = {
   id: string;
@@ -242,6 +243,8 @@ export function PolicyEditForm({
       <Button onClick={save} disabled={saving} className="w-full">
         {saving ? "Saving..." : "Save"}
       </Button>
+
+      <ActivityTimeline policyId={policy.id} />
     </div>
   );
 }

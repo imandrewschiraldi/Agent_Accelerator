@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
-import { getStageTarget } from "@/lib/pipelineSync";
+import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { checkAndAwardGoals } from "@/lib/personalDashboard";
 import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import type { LeadStatus } from "@/lib/leadStatus";
@@ -69,7 +69,7 @@ async function handleLeadAction(agentId: string, ids: string[], action: BulkActi
 
     const leads = await db.lead.findMany({
       where: { id: { in: ids }, assignedAgentId: agentId },
-      select: { id: true },
+      select: { id: true, pipelineStageId: true },
     });
     const leadIds = leads.map((l) => l.id);
 
@@ -97,6 +97,12 @@ async function handleLeadAction(agentId: string, ids: string[], action: BulkActi
         data: leadIds.map((id) => ({ leadId: id, agentId, status: effectiveStatus })),
       });
     }
+
+    await logStageChanges(
+      action.pipelineStageId,
+      agentId,
+      leads.map((l) => ({ leadId: l.id, fromStageId: l.pipelineStageId })),
+    );
 
     return NextResponse.json({ updated: leadIds.length });
   }
@@ -154,7 +160,7 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
 
     const policies = await db.policy.findMany({
       where,
-      select: { id: true, status: true, issuedAt: true },
+      select: { id: true, status: true, issuedAt: true, pipelineStageId: true },
     });
 
     await db.$transaction(
@@ -187,6 +193,12 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
       });
       await checkAndAwardGoals(agentId);
     }
+
+    await logStageChanges(
+      action.pipelineStageId,
+      agentId,
+      policies.map((p) => ({ policyId: p.id, fromStageId: p.pipelineStageId })),
+    );
 
     return NextResponse.json({ updated: policies.length });
   }

@@ -176,6 +176,7 @@ model User {
   policies               Policy[]                      @relation("AgentPolicies")
   goals                  Goal[]
   policyStatusChanges    PolicyStatusHistory[]         @relation("PolicyStatusChangedBy")
+  stageChanges           PipelineStageHistory[]        @relation("PipelineStageHistoryChangedBy")
   recruitStatusChanges   RecruitStatusHistory[]        @relation("RecruitStatusChangedBy")
   jobApplicationChanges  JobApplicationStatusHistory[] @relation("JobApplicationStatusChangedBy")
   chatMessages           ChatMessage[]
@@ -466,6 +467,7 @@ model Lead {
   policies          Policy[]
   calendarEvents    CalendarEvent[]
   tasks             LeadTask[]
+  stageHistory      PipelineStageHistory[]
   /// Additional emails/phones beyond the primary `email`/`phone` fields
   /// above — the Add/Edit Contact form's "+ Add Email" / "+ Add Phone"
   /// rows. The primary value itself is never duplicated in here: it lives
@@ -858,6 +860,7 @@ model Policy {
 
   statusHistory  PolicyStatusHistory[]
   calendarEvents CalendarEvent[]
+  stageHistory   PipelineStageHistory[]
 
   @@index([agentId])
   @@index([status])
@@ -990,6 +993,33 @@ model PolicyStatusHistory {
 
   @@index([policyId, createdAt])
   @@map("policy_status_history")
+}
+
+/// Every time a Lead or Policy's pipelineStageId actually changes — written
+/// for EVERY move, not just the handful of system-key statuses
+/// ContactLogEntry/PolicyStatusHistory above already cover, so the Activity
+/// Timeline has one complete, reliable feed of "when did this record move,
+/// and to where" regardless of which stage (built-in or admin-custom) it
+/// moved to/from. Stage names are snapshotted as plain text rather than
+/// foreign-keyed to PipelineStage, so a later rename or deletion of that
+/// stage never rewrites or orphans history that already happened. Exactly
+/// one of leadId/policyId is ever set, same convention as CalendarEvent's
+/// optional lead/policy links.
+model PipelineStageHistory {
+  id            String   @id @default(cuid())
+  leadId        String?
+  lead          Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  policyId      String?
+  policy        Policy?  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  fromStageName String?
+  toStageName   String
+  changedById   String?
+  changedBy     User?    @relation("PipelineStageHistoryChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([policyId, createdAt])
+  @@map("pipeline_stage_history")
 }
 
 // Personal goal tracking (spec: Goal Tracking System). One row per

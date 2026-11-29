@@ -30,3 +30,42 @@ export async function getStageTarget(stageId: string) {
   });
   return stage ?? null;
 }
+
+/**
+ * Writes one PipelineStageHistory row per record that's actually moving
+ * (silently drops any whose fromStageId already equals toStageId) — the one
+ * shared choke point every stage-change code path (single-lead PATCH,
+ * single-policy PATCH, and both phases of the Book of Business board's bulk
+ * "move to stage" action) calls through, so the Activity Timeline sees
+ * every move regardless of which route drove it or whether the target
+ * stage carries a systemKey. Stage names are looked up once for the whole
+ * batch and snapshotted as plain text (see the model's own doc comment for
+ * why), never a live join back to PipelineStage.
+ */
+export async function logStageChanges(
+  toStageId: string,
+  changedById: string | null,
+  records: { leadId?: string; policyId?: string; fromStageId: string | null }[],
+) {
+  const moving = records.filter((r) => r.fromStageId !== toStageId);
+  if (moving.length === 0) return;
+
+  const fromIds = [...new Set(moving.map((r) => r.fromStageId).filter((id): id is string => !!id))];
+  const stages = await db.pipelineStage.findMany({
+    where: { id: { in: [toStageId, ...fromIds] } },
+    select: { id: true, name: true },
+  });
+  const nameOf = (id: string | null) =>
+    id ? (stages.find((s) => s.id === id)?.name ?? null) : null;
+  const toStageName = nameOf(toStageId) ?? "Unknown Stage";
+
+  await db.pipelineStageHistory.createMany({
+    data: moving.map((r) => ({
+      leadId: r.leadId ?? null,
+      policyId: r.policyId ?? null,
+      fromStageName: nameOf(r.fromStageId),
+      toStageName,
+      changedById,
+    })),
+  });
+}

@@ -3,7 +3,7 @@ import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { checkAndAwardGoals } from "@/lib/personalDashboard";
 import { resolveCommissionAmount } from "@/lib/commissionServer";
-import { stageIdForSystemKey, getStageTarget } from "@/lib/pipelineSync";
+import { stageIdForSystemKey, getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import { PolicyLine, PolicyStatus } from "@prisma/client";
 
@@ -204,6 +204,12 @@ export async function PATCH(
     if (policy.agentId) {
       await checkAndAwardGoals(policy.agentId);
     }
+  }
+
+  if (syncedStageId !== undefined) {
+    await logStageChanges(syncedStageId, guard.session.user.id, [
+      { policyId: policy.id, fromStageId: existing.pipelineStageId },
+    ]);
   }
 
   // Mirrors followUpAt onto the owning agent's calendar — set shows it as a

@@ -8,7 +8,7 @@ import {
   agentHasVaultAccess,
   shouldLogContact,
 } from "@/lib/vault";
-import { stageIdForSystemKey, getStageTarget } from "@/lib/pipelineSync";
+import { stageIdForSystemKey, getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { Prisma, PhoneType } from "@prisma/client";
 import { colorForTagName } from "@/app/api/agent/tag-colors/route";
 
@@ -474,6 +474,13 @@ export async function PATCH(
     await db.contactLogEntry.create({
       data: { leadId: id, agentId, status: effectiveStatus },
     });
+  }
+
+  const newStageId = data.pipelineStageId as string | undefined;
+  if (newStageId !== undefined) {
+    await logStageChanges(newStageId, agentId, [
+      { leadId: id, fromStageId: lead.pipelineStageId },
+    ]);
   }
 
   // Full replacement of the secondary email/phone lists — see this route's

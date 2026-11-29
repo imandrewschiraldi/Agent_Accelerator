@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Callout } from "@/components/ui/Callout";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
+import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LEAD_STATUS_LABELS, LeadStatus } from "@/lib/leadStatus";
 import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
 import { cn } from "@/lib/cn";
@@ -126,6 +127,10 @@ export function LeadDetailPanel({
   // slide direction makes sense.
   const navDirection = searchParams.get("dir");
   const [lead, setLead] = useState(initialLead);
+  // Bumped after any action that adds a new Activity Timeline entry
+  // (stage move, note) — leadId itself never changes on this page, so
+  // without this the timeline would only ever show what existed on load.
+  const [activityKey, setActivityKey] = useState(0);
   const [noteBody, setNoteBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,6 +211,7 @@ export function LeadDetailPanel({
       isVaulted: data.lead.isVaulted,
       contactLogEntries: data.lead.contactLogEntries,
     }));
+    setActivityKey((k) => k + 1);
     router.refresh();
   }
 
@@ -282,6 +288,7 @@ export function LeadDetailPanel({
       const data = await res.json();
       setLead((prev) => ({ ...prev, notes: [data.note, ...prev.notes] }));
       setNoteBody("");
+      setActivityKey((k) => k + 1);
     }
   }
 
@@ -525,6 +532,8 @@ export function LeadDetailPanel({
             </Card>
           );
         })()}
+
+      <ActivityTimeline leadId={lead.id} refreshKey={activityKey} />
 
       <Card>
         <CardHeader>
