@@ -122,6 +122,7 @@ export async function PATCH(
     state,
     dateOfBirth,
     leadType,
+    address,
     income,
     existingCoverage,
     coverageAmountRequested,
@@ -149,6 +150,7 @@ export async function PATCH(
     state?: string;
     dateOfBirth?: string;
     leadType?: string;
+    address?: string;
     // The Client Suitability Sheet (lib/f90Content.ts's P3_S2 step) — an
     // agent captures these live, on the lead's own detail page, while
     // actually on the call with them.
@@ -205,6 +207,7 @@ export async function PATCH(
     state !== undefined ||
     dateOfBirth !== undefined ||
     leadType !== undefined ||
+    address !== undefined ||
     income !== undefined ||
     existingCoverage !== undefined ||
     coverageAmountRequested !== undefined ||
@@ -270,17 +273,22 @@ export async function PATCH(
     );
   }
 
-  // Editing lead details (as opposed to just changing status) is only
-  // allowed on leads already assigned to this agent — never on a shared
-  // Vault lead they haven't claimed yet.
-  if (isFieldEdit && lead.assignedAgentId !== agentId) {
-    return NextResponse.json(
-      { error: "You can only edit details on leads assigned to you" },
-      { status: 403 },
-    );
-  }
-
   const editData: Prisma.LeadUncheckedUpdateManyInput = {};
+
+  // Editing lead details (the Client Suitability Sheet, chiefly) on a
+  // shared Vault lead claims it for this agent — the `or` scope above only
+  // ever matches a lead not already assigned to them here if it's
+  // currently vaulted (move-to-vault only ever vaults unassigned leads),
+  // so reaching this branch means exactly that. Same "doing real work
+  // claims it" rule computeVaultAwareStatusUpdate already applies to a
+  // status change into Appointment Booked/Sold, extended to field edits
+  // since filling in a client's actual details is real work too, not just
+  // browsing the shared pool.
+  if (isFieldEdit && lead.assignedAgentId !== agentId) {
+    editData.isVaulted = false;
+    editData.assignedAgentId = agentId;
+    editData.assignedAt = new Date();
+  }
   if (isFieldEdit) {
     if (firstName !== undefined) {
       const trimmed = firstName.trim();
@@ -332,6 +340,7 @@ export async function PATCH(
     if (leadType !== undefined) editData.leadType = leadType;
     // Client Suitability Sheet fields — a blank string clears the field,
     // same as dateOfBirth above, rather than being rejected as invalid.
+    if (address !== undefined) editData.address = address.trim() || null;
     if (income !== undefined) editData.income = income.trim() || null;
     if (existingCoverage !== undefined)
       editData.existingCoverage = existingCoverage.trim() || null;

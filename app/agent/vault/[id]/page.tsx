@@ -124,6 +124,13 @@ export default async function VaultLeadDetailPage({
       basePath="/agent/vault"
       backHref="/agent/vault"
       backLabel="Back to Vault"
+      // Any agent with vault access can edit a shared lead's details — not
+      // just browse it — same as they can already change its status. The
+      // PATCH route itself claims the lead (assigns it, pulls it out of
+      // the shared pool) the moment a field edit actually lands, the same
+      // "real work claims it" rule that already applies to moving a vault
+      // lead's status to Appointment Booked/Sold.
+      canEdit
     />
   );
 }
