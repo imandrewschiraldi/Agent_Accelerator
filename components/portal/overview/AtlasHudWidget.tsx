@@ -46,6 +46,22 @@ export function AtlasHudWidget() {
       title="Click, or say “Hey Atlas”"
       className="group relative mx-auto block aspect-square w-full max-w-[220px] cursor-pointer"
     >
+      {/* A dark vignette behind the globe — its glow/lattice/HUD text were
+          all designed to read against black (the standalone reference demo
+          this was ported from was itself a black page) and wash out badly
+          on light mode's near-white page background otherwise. Soft and
+          edgeless (no visible border, fades to fully transparent well
+          before the tile's own edges) so it still reads as part of the
+          page rather than a boxed card — just a patch of dark behind the
+          glow, not a panel. Unaffected in dark mode, where the page
+          background is already this dark anyway. */}
+      <div
+        className="absolute inset-[-20%] rounded-full blur-2xl"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(8,6,4,0.92) 0%, rgba(8,6,4,0.75) 40%, rgba(8,6,4,0.35) 60%, transparent 78%)",
+        }}
+      />
       {/* Soft idle glow behind the globe — the globe itself already has its
           own core/bloom/voice-ring effects that intensify while active, so
           this stays a gentle constant backdrop rather than its own
