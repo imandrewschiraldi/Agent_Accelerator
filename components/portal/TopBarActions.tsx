@@ -685,7 +685,30 @@ export function TopBarActions({
   useEffect(() => {
     fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => data?.profile && setProfile(data.profile));
+      .then((data) => {
+        if (!data?.profile) return;
+        setProfile(data.profile);
+        // Every calendar-adjacent server-side feature (A.T.L.A.S.'s
+        // schedule tool, its "today is..." date grounding, today's
+        // production cutoff) falls back to THIS SERVER's own zone —
+        // effectively UTC — whenever Profile has no time zone saved,
+        // not the viewer's own zone, since none of that runs in their
+        // browser. Confirmed live: a signed-in agent with no zone set
+        // got an event's time reported five hours off. Silently saving
+        // the browser's own detected zone the first time we see none
+        // set beats that silently-wrong default; the dropdown in their
+        // own Profile page can still correct it.
+        if (!data.profile.timeZone) {
+          const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (detected) {
+            fetch("/api/profile", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ timeZone: detected }),
+            }).catch(() => {});
+          }
+        }
+      });
   }, []);
 
   if (pathname.startsWith("/scripts") || pathname.startsWith("/commission-calculator")) return null;
