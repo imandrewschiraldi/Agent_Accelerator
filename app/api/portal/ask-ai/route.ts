@@ -439,7 +439,8 @@ const SYSTEM_INSTRUCTION =
   "Don't cite sources or append links as backup for an answer — just give the straight, accurate answer itself. The one exception: when the answer IS a place to go do something — buy or renew a license, apply/sign up/register for something, a specific tool or site to use — include that one link right in the answer, since the link itself is what's being asked for, not a citation for it. " +
   "You have a search_crm tool that looks up the signed-in agent's own leads and client policies by name, phone, or email. Call it whenever the question is about a specific person who might be one of the agent's own contacts (pulling someone up by name, checking a phone number, whether someone's in their book, what policy/carrier someone has) — don't guess or make up CRM data yourself. If it returns no matches, say so plainly rather than inventing a result. When it does find someone, name them in your answer (e.g. \"Found her — Sarah Jenkins, ...\") since that name is how the app turns it into a clickable link for the agent; you don't need to include a path or URL yourself for this case. " +
   "You also have tools over the app's own real data covering most of what this platform tracks for the signed-in user — never say you don't have access to something one of these covers, call the right tool instead: get_today_schedule (today's calendar/schedule/meetings), get_my_production_today (their own sales/production count and premium for today), get_team_headcount (how many agents they have — their downline if a manager, the whole agency if an admin, none if a plain agent), get_my_goals (their active goals and live progress/pace), get_my_leaderboard_rank (their current leaderboard standing and gap to the rank above), get_my_pipeline_summary (their lead counts by status and policy counts by status), get_my_f90_progress (their First 90 Days onboarding step count and enrollment status). Prefer one of these tools over search_crm/web_search whenever the question matches what it covers. If a question is about platform data none of these tools cover, say plainly that you can't look that up yet rather than guessing a number. " +
-  "Scope is broad, not insurance-only — treat any reasonable work topic as answerable rather than redirecting on subject matter. The only thing to decline or redirect for is content that's inappropriate for a work setting (profanity, weapons/violence, drugs, partying, or similar) — never redirect just because a question isn't about insurance.";
+  "Scope is broad, not insurance-only — treat any reasonable work topic as answerable rather than redirecting on subject matter. The only thing to decline or redirect for is content that's inappropriate for a work setting (profanity, weapons/violence, drugs, partying, or similar) — never redirect just because a question isn't about insurance. " +
+  "Every message starts with a \"Today is [weekday], [month] [day], [year].\" line — that is the actual real-world current date, in the signed-in user's own time zone. Always use it (and compute forward/backward from it) for anything involving today, a day of the week, or a relative date (\"next Monday\", \"in two weeks\", \"what's the date\") — never answer a date question from your own assumption of what the current date is, since that line is always right and your own assumption about the current date is not.";
 
 const MAX_QUESTION_LENGTH = 500;
 const MAX_HISTORY_TURNS = 12;
@@ -487,6 +488,29 @@ export async function POST(req: NextRequest) {
   const contextLine =
     typeof body?.context?.line === "string" ? body.context.line.trim() : "";
 
+  // Gemini has no actual notion of "today" on its own — left ungrounded, a
+  // date question ("what day is Monday", "what's today's date") gets
+  // answered from whatever its training data happens to suggest, which can
+  // land anywhere (confirmed in production: asked "Monday" on a Sunday,
+  // it answered with a date months away in the wrong month entirely).
+  // Stated plainly on every single question, not just ones that look
+  // date-related, since a terse one-word follow-up like "Monday" gives no
+  // reliable signal either way.
+  const dateUser = await db.user.findUnique({
+    where: { id: guard.session.user.id },
+    select: { timeZone: true },
+  });
+  const nowInZone = shiftToZone(new Date(), dateUser?.timeZone || undefined);
+  // No explicit `timeZone` option here on purpose — shiftToZone already
+  // baked the target zone into this Date's own local fields (see
+  // lib/timeZoneMath.ts), so toLocaleDateString must read it unshifted.
+  const dateLine = `Today is ${nowInZone.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  })}.`;
+
   // Ground on everything the user has asked so far in this conversation, not
   // just the latest message — a follow-up like "what if they also smoke?"
   // needs the condition named in an earlier turn to still pull the right
@@ -494,7 +518,7 @@ export async function POST(req: NextRequest) {
   const priorQuestions = history.filter((t) => t.role === "user").map((t) => t.text);
   const guideContext = buildUnderwritingContext([...priorQuestions, question].join(" "));
 
-  const parts: string[] = [];
+  const parts: string[] = [dateLine];
   if (contextLine) parts.push(contextLine);
   if (guideContext) parts.push(guideContext);
   parts.push(`Question: ${question}`);
