@@ -4,7 +4,7 @@ import { buildUnderwritingContext } from "@/lib/underwriting/aiContext";
 import { db } from "@/lib/db";
 import { getCalendarEventsForUser } from "@/lib/calendarEvents";
 import { shiftToZone, zonedWallTimeToInstant } from "@/lib/timeZoneMath";
-import { startOfDay, addDays, expandOccurrences, formatTime } from "@/lib/calendarRecurrence";
+import { startOfDay, startOfWeek, addDays, expandOccurrences, formatTime } from "@/lib/calendarRecurrence";
 import { metricsForWindow, activeGoalsFor } from "@/lib/personalDashboard";
 import { GOAL_CATEGORY_LABELS, GOAL_CATEGORY_FORMAT } from "@/lib/personalDashboardShared";
 import { rangeSince } from "@/lib/dashboardRange";
@@ -163,11 +163,25 @@ const WEB_SEARCH_TOOL = {
 // the other "shouldn't this already know this" questions the assistant
 // otherwise has no way to answer: today's schedule, today's own
 // production, and team headcount.
-const TODAY_SCHEDULE_TOOL = {
-  name: "get_today_schedule",
+const SCHEDULE_TOOL = {
+  name: "get_schedule",
   description:
-    "Gets what's on the signed-in user's own calendar today — agency-wide events (training, company events) plus their own personal ones (appointments, policy follow-ups, Annual Reviews). Use this for any question about today's schedule, meetings, or what's on the calendar.",
-  parameters: { type: "OBJECT", properties: {}, required: [] },
+    "Gets what's on the signed-in user's own calendar — agency-wide events (training, company events) plus their own personal ones (appointments, policy follow-ups, Annual Reviews). Use this for ANY question about their schedule, meetings, or what's on the calendar, whatever the time frame — today, tomorrow, this week, next week, or a specific day of the week. Always call it rather than guessing or assuming there's nothing scheduled; never answer a schedule question without calling this first.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      period: {
+        type: "STRING",
+        enum: [
+          "today", "tomorrow", "this_week", "next_week",
+          "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        ],
+        description:
+          "Which period to get the schedule for. A weekday name resolves to the next upcoming occurrence of that day (today counts if today already is that day). Defaults to \"today\" if omitted.",
+      },
+    },
+    required: [],
+  },
 };
 
 const MY_PRODUCTION_TOOL = {
@@ -212,7 +226,9 @@ const F90_PROGRESS_TOOL = {
   parameters: { type: "OBJECT", properties: {}, required: [] },
 };
 
-async function getTodaySchedule(userId: string) {
+const SCHEDULE_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+async function getSchedule(userId: string, period: string) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { timeZone: true } });
   const timeZone = user?.timeZone || undefined;
   const rawEvents = await getCalendarEventsForUser(userId);
@@ -227,12 +243,47 @@ async function getTodaySchedule(userId: string) {
     recurrenceEndAt: e.recurrenceEndAt ? shiftToZone(e.recurrenceEndAt, timeZone) : null,
   }));
   const todayInZone = shiftToZone(new Date(), timeZone);
-  const rangeStart = startOfDay(todayInZone);
-  const rangeEnd = addDays(rangeStart, 1);
+  const today = startOfDay(todayInZone);
+  const weekStart = startOfWeek(todayInZone); // this week's Monday
+
+  let rangeStart = today;
+  let rangeEnd = addDays(today, 1);
+  let label = "today";
+
+  const weekdayIndex = SCHEDULE_WEEKDAYS.indexOf(period);
+  if (period === "tomorrow") {
+    rangeStart = addDays(today, 1);
+    rangeEnd = addDays(today, 2);
+    label = "tomorrow";
+  } else if (period === "this_week") {
+    // From today through the end of this week, not the days already past —
+    // "what do I have this week" means what's still ahead, not a recap.
+    rangeStart = today;
+    rangeEnd = addDays(weekStart, 7);
+    label = "the rest of this week";
+  } else if (period === "next_week") {
+    rangeStart = addDays(weekStart, 7);
+    rangeEnd = addDays(weekStart, 14);
+    label = "next week";
+  } else if (weekdayIndex !== -1) {
+    // startOfWeek treats Monday as day 0 — same convention here so "today"
+    // lines up correctly against it regardless of which day today is.
+    const todayIndex = (today.getDay() + 6) % 7;
+    const diff = (weekdayIndex - todayIndex + 7) % 7;
+    rangeStart = addDays(today, diff);
+    rangeEnd = addDays(rangeStart, 1);
+    label = diff === 0 ? "today" : period[0].toUpperCase() + period.slice(1);
+  }
+
   const occurrences = expandOccurrences(shiftedEvents, rangeStart, rangeEnd);
   return {
+    period: label,
     events: occurrences.map((o) => ({
       title: o.title,
+      // Always included, not just for multi-day ranges — harmless for a
+      // single-day lookup and necessary for "this week"/"next week" so the
+      // model can actually say which day each item falls on.
+      date: o.occurrenceStart.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
       time: o.allDay ? "All day" : `${formatTime(o.occurrenceStart)}–${formatTime(o.occurrenceEnd)}`,
     })),
   };
@@ -438,7 +489,7 @@ const SYSTEM_INSTRUCTION =
   "You have a web_search tool for current, external information (see its own description for when to call it and when not to bother) — call it yourself when a question needs it, rather than assuming you already have current data. When you do call it, treat the results as your primary source for that answer, rather than from memory alone, for everything except the eligibility/carrier-matching case above, where the agency's own guide excerpts take priority instead. " +
   "Don't cite sources or append links as backup for an answer — just give the straight, accurate answer itself. The one exception: when the answer IS a place to go do something — buy or renew a license, apply/sign up/register for something, a specific tool or site to use — include that one link right in the answer, since the link itself is what's being asked for, not a citation for it. " +
   "You have a search_crm tool that looks up the signed-in agent's own leads and client policies by name, phone, or email. Call it whenever the question is about a specific person who might be one of the agent's own contacts (pulling someone up by name, checking a phone number, whether someone's in their book, what policy/carrier someone has) — don't guess or make up CRM data yourself. If it returns no matches, say so plainly rather than inventing a result. When it does find someone, name them in your answer (e.g. \"Found her — Sarah Jenkins, ...\") since that name is how the app turns it into a clickable link for the agent; you don't need to include a path or URL yourself for this case. " +
-  "You also have tools over the app's own real data covering most of what this platform tracks for the signed-in user — never say you don't have access to something one of these covers, call the right tool instead: get_today_schedule (today's calendar/schedule/meetings), get_my_production_today (their own sales/production count and premium for today), get_team_headcount (how many agents they have — their downline if a manager, the whole agency if an admin, none if a plain agent), get_my_goals (their active goals and live progress/pace), get_my_leaderboard_rank (their current leaderboard standing and gap to the rank above), get_my_pipeline_summary (their lead counts by status and policy counts by status), get_my_f90_progress (their First 90 Days onboarding step count and enrollment status). Prefer one of these tools over search_crm/web_search whenever the question matches what it covers. If a question is about platform data none of these tools cover, say plainly that you can't look that up yet rather than guessing a number. " +
+  "You also have tools over the app's own real data covering most of what this platform tracks for the signed-in user — never say you don't have access to something one of these covers, call the right tool instead: get_schedule (their calendar/schedule/meetings for today, tomorrow, this week, next week, or a specific day of the week — call it for ANY schedule question regardless of time frame, and never answer one without calling it first), get_my_production_today (their own sales/production count and premium for today), get_team_headcount (how many agents they have — their downline if a manager, the whole agency if an admin, none if a plain agent), get_my_goals (their active goals and live progress/pace), get_my_leaderboard_rank (their current leaderboard standing and gap to the rank above), get_my_pipeline_summary (their lead counts by status and policy counts by status), get_my_f90_progress (their First 90 Days onboarding step count and enrollment status). Prefer one of these tools over search_crm/web_search whenever the question matches what it covers. If a question is about platform data none of these tools cover, say plainly that you can't look that up yet rather than guessing a number. " +
   "Scope is broad, not insurance-only — treat any reasonable work topic as answerable rather than redirecting on subject matter. The only thing to decline or redirect for is content that's inappropriate for a work setting (profanity, weapons/violence, drugs, partying, or similar) — never redirect just because a question isn't about insurance. " +
   "Every message starts with a \"Today is [weekday], [month] [day], [year].\" line — that is the actual real-world current date, in the signed-in user's own time zone. Always use it (and compute forward/backward from it) for anything involving today, a day of the week, or a relative date (\"next Monday\", \"in two weeks\", \"what's the date\") — never answer a date question from your own assumption of what the current date is, since that line is always right and your own assumption about the current date is not.";
 
@@ -555,7 +606,7 @@ export async function POST(req: NextRequest) {
               functionDeclarations: [
                 CRM_SEARCH_TOOL,
                 WEB_SEARCH_TOOL,
-                TODAY_SCHEDULE_TOOL,
+                SCHEDULE_TOOL,
                 MY_PRODUCTION_TOOL,
                 TEAM_HEADCOUNT_TOOL,
                 MY_GOALS_TOOL,
@@ -587,7 +638,10 @@ export async function POST(req: NextRequest) {
     const responseParts: Array<Record<string, unknown>> =
       data?.candidates?.[0]?.content?.parts ?? [];
     const functionCallPart = responseParts.find((p) => p.functionCall) as
-      | { functionCall: { name: string; args?: { query?: string } }; thoughtSignature?: string }
+      | {
+          functionCall: { name: string; args?: { query?: string; period?: string } };
+          thoughtSignature?: string;
+        }
       | undefined;
 
     if (functionCallPart) {
@@ -631,8 +685,8 @@ export async function POST(req: NextRequest) {
             },
           ],
         });
-      } else if (name === "get_today_schedule") {
-        const result = await getTodaySchedule(guard.session.user.id);
+      } else if (name === "get_schedule") {
+        const result = await getSchedule(guard.session.user.id, args?.period ?? "today");
         contents.push({
           role: "user",
           parts: [{ functionResponse: { name, response: result } }],
