@@ -12,6 +12,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Callout } from "@/components/ui/Callout";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
+import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 import { LEAD_STATUS_LABELS, LeadStatus } from "@/lib/leadStatus";
 import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
 import { cn } from "@/lib/cn";
@@ -532,6 +533,8 @@ export function LeadDetailPanel({
             </Card>
           );
         })()}
+
+      <LeadTasksPanel leadId={lead.id} />
 
       <ActivityTimeline leadId={lead.id} refreshKey={activityKey} />
 

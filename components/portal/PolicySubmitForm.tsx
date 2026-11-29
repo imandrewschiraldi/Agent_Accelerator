@@ -25,6 +25,7 @@ const LINE_LABELS: Record<PolicyLine, string> = {
 
 export type SubmittedPolicy = {
   id: string;
+  leadId?: string | null;
   clientName: string;
   clientPhone: string | null;
   state: string | null;

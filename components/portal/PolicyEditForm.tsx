@@ -8,9 +8,11 @@ import {
   type CarrierWithPlans,
 } from "@/components/portal/PolicySubmitForm";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
+import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 
 export type EditablePolicy = {
   id: string;
+  leadId?: string | null;
   clientName: string;
   clientPhone: string | null;
   state: string | null;
@@ -243,6 +245,8 @@ export function PolicyEditForm({
       <Button onClick={save} disabled={saving} className="w-full">
         {saving ? "Saving..." : "Save"}
       </Button>
+
+      {policy.leadId && <LeadTasksPanel leadId={policy.leadId} />}
 
       <ActivityTimeline policyId={policy.id} />
     </div>
