@@ -1561,36 +1561,49 @@ model LeadTask {
   @@map("lead_tasks")
 }
 
-/// One agent's saved filter view on the Contacts page (the "Smart Lists"
-/// tab bar) — e.g. "Hot Follow-Ups" or "No Answer". Personal to the agent
-/// who created it (ownerId), not shared/admin-managed, since this is each
-/// agent's own working view of their own book, same scope as the rest of
-/// the Contacts page. `filterConditions`/`visibleColumns`/`sortConfig` are
-/// free-form JSON/arrays rather than fully normalized columns — the set of
-/// filterable fields and sortable columns is expected to grow, and a saved
-/// view is read back by the same client code that wrote it, not queried
-/// directly in SQL.
+/// Which page/model a SmartList's filterConditions/visibleColumns are meant
+/// for — CONTACTS is the original (and default, for every pre-existing row)
+/// meaning; BOB_LEAD/BOB_CLIENT are Book of Business's own Lead-phase and
+/// Client-phase lists, added so the two features' saved views never mix
+/// into each other's tab bar despite sharing one table.
+enum SmartListScope {
+  CONTACTS
+  BOB_LEAD
+  BOB_CLIENT
+}
+
+/// One agent's saved filter view — originally just the Contacts page's own
+/// "Smart Lists" tab bar (e.g. "Hot Follow-Ups" or "No Answer"), now also
+/// used by Book of Business (see `scope`). Personal to the agent who
+/// created it (ownerId), not shared/admin-managed, since this is each
+/// agent's own working view of their own book. `filterConditions`/
+/// `visibleColumns`/`sortConfig` are free-form JSON/arrays rather than
+/// fully normalized columns — the set of filterable fields and sortable
+/// columns is expected to grow, and a saved view is read back by the same
+/// client code that wrote it, not queried directly in SQL.
 model SmartList {
-  id               String   @id @default(cuid())
+  id               String         @id @default(cuid())
   ownerId          String
-  owner            User     @relation("SmartListsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner            User           @relation("SmartListsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
   name             String
+  scope            SmartListScope @default(CONTACTS)
   /// { logic: "AND" | "OR", conditions: [{ field, operator, value }] }
   filterConditions Json
-  visibleColumns   String[] @default([])
+  visibleColumns   String[]       @default([])
   /// { key, dir: "asc" | "desc" } | null
   sortConfig       Json?
-  pageSize         Int      @default(20)
-  order            Int      @default(0)
+  pageSize         Int            @default(20)
+  order            Int            @default(0)
   /// false (default, "Private/Only Me") — visible only to `owner`. true
   /// ("Global/Shared with Team") — visible to every agent, though it still
-  /// only ever queries that agent's own leads (buildAgentLeadsWhere always
-  /// scopes by assignedAgentId): sharing the saved filter/column/sort
-  /// preset, never another agent's underlying contacts.
-  isGlobal         Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  /// only ever queries that agent's own leads/policies (every Book of
+  /// Business/Contacts query always scopes by the viewing agent): sharing
+  /// the saved filter/column/sort preset, never another agent's underlying
+  /// data.
+  isGlobal         Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
-  @@index([ownerId, order])
+  @@index([ownerId, scope, order])
   @@map("smart_lists")
 }

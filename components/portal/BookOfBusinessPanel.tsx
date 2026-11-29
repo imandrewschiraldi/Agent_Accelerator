@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Filter,
   LayoutGrid,
   List as ListIcon,
   Plus,
@@ -13,6 +14,7 @@ import {
   Settings2,
   StickyNote,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   DndContext,
@@ -44,6 +46,22 @@ import {
 } from "@/components/portal/PolicySubmitForm";
 import { PolicyEditForm } from "@/components/portal/PolicyEditForm";
 import { CarrierLogo } from "@/components/portal/CarrierLogo";
+import { BobFiltersDrawer } from "@/components/portal/bob/BobFiltersDrawer";
+import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
+
+type BobField = BobLeadFilterField | BobPolicyFilterField;
+const EMPTY_BOB_FILTER: BobFilterGroup<BobField> = { logic: "AND", conditions: [] };
+
+type BobSmartList = {
+  id: string;
+  name: string;
+  filterConditions: BobFilterGroup<BobField>;
+  visibleColumns: string[];
+  sortConfig: { key: string; dir: SortDir } | null;
+  pageSize: number;
+  isOwner: boolean;
+  isGlobal: boolean;
+};
 
 // Every Lead-phase opportunity carries this flat standard value — leads
 // don't have a real dollar amount the way a submitted policy does, but a
@@ -509,6 +527,17 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
+  // Advanced Filters + Smart Lists — server-side (unlike search above),
+  // since the filter conditions need an actual Prisma where clause (see
+  // lib/bobFilters.ts), not just a name-contains check over what's already
+  // loaded.
+  const [filterGroup, setFilterGroup] = useState<BobFilterGroup<BobField>>(EMPTY_BOB_FILTER);
+  const [showFilters, setShowFilters] = useState(false);
+  const [smartLists, setSmartLists] = useState<BobSmartList[]>([]);
+  const [activeSmartListId, setActiveSmartListId] = useState<string | null>(null);
+  const [showAddSmartList, setShowAddSmartList] = useState(false);
+  const [newSmartListName, setNewSmartListName] = useState("");
+  const [savingSmartList, setSavingSmartList] = useState(false);
   // Set instead of ever patching a Lead straight to a "Sold" stage — see
   // isSoldStage below.
   const [soldLeadPrompt, setSoldLeadPrompt] = useState<OpportunityLead | null>(
@@ -536,23 +565,48 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
       .catch(() => setCounts({}));
   }
 
-  function loadStages() {
-    fetch(`/api/portal/pipeline-stages?phase=${phase}`)
+  // Every one of these takes an optional override for the phase/leadType/
+  // filters it'd otherwise read off current state — not needed by the
+  // "refresh after some mutation" call sites sprinkled through this file
+  // (they just want the current view reloaded, so they call these bare),
+  // but needed by onPipelineChange below, which calls them in the same tick
+  // it calls setPhase/setLeadType — React hasn't re-rendered with the new
+  // values yet at that point, so reading `phase`/`leadType` state directly
+  // would still see the OLD pipeline for this one fetch.
+  function loadStages(overridePhase?: Phase) {
+    fetch(`/api/portal/pipeline-stages?phase=${overridePhase ?? phase}`)
       .then((res) => res.json())
       .then((data) => setStages(data.stages ?? []));
   }
 
-  function loadOpportunities() {
+  function loadOpportunities(overrides?: { phase?: Phase; leadType?: LeadType; filters?: BobFilterGroup<BobField> }) {
+    const p = overrides?.phase ?? phase;
+    const lt = overrides?.leadType ?? leadType;
+    const filters = overrides?.filters ?? filterGroup;
     setLoading(true);
-    fetch(`/api/portal/opportunities?phase=${phase}&leadType=${leadType}`)
+    const params = new URLSearchParams({ phase: p, leadType: lt });
+    if (filters.conditions.length > 0) params.set("filters", JSON.stringify(filters));
+    fetch(`/api/portal/opportunities?${params.toString()}`)
       .then((res) => res.json())
       .then((data) => {
-        if (phase === "LEAD") setLeads(data.leads ?? []);
+        if (p === "LEAD") setLeads(data.leads ?? []);
         else setPolicies(data.policies ?? []);
       })
       .finally(() => setLoading(false));
   }
 
+  function loadSmartLists(overridePhase?: Phase) {
+    const scope = (overridePhase ?? phase) === "LEAD" ? "BOB_LEAD" : "BOB_CLIENT";
+    fetch(`/api/agent/smart-lists?scope=${scope}`)
+      .then((res) => (res.ok ? res.json() : { smartLists: [] }))
+      .then((data) => setSmartLists(data.smartLists ?? []))
+      .catch(() => setSmartLists([]));
+  }
+
+  // Mount-only — every later transition (switching pipelines, applying
+  // filters, switching smart lists) is a plain event handler that calls
+  // these loaders directly with the values it already has in hand, not
+  // something effects need to watch for.
   useEffect(() => {
     function init() {
       loadCounts();
@@ -560,22 +614,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         .then((res) => (res.ok ? res.json() : { carriers: [] }))
         .then((data) => setCarriers(data.carriers ?? []))
         .catch(() => setCarriers([]));
-    }
-    init();
-  }, []);
-
-  useEffect(() => {
-    function load() {
       loadStages();
       loadOpportunities();
+      loadSmartLists();
       setFields(loadFieldPrefs(phase as BookOfBusinessPhase));
-      setSortKey(phase === "LEAD" ? "createdAt" : "date");
-      setSortDir("desc");
-      setPage(0);
     }
-    load();
+    init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, leadType]);
+  }, []);
 
   const stagesById = useMemo(
     () => new Map(stages.map((s) => [s.id, s])),
@@ -832,6 +878,110 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     const [nextPhase, nextLeadType] = value.split(":") as [Phase, LeadType];
     setPhase(nextPhase);
     setLeadType(nextLeadType);
+    setActiveSmartListId(null);
+    setFields(loadFieldPrefs(nextPhase as BookOfBusinessPhase));
+    setSortKey(nextPhase === "LEAD" ? "createdAt" : "date");
+    setSortDir("desc");
+    setPageSize(20);
+    setPage(0);
+    setFilterGroup(EMPTY_BOB_FILTER);
+    loadStages(nextPhase);
+    loadSmartLists(nextPhase);
+    loadOpportunities({ phase: nextPhase, leadType: nextLeadType, filters: EMPTY_BOB_FILTER });
+  }
+
+  function applyFilters(group: BobFilterGroup<BobField>) {
+    setFilterGroup(group);
+    setShowFilters(false);
+    setPage(0);
+    loadOpportunities({ filters: group });
+  }
+
+  // Passing null switches back to "All" — used by both the All tab and
+  // after a delete that removed the currently-active list.
+  function switchSmartList(list: BobSmartList | null) {
+    const filters = list?.filterConditions ?? EMPTY_BOB_FILTER;
+    setActiveSmartListId(list?.id ?? null);
+    setFilterGroup(filters);
+    setFields(list?.visibleColumns ?? loadFieldPrefs(phase as BookOfBusinessPhase));
+    setSortKey(list?.sortConfig?.key ?? (phase === "LEAD" ? "createdAt" : "date"));
+    setSortDir(list?.sortConfig?.dir ?? "desc");
+    setPageSize(list?.pageSize ?? 20);
+    setPage(0);
+    loadOpportunities({ filters });
+  }
+
+  const activeSmartList = smartLists.find((s) => s.id === activeSmartListId) ?? null;
+  const isSmartListDirty = activeSmartList
+    ? JSON.stringify(activeSmartList.filterConditions) !== JSON.stringify(filterGroup) ||
+      JSON.stringify(activeSmartList.visibleColumns) !== JSON.stringify(fields) ||
+      activeSmartList.sortConfig?.key !== sortKey ||
+      activeSmartList.sortConfig?.dir !== sortDir ||
+      activeSmartList.pageSize !== pageSize
+    : false;
+
+  async function createSmartList() {
+    const name = newSmartListName.trim();
+    if (!name) return;
+    setSavingSmartList(true);
+    try {
+      const res = await fetch("/api/agent/smart-lists", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          scope: phase === "LEAD" ? "BOB_LEAD" : "BOB_CLIENT",
+          filterConditions: filterGroup,
+          visibleColumns: fields,
+          sortConfig: { key: sortKey, dir: sortDir },
+          pageSize,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const created: BobSmartList = { ...data.smartList, isOwner: true };
+        setSmartLists((prev) => [...prev, created]);
+        setActiveSmartListId(created.id);
+        setShowAddSmartList(false);
+        setNewSmartListName("");
+      }
+    } finally {
+      setSavingSmartList(false);
+    }
+  }
+
+  async function saveActiveSmartList() {
+    if (!activeSmartList) return;
+    setSavingSmartList(true);
+    try {
+      const res = await fetch(`/api/agent/smart-lists/${activeSmartList.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filterConditions: filterGroup,
+          visibleColumns: fields,
+          sortConfig: { key: sortKey, dir: sortDir },
+          pageSize,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSmartLists((prev) =>
+          prev.map((s) => (s.id === activeSmartList.id ? { ...data.smartList, isOwner: s.isOwner } : s)),
+        );
+      }
+    } finally {
+      setSavingSmartList(false);
+    }
+  }
+
+  async function deleteSmartList(list: BobSmartList) {
+    if (!window.confirm(`Delete "${list.name}"?`)) return;
+    const res = await fetch(`/api/agent/smart-lists/${list.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setSmartLists((prev) => prev.filter((s) => s.id !== list.id));
+      if (activeSmartListId === list.id) switchSmartList(null);
+    }
   }
 
   return (
@@ -902,7 +1052,85 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => switchSmartList(null)}
+          className={cn(
+            "font-condensed shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold tracking-wide uppercase transition-colors",
+            !activeSmartListId
+              ? "border-copper-dim-gradient metal-copper-text"
+              : "border-border text-muted hover:text-foreground",
+          )}
+        >
+          All {phase === "LEAD" ? "Leads" : "Clients"}
+        </button>
+        {smartLists.map((list) => (
+          <div key={list.id} className="group relative shrink-0">
+            <button
+              type="button"
+              onClick={() => switchSmartList(list)}
+              className={cn(
+                "font-condensed rounded-full border px-3 py-1.5 pr-6 text-xs font-bold tracking-wide uppercase transition-colors",
+                activeSmartListId === list.id
+                  ? "border-copper-dim-gradient metal-copper-text"
+                  : "border-border text-muted hover:text-foreground",
+              )}
+            >
+              {list.name}
+            </button>
+            {list.isOwner && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteSmartList(list);
+                }}
+                aria-label={`Delete ${list.name}`}
+                className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-light"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            setNewSmartListName(phase === "LEAD" ? "New lead list" : "New client list");
+            setShowAddSmartList(true);
+          }}
+          className="font-condensed shrink-0 rounded-full border border-dashed border-border px-3 py-1.5 text-xs font-bold tracking-wide text-muted uppercase hover:text-foreground"
+        >
+          <Plus className="mr-1 inline h-3 w-3" />
+          Add Smart List
+        </button>
+        {isSmartListDirty && activeSmartList?.isOwner && (
+          <button
+            type="button"
+            onClick={saveActiveSmartList}
+            disabled={savingSmartList}
+            className="font-condensed shrink-0 text-xs font-bold tracking-wide text-teal-light uppercase hover:underline disabled:opacity-50"
+          >
+            {savingSmartList ? "Saving…" : "Save Changes"}
+          </button>
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => setShowFilters(true)}
+          className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
+        >
+          <Filter className="h-4 w-4" />
+          More Filters
+          {filterGroup.conditions.length > 0 && (
+            <span className="rounded-full bg-copper/20 px-1.5 py-0.5 text-[10px] font-bold text-copper">
+              {filterGroup.conditions.length}
+            </span>
+          )}
+        </button>
         <button
           type="button"
           onClick={() => setShowManageFields(true)}
@@ -1370,6 +1598,45 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                 {opt.label}
               </label>
             ))}
+          </div>
+        </Modal>
+      )}
+
+      {showFilters && (
+        <BobFiltersDrawer
+          phase={phase}
+          leadType={leadType}
+          initial={filterGroup}
+          onClose={() => setShowFilters(false)}
+          onApply={applyFilters}
+        />
+      )}
+
+      {showAddSmartList && (
+        <Modal
+          open
+          onClose={() => setShowAddSmartList(false)}
+          title="Add Smart List"
+          maxWidthClassName="max-w-sm"
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted">
+              Saves the current filters, sort, and visible fields as a list you can switch back to.
+            </p>
+            <Input
+              value={newSmartListName}
+              onChange={(e) => setNewSmartListName(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowAddSmartList(false)}>
+                Cancel
+              </Button>
+              <Button onClick={createSmartList} disabled={!newSmartListName.trim() || savingSmartList}>
+                {savingSmartList ? "Creating…" : "Create"}
+              </Button>
+            </div>
           </div>
         </Modal>
       )}
