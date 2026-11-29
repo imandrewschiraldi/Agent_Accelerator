@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Layers, Plus } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useClickOutside } from "@/lib/useClickOutside";
 import { MonthGrid } from "@/components/portal/overview/calendar/MonthGrid";
 import { TimeGrid } from "@/components/portal/overview/calendar/TimeGrid";
 import { EventDetailsModal } from "@/components/portal/overview/calendar/EventDetailsModal";
@@ -85,6 +86,25 @@ function shiftEventToZone(
   };
 }
 
+function loadLocal<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveLocal(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Private browsing / storage disabled — the toggle still works for
+    // this session, it just won't be remembered across reloads.
+  }
+}
+
 /** Modeled on Google Calendar's own month/week/day views: month defaults,
  *  click through to week or day for the full time-grid. Shows every
  *  agency-wide event (admin-created training, company events) plus the
@@ -101,6 +121,28 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(() => new Date());
+
+  // Which calendar "layers" are shown at once — same idea as Google
+  // Calendar's own sidebar checklist, just two layers here (there's only
+  // ever one shared Agency calendar and one Personal one per viewer, not
+  // arbitrarily many named calendars). Remembered per-browser, same as the
+  // Contacts page remembers its own column/page-size prefs.
+  const [visibleScopes, setVisibleScopes] = useState<Set<EventScope>>(
+    () => new Set(loadLocal<EventScope[]>("calendar.visibleScopes", ["AGENCY", "PERSONAL"])),
+  );
+  const [showCalendarsMenu, setShowCalendarsMenu] = useState(false);
+  const calendarsMenuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(calendarsMenuRef, showCalendarsMenu, () => setShowCalendarsMenu(false));
+
+  function toggleScope(scope: EventScope) {
+    setVisibleScopes((prev) => {
+      const next = new Set(prev);
+      if (next.has(scope)) next.delete(scope);
+      else next.add(scope);
+      saveLocal("calendar.visibleScopes", [...next]);
+      return next;
+    });
+  }
 
   const [detailsOccurrence, setDetailsOccurrence] =
     useState<CalendarOccurrence | null>(null);
@@ -173,9 +215,13 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const occurrences = useMemo(
     () =>
       shiftedEvents
-        ? expandOccurrences(shiftedEvents, range.start, range.end)
+        ? expandOccurrences(
+            shiftedEvents.filter((e) => visibleScopes.has(e.scope)),
+            range.start,
+            range.end,
+          )
         : [],
-    [shiftedEvents, range],
+    [shiftedEvents, range, visibleScopes],
   );
 
   const days = useMemo(() => {
@@ -387,6 +433,36 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
             <Plus className="h-3.5 w-3.5" />
             Add My Event
           </Button>
+          <div className="relative" ref={calendarsMenuRef}>
+            <button
+              type="button"
+              onClick={() => setShowCalendarsMenu((s) => !s)}
+              className="font-condensed flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-muted uppercase transition-colors hover:text-foreground"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Calendars
+            </button>
+            {showCalendarsMenu && (
+              <div className="absolute top-full left-0 z-20 mt-1 w-48 space-y-2 rounded-lg border border-border bg-surface p-3 shadow-xl">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={visibleScopes.has("AGENCY")}
+                    onChange={() => toggleScope("AGENCY")}
+                  />
+                  Agency
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={visibleScopes.has("PERSONAL")}
+                    onChange={() => toggleScope("PERSONAL")}
+                  />
+                  My Events
+                </label>
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
             {(["month", "week", "day"] as const).map((v) => (
               <button
