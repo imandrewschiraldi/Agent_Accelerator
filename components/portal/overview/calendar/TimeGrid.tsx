@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   formatEventRange,
   formatTime,
@@ -26,12 +26,48 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const VISIBLE_START_HOUR = 8;
 const VISIBLE_HOURS = 12;
 const VIEWPORT_HEIGHT = VISIBLE_HOURS * HOUR_HEIGHT;
+// Drag/resize snap to the nearest quarter hour, and a resized event can
+// never shrink below this — both match typical calendar-app behavior.
+const SNAP_MINUTES = 15;
+const MIN_DURATION_MINUTES = 15;
+// How far the pointer has to move before a press counts as a drag rather
+// than a click — same idea as dnd-kit's own activationConstraint elsewhere
+// in this app (Book of Business's board view).
+const DRAG_THRESHOLD_PX = 4;
 
 type LaidOutOccurrence = {
   occurrence: CalendarOccurrence;
   column: number;
   columnCount: number;
 };
+
+type DragState = {
+  occurrence: CalendarOccurrence;
+  mode: "move" | "resize";
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  originalStart: Date;
+  originalEnd: Date;
+  moved: boolean;
+  // Raw current pointer position, tracked every move — the floating ghost
+  // follows these directly (plain pixel deltas from blockRect); the snapped
+  // previewStart/End below are a separate, day/quarter-hour-aware
+  // computation used for the actual reschedule and the ghost's time label.
+  currentClientX: number;
+  currentClientY: number;
+  // Ghost-follows-pointer for "move" (computed from the block's own
+  // starting rect + how far the pointer has traveled); "resize" instead
+  // just grows/shrinks the real block in place, so these stay at the
+  // pointer-down position for it.
+  blockRect: DOMRect;
+  previewStart: Date;
+  previewEnd: Date;
+};
+
+function snapMinutes(raw: number): number {
+  return Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES;
+}
 
 /** Greedy interval-graph column packing: events that don't overlap share a
  *  column, events that do get bumped to the next one — same idea
@@ -91,25 +127,35 @@ function gmtOffsetLabel(timeZone?: string): string {
 function EventBlock({
   laid,
   onClick,
+  canManage,
+  onDragStart,
+  onResizeStart,
   // True in day view (a single full-width column) — enough room to show
   // title, time, and the link all on one line, same as the reference
   // screenshot's day view. Week view's narrow columns stay compact
   // (truncated title, time only when the block's tall enough for a second
   // line).
   detailed,
+  // Live preview during a "resize" drag of THIS block — null otherwise, and
+  // never set for a "move" drag (that one renders as a separate floating
+  // ghost instead, see TimeGrid's own return below).
+  resizePreviewEnd,
 }: {
   laid: LaidOutOccurrence;
   onClick: () => void;
+  canManage: boolean;
+  onDragStart: (e: React.PointerEvent, occurrence: CalendarOccurrence) => void;
+  onResizeStart: (e: React.PointerEvent, occurrence: CalendarOccurrence) => void;
   detailed: boolean;
+  resizePreviewEnd: Date | null;
 }) {
   const { occurrence, column, columnCount } = laid;
   const top =
     (minutesSinceMidnight(occurrence.occurrenceStart) / 60) * HOUR_HEIGHT;
+  const effectiveEnd = resizePreviewEnd ?? occurrence.occurrenceEnd;
   const durationMinutes = Math.max(
     15,
-    (occurrence.occurrenceEnd.getTime() -
-      occurrence.occurrenceStart.getTime()) /
-      60000,
+    (effectiveEnd.getTime() - occurrence.occurrenceStart.getTime()) / 60000,
   );
   const height = (durationMinutes / 60) * HOUR_HEIGHT;
   const widthPct = 100 / columnCount;
@@ -118,7 +164,8 @@ function EventBlock({
     <button
       type="button"
       onClick={onClick}
-      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)}`}
+      onPointerDown={canManage ? (e) => onDragStart(e, occurrence) : undefined}
+      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{
         top,
         height,
@@ -138,13 +185,16 @@ function EventBlock({
           <span className="block truncate font-bold">{occurrence.title}</span>
           {height > 32 && (
             <span className="block truncate text-white/80">
-              {formatEventRange(
-                occurrence.occurrenceStart,
-                occurrence.occurrenceEnd,
-              )}
+              {formatEventRange(occurrence.occurrenceStart, effectiveEnd)}
             </span>
           )}
         </>
+      )}
+      {canManage && (
+        <div
+          onPointerDown={(e) => onResizeStart(e, occurrence)}
+          className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+        />
       )}
     </button>
   );
@@ -159,6 +209,8 @@ export function TimeGrid({
   onEventClick,
   today,
   timeZone,
+  canManage,
+  onReschedule,
 }: {
   days: Date[];
   occurrences: CalendarOccurrence[];
@@ -171,8 +223,21 @@ export function TimeGrid({
   // needs the real zone name (not a shifted Date) to ask "what offset does
   // this zone have right now."
   timeZone?: string;
+  // Whether the viewer can drag/resize a given occurrence at all (an admin
+  // managing an agency event, or anyone managing their own personal one).
+  canManage: (occurrence: CalendarOccurrence) => boolean;
+  // New start/end are in this component's own "shifted" display space,
+  // same as every other date here — CalendarWidget converts back to a
+  // real instant before saving.
+  onReschedule: (occurrence: CalendarOccurrence, newStart: Date, newEnd: Date) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dayColumnRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  // A drag that just ended still fires a native "click" on the same button
+  // right after pointerup — swallow exactly that one rather than reopening
+  // the details modal the drag was never meant to trigger.
+  const justDraggedRef = useRef(false);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: VISIBLE_START_HOUR * HOUR_HEIGHT });
@@ -181,6 +246,120 @@ export function TimeGrid({
     // hours instead of wherever the admin happened to scroll to before.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days[0]?.getTime()]);
+
+  function startDrag(
+    e: React.PointerEvent,
+    occurrence: CalendarOccurrence,
+    mode: "move" | "resize",
+  ) {
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const blockRect = (
+      e.currentTarget as HTMLElement
+    ).closest("button")!.getBoundingClientRect();
+    setDrag({
+      occurrence,
+      mode,
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      originalStart: occurrence.occurrenceStart,
+      originalEnd: occurrence.occurrenceEnd,
+      moved: false,
+      currentClientX: e.clientX,
+      currentClientY: e.clientY,
+      blockRect,
+      previewStart: occurrence.occurrenceStart,
+      previewEnd: occurrence.occurrenceEnd,
+    });
+  }
+
+  function dropTargetFromPointer(clientX: number, clientY: number) {
+    for (let i = 0; i < dayColumnRefs.current.length; i++) {
+      const rect = dayColumnRefs.current[i]?.getBoundingClientRect();
+      if (rect && clientX >= rect.left && clientX < rect.right) {
+        const offsetY = clientY - rect.top;
+        const snapped = snapMinutes((offsetY / HOUR_HEIGHT) * 60);
+        const clamped = Math.max(
+          0,
+          Math.min(24 * 60 - MIN_DURATION_MINUTES, snapped),
+        );
+        return { dayIndex: i, minutesFromMidnight: clamped };
+      }
+    }
+    return null;
+  }
+
+  function handlePointerMove(e: React.PointerEvent) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startClientX;
+    const dy = e.clientY - drag.startClientY;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+
+    if (drag.mode === "resize") {
+      const deltaMinutes = snapMinutes((dy / HOUR_HEIGHT) * 60);
+      const minEnd = new Date(
+        drag.originalStart.getTime() + MIN_DURATION_MINUTES * 60000,
+      );
+      const newEnd = new Date(drag.originalEnd.getTime() + deltaMinutes * 60000);
+      setDrag({
+        ...drag,
+        moved: true,
+        currentClientX: e.clientX,
+        currentClientY: e.clientY,
+        previewStart: drag.originalStart,
+        previewEnd: newEnd < minEnd ? minEnd : newEnd,
+      });
+      return;
+    }
+
+    const target = dropTargetFromPointer(e.clientX, e.clientY);
+    if (!target) {
+      setDrag({ ...drag, moved: true, currentClientX: e.clientX, currentClientY: e.clientY });
+      return;
+    }
+    const dayDate = days[target.dayIndex];
+    const newStart = new Date(
+      dayDate.getFullYear(),
+      dayDate.getMonth(),
+      dayDate.getDate(),
+      0,
+      target.minutesFromMidnight,
+    );
+    const duration = drag.originalEnd.getTime() - drag.originalStart.getTime();
+    setDrag({
+      ...drag,
+      moved: true,
+      currentClientX: e.clientX,
+      currentClientY: e.clientY,
+      previewStart: newStart,
+      previewEnd: new Date(newStart.getTime() + duration),
+    });
+  }
+
+  function handlePointerUp(e: React.PointerEvent) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (drag.moved) {
+      justDraggedRef.current = true;
+      // Self-clears shortly after in case the synthetic click that normally
+      // resets it (handleBlockClick) never arrives for some reason — never
+      // leaves every future click on this grid permanently swallowed.
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 300);
+      onReschedule(drag.occurrence, drag.previewStart, drag.previewEnd);
+    }
+    setDrag(null);
+  }
+
+  function handleBlockClick(occurrence: CalendarOccurrence) {
+    if (justDraggedRef.current) {
+      justDraggedRef.current = false;
+      return;
+    }
+    onEventClick(occurrence);
+  }
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[10px] border border-border">
@@ -245,12 +424,15 @@ export function TimeGrid({
 
       <div
         ref={scrollRef}
-        className="overflow-y-auto"
+        className="relative overflow-y-auto"
         style={{ maxHeight: VIEWPORT_HEIGHT }}
       >
         <div
           className="relative flex"
           style={{ height: HOURS.length * HOUR_HEIGHT }}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => setDrag(null)}
         >
           <div className="w-14 shrink-0">
             {HOURS.map((hour) => (
@@ -270,20 +452,28 @@ export function TimeGrid({
             ))}
           </div>
 
-          {days.map((day) => {
+          {days.map((day, dayIndex) => {
             const dayStart = startOfDay(day);
             const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
             const dayOccurrences = occurrences.filter(
               (occ) =>
                 !occ.allDay &&
                 occ.occurrenceStart < dayEnd &&
-                occ.occurrenceEnd > dayStart,
+                occ.occurrenceEnd > dayStart &&
+                // The dragged event itself is hidden from its origin slot
+                // while being moved — it's shown as a floating ghost
+                // instead (below) so it can visually cross into another
+                // day's column. A resize has nowhere to go but stays put.
+                !(drag?.mode === "move" && drag.moved && occ.occurrenceKey === drag.occurrence.occurrenceKey),
             );
             const laidOut = layoutDay(dayOccurrences);
 
             return (
               <div
                 key={day.toISOString()}
+                ref={(el) => {
+                  dayColumnRefs.current[dayIndex] = el;
+                }}
                 className="relative flex-1 border-l border-border"
               >
                 {HOURS.map((hour) => (
@@ -297,14 +487,45 @@ export function TimeGrid({
                   <EventBlock
                     key={laid.occurrence.occurrenceKey}
                     laid={laid}
-                    onClick={() => onEventClick(laid.occurrence)}
+                    onClick={() => handleBlockClick(laid.occurrence)}
+                    canManage={canManage(laid.occurrence)}
+                    onDragStart={(e, occ) => startDrag(e, occ, "move")}
+                    onResizeStart={(e, occ) => startDrag(e, occ, "resize")}
                     detailed={days.length === 1}
+                    resizePreviewEnd={
+                      drag?.mode === "resize" &&
+                      drag.moved &&
+                      drag.occurrence.occurrenceKey === laid.occurrence.occurrenceKey
+                        ? drag.previewEnd
+                        : null
+                    }
                   />
                 ))}
               </div>
             );
           })}
         </div>
+
+        {/* Floating "move" ghost — follows the pointer in real pixels while
+            dragging, independent of which day column it currently reads as
+            being over (that's computed separately, from the pointer
+            position, for the actual reschedule). */}
+        {drag?.mode === "move" && drag.moved && (
+          <div
+            className={`pointer-events-none fixed z-20 overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white opacity-90 shadow-lg ${barClass(drag.occurrence.color)}`}
+            style={{
+              left: drag.blockRect.left + (drag.currentClientX - drag.startClientX),
+              top: drag.blockRect.top + (drag.currentClientY - drag.startClientY),
+              width: drag.blockRect.width,
+              height: drag.blockRect.height,
+            }}
+          >
+            <span className="block truncate font-bold">{drag.occurrence.title}</span>
+            <span className="block truncate text-white/80">
+              {formatEventRange(drag.previewStart, drag.previewEnd)}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

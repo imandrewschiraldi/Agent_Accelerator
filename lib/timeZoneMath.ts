@@ -68,6 +68,48 @@ export function zonedWallTimeToInstant(
   return new Date(guess + (guess - readAsUtc));
 }
 
+/** The real instant that reads as `year`-`month`-`day` `hour`:`minute` on a
+ *  wall clock in `sourceZone` — the same "guess as UTC, then correct by the
+ *  readback" trick as `zonedWallTimeToInstant` above, but taking the day
+ *  directly instead of deriving it from a reference Date. Used to convert a
+ *  calendar-grid drag/resize's new position (computed entirely in shifted-
+ *  display space, so its own local fields already ARE the intended
+ *  year/month/day/hour/minute) back into a real instant to save — feeding
+ *  that shifted Date into `zonedWallTimeToInstant` as `referenceDate`
+ *  instead would double-shift it (its own `getTime()` isn't a real instant,
+ *  see `shiftToZone`'s doc comment), silently picking the wrong day
+ *  whenever the runtime's own zone and `sourceZone` disagree near
+ *  midnight. */
+export function wallDateTimeToInstant(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  sourceZone: string,
+): Date {
+  const guess = Date.UTC(year, month, day, hour, minute);
+  const readBack = new Intl.DateTimeFormat("en-US", {
+    timeZone: sourceZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(new Date(guess));
+  const get = (type: string) =>
+    Number(readBack.find((p) => p.type === type)?.value ?? 0);
+  const readAsUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+  );
+  return new Date(guess + (guess - readAsUtc));
+}
+
 export function shiftToZone(date: Date, timeZone?: string): Date {
   if (!timeZone) return date;
   const parts = new Intl.DateTimeFormat("en-US", {

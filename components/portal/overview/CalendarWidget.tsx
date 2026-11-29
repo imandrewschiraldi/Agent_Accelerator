@@ -21,7 +21,7 @@ import {
   type CalendarEventRecord,
   type CalendarOccurrence,
 } from "@/lib/calendarRecurrence";
-import { shiftToZone } from "@/lib/timeZoneMath";
+import { shiftToZone, wallDateTimeToInstant } from "@/lib/timeZoneMath";
 
 type View = "month" | "week" | "day";
 // Which endpoint a create/edit/delete goes to — an agency event is always
@@ -270,6 +270,72 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     }
   }
 
+  // `newStart`/`newEnd` come from the grid's own drag/resize math, in this
+  // component's "shifted" display space (same as occurrence.occurrenceStart/
+  // End) — their own local fields already ARE the intended wall-clock
+  // reading, so converting back to a real instant means asking "what
+  // instant reads as these exact fields in the viewer's zone," not
+  // re-shifting the Date itself (which would double-shift it; see
+  // wallDateTimeToInstant's own doc comment).
+  function toRealInstant(d: Date): Date {
+    if (!timeZone) return d;
+    return wallDateTimeToInstant(
+      d.getFullYear(),
+      d.getMonth(),
+      d.getDate(),
+      d.getHours(),
+      d.getMinutes(),
+      timeZone,
+    );
+  }
+
+  async function handleReschedule(
+    occurrence: CalendarOccurrence,
+    newStart: Date,
+    newEnd: Date,
+  ) {
+    if (!canManageOccurrence(occurrence)) return;
+    const raw = events?.find((e) => e.id === occurrence.id);
+    if (!raw) return;
+
+    const realStart = toRealInstant(newStart);
+    const realEnd = toRealInstant(newEnd);
+
+    // Optimistic — the grid already shows the dragged/resized position
+    // live during the gesture; this just keeps it there after release
+    // instead of snapping back until the refetch below would otherwise
+    // land, then corrects if the save actually failed.
+    setEvents(
+      (prev) =>
+        prev?.map((e) =>
+          e.id === raw.id ? { ...e, startAt: realStart, endAt: realEnd } : e,
+        ) ?? prev,
+    );
+
+    const res = await fetch(eventUrl(occurrence.scope, occurrence.id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: raw.title,
+        description: raw.description,
+        link: raw.link,
+        phoneNumber: raw.phoneNumber,
+        location: raw.location,
+        startAt: realStart.toISOString(),
+        endAt: realEnd.toISOString(),
+        allDay: raw.allDay,
+        color: raw.color,
+        recurrenceRule: raw.recurrenceRule,
+        recurrenceEndAt: raw.recurrenceEndAt
+          ? raw.recurrenceEndAt.toISOString()
+          : null,
+      }),
+    });
+    if (!res.ok) {
+      loadEvents();
+    }
+  }
+
   const headerLabel = useMemo(() => {
     if (view === "month") {
       return anchor.toLocaleDateString("en-US", {
@@ -379,6 +445,8 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
           onDayClick={goToDay}
           onEventClick={openOccurrence}
           today={today}
+          canManage={canManageOccurrence}
+          onReschedule={handleReschedule}
         />
       ) : (
         <TimeGrid
@@ -387,6 +455,8 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
           onEventClick={openOccurrence}
           today={today}
           timeZone={timeZone}
+          canManage={canManageOccurrence}
+          onReschedule={handleReschedule}
         />
       )}
 
