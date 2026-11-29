@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { CalendarDays, ChevronLeft, ChevronRight, Layers, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Layers, Plus, Search } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useClickOutside } from "@/lib/useClickOutside";
@@ -17,6 +17,7 @@ import {
 import {
   addDays,
   expandOccurrences,
+  formatTime,
   monthGridRange,
   startOfDay,
   startOfWeek,
@@ -106,6 +107,33 @@ function saveLocal(key: string, value: unknown) {
   }
 }
 
+// How far out a search looks for a recurring series' own occurrences — wide
+// enough to always find *some* real date to jump to (a weekly standup has
+// one most weeks for the next 2 years), without expanding literally forever
+// for a rule with no recurrenceEndAt.
+const SEARCH_WINDOW_PAST_DAYS = 365 * 5;
+const SEARCH_WINDOW_FUTURE_DAYS = 365 * 2;
+
+/** The single occurrence of `event` to jump to for a search result: the
+ *  soonest one on/after `today` if the series still has one, otherwise its
+ *  most recent past occurrence — same "what would you actually mean by
+ *  this" choice Google Calendar's own search makes. */
+function nearestOccurrence(
+  event: CalendarEventRecord,
+  today: Date,
+): CalendarOccurrence | null {
+  const occurrences = expandOccurrences(
+    [event],
+    addDays(today, -SEARCH_WINDOW_PAST_DAYS),
+    addDays(today, SEARCH_WINDOW_FUTURE_DAYS),
+  );
+  if (occurrences.length === 0) return null;
+  return (
+    occurrences.find((o) => o.occurrenceStart >= today) ??
+    occurrences[occurrences.length - 1]
+  );
+}
+
 /** Modeled on Google Calendar's own month/week/day views: month defaults,
  *  click through to week or day for the full time-grid. Shows every
  *  agency-wide event (admin-created training, company events) plus the
@@ -138,6 +166,11 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const [showCalendarsMenu, setShowCalendarsMenu] = useState(false);
   const calendarsMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(calendarsMenuRef, showCalendarsMenu, () => setShowCalendarsMenu(false));
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  useClickOutside(searchRef, showSearchResults, () => setShowSearchResults(false));
 
   function toggleScope(scope: EventScope) {
     setVisibleScopes((prev) => {
@@ -234,6 +267,43 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     const start = startOfWeek(anchor);
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }, [view, anchor]);
+
+  // Same calendars currently visible via the Calendars layer toggle — a
+  // hidden layer's events stay un-searchable, consistent with it being
+  // hidden everywhere else in the widget. Sorted by closeness to today
+  // (either direction) so the most likely-intended occurrence of a
+  // same-titled recurring series surfaces first.
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q || !shiftedEvents) return [];
+    return shiftedEvents
+      .filter(
+        (e) =>
+          visibleScopes.has(e.scope) &&
+          (e.title.toLowerCase().includes(q) ||
+            e.description?.toLowerCase().includes(q) ||
+            e.location?.toLowerCase().includes(q)),
+      )
+      .map((event) => ({ event, occurrence: nearestOccurrence(event, today) }))
+      .filter(
+        (m): m is { event: CalendarEventRecord; occurrence: CalendarOccurrence } =>
+          !!m.occurrence,
+      )
+      .sort(
+        (a, b) =>
+          Math.abs(a.occurrence.occurrenceStart.getTime() - today.getTime()) -
+          Math.abs(b.occurrence.occurrenceStart.getTime() - today.getTime()),
+      )
+      .slice(0, 8);
+  }, [searchQuery, shiftedEvents, visibleScopes, today]);
+
+  function jumpToSearchResult(occurrence: CalendarOccurrence) {
+    setAnchor(occurrence.occurrenceStart);
+    setView("day");
+    setDetailsOccurrence(occurrence);
+    setSearchQuery("");
+    setShowSearchResults(false);
+  }
 
   function step(direction: 1 | -1) {
     if (view === "month") {
@@ -438,6 +508,57 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
             <Plus className="h-3.5 w-3.5" />
             Add My Event
           </Button>
+          <div className="relative" ref={searchRef}>
+            <div className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1">
+              <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowSearchResults(true);
+                }}
+                onFocus={() => setShowSearchResults(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && searchResults[0]) {
+                    jumpToSearchResult(searchResults[0].occurrence);
+                  } else if (e.key === "Escape") {
+                    setShowSearchResults(false);
+                  }
+                }}
+                placeholder="Search events"
+                className="w-28 bg-transparent text-[12px] text-foreground placeholder:text-muted focus:outline-none sm:w-36"
+              />
+            </div>
+            {showSearchResults && searchQuery.trim() && (
+              <div className="absolute top-full left-0 z-20 mt-1 max-h-80 w-64 overflow-y-auto rounded-lg border border-border bg-surface p-1.5 shadow-xl">
+                {searchResults.length === 0 ? (
+                  <p className="px-2 py-1.5 text-xs text-muted">No matching events.</p>
+                ) : (
+                  searchResults.map(({ event, occurrence }) => (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => jumpToSearchResult(occurrence)}
+                      className="flex w-full flex-col items-start rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface2"
+                    >
+                      <span className="truncate text-[13px] font-medium text-foreground">
+                        {event.title}
+                      </span>
+                      <span className="text-[11px] text-muted">
+                        {occurrence.occurrenceStart.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                        {!event.allDay && ` · ${formatTime(occurrence.occurrenceStart)}`}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           <div className="relative" ref={calendarsMenuRef}>
             <button
               type="button"
