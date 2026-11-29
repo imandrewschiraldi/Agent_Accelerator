@@ -473,7 +473,12 @@ const CLIENT_SUITABILITY_SHEET_URL = "/documents/client-suitability-sheet.pdf";
 
 /** Opens a reference document the same way Overview's Announcements
  *  carousel opens a PDF card — the file rendered in an iframe (the
- *  browser's own PDF viewer) plus a Download link below it. */
+ *  browser's own PDF viewer) plus a Download link below it. The
+ *  `#toolbar=0&navpanes=0` fragment suppresses that viewer's own chrome
+ *  (page thumbnails, zoom controls, a "Summarize" button that's the
+ *  browser's own AI feature, not this app's) — without it, a PDF opened
+ *  this way reads as some unrelated light-themed tool bolted onto the
+ *  page rather than the document itself. */
 function DocumentModal({
   title,
   url,
@@ -493,7 +498,7 @@ function DocumentModal({
     >
       <div className="space-y-4">
         <iframe
-          src={url}
+          src={`${url}#toolbar=0&navpanes=0`}
           title={title}
           className="h-[75vh] w-full rounded-lg border border-border bg-white"
         />
