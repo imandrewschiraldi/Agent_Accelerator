@@ -13,6 +13,12 @@ import { PolicyLine, PolicyStatus } from "@prisma/client";
 
 const POLICY_STATUSES: PolicyStatus[] = ["SUBMITTED", "ISSUED", "CHARGEBACK"];
 
+// Matches the admin Leads browser's own page size (see
+// GET /api/admin/leads) — this route's org-wide branch below has no
+// current caller yet, but shouldn't carry the same "fetch the whole table"
+// shape an eventual admin policy browser would inherit unchanged.
+const PAGE_SIZE = 50;
+
 export async function GET(req: NextRequest) {
   const guard = await requireAnyRole();
   if ("error" in guard) return guard.error;
@@ -34,15 +40,30 @@ export async function GET(req: NextRequest) {
         policies: demoPoliciesAsApiRows(generateDemoPolicies(), user.name),
       });
     }
+
+    const policies = await db.policy.findMany({
+      where: { agentId: guard.session.user.id },
+      orderBy: { submittedAt: "desc" },
+      include: { agent: { select: { name: true } } },
+    });
+    return NextResponse.json({ policies });
   }
 
-  const policies = await db.policy.findMany({
-    where: ownScopeOnly ? { agentId: guard.session.user.id } : {},
-    orderBy: { submittedAt: "desc" },
-    include: { agent: { select: { name: true } } },
-  });
+  // Org-wide browsing (admin/manager, no `mine`) — paginated, same
+  // page/pageSize convention as GET /api/admin/leads.
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
+  const [policies, total] = await Promise.all([
+    db.policy.findMany({
+      where: {},
+      orderBy: { submittedAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { agent: { select: { name: true } } },
+    }),
+    db.policy.count({ where: {} }),
+  ]);
 
-  return NextResponse.json({ policies });
+  return NextResponse.json({ policies, total, page, pageSize: PAGE_SIZE });
 }
 
 export async function POST(req: NextRequest) {

@@ -24,20 +24,33 @@ const SELECT = {
   recurrenceEndAt: true,
 } satisfies Prisma.CalendarEventSelect;
 
+// How far back a one-off (non-recurring) event stays visible. Generous on
+// purpose — this is a floor against unbounded growth (every Follow Up/
+// Annual Review/appointment reminder this agency has ever created, forever),
+// not a "recent activity" window — not a date range real browsing needs to
+// stay inside. A recurring event is exempt regardless of age, since its own
+// `startAt` can be old while it still produces future occurrences.
+const EVENT_HISTORY_WINDOW_MS = 1000 * 60 * 60 * 24 * 548; // ~18 months
+
 /** Every event a given user can see on their own calendar — every AGENCY
  *  event (admin-created, agency-wide: training, company events) plus this
  *  user's own PERSONAL ones (their own additions, and anything Book of
  *  Business created for them automatically — an appointment, a policy's
  *  follow-up, an Annual Review). Never another agent's personal events.
- *  Small enough for this agency's own schedule that there's no pagination
- *  or date-range filter here; the client expands a recurring row into
- *  visible occurrences itself (see lib/calendarRecurrence.ts) as the viewer
- *  navigates months. */
+ *  No pagination or date-range filter here beyond the history window below;
+ *  the client expands a recurring row into visible occurrences itself (see
+ *  lib/calendarRecurrence.ts) as the viewer navigates months. */
 export async function getCalendarEventsForUser(
   userId: string,
 ): Promise<CalendarEventRecord[]> {
+  const historyFloor = new Date(Date.now() - EVENT_HISTORY_WINDOW_MS);
   const events = await db.calendarEvent.findMany({
-    where: { OR: [{ scope: "AGENCY" }, { ownerId: userId }] },
+    where: {
+      AND: [
+        { OR: [{ scope: "AGENCY" }, { ownerId: userId }] },
+        { OR: [{ recurrenceRule: { not: null } }, { startAt: { gte: historyFloor } }] },
+      ],
+    },
     orderBy: { startAt: "asc" },
     select: SELECT,
   });
