@@ -1476,6 +1476,13 @@ model CalendarEvent {
   /// until `recurrenceEndAt` (or forever, if that's also null).
   recurrenceRule  RecurrenceRule?
   recurrenceEndAt DateTime?
+  /// The startAt of the specific occurrence a "starts soon" push reminder
+  /// was last sent for — not a plain boolean, since a recurring event's
+  /// `startAt` only marks its first occurrence; comparing this against the
+  /// occurrence actually due is what lets each future occurrence of the
+  /// same recurring event get its own reminder instead of only the first
+  /// one ever firing. Null until the first reminder goes out.
+  lastReminderSentAt DateTime?
   createdById     String?
   createdBy       User?              @relation("CalendarEventsCreated", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt       DateTime           @default(now())
