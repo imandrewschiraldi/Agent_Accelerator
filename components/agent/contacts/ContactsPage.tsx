@@ -53,6 +53,8 @@ import {
   ALL_COLUMNS,
   DEFAULT_VISIBLE_COLUMNS,
   EMPTY_FILTER,
+  customColumnKey,
+  customColumnFieldId,
   type ColumnKey,
   type ContactRow,
   type FilterGroup,
@@ -136,9 +138,11 @@ function SortableColumnRow({ label, columnKey, onHide }: { label: string; column
 // are a plain checklist below, appended to the end of visibleColumns when
 // checked back on.
 function ColumnsPopover({
+  columns,
   visibleColumns,
   setVisibleColumns,
 }: {
+  columns: { key: ColumnKey; label: string }[];
   visibleColumns: ColumnKey[];
   setVisibleColumns: (updater: (prev: ColumnKey[]) => ColumnKey[]) => void;
 }) {
@@ -146,7 +150,7 @@ function ColumnsPopover({
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor),
   );
-  const hidden = ALL_COLUMNS.filter((c) => !visibleColumns.includes(c.key));
+  const hidden = columns.filter((c) => !visibleColumns.includes(c.key));
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -173,7 +177,7 @@ function ColumnsPopover({
                 <SortableColumnRow
                   key={key}
                   columnKey={key}
-                  label={ALL_COLUMNS.find((c) => c.key === key)!.label}
+                  label={columns.find((c) => c.key === key)!.label}
                   onHide={() => setVisibleColumns((prev) => prev.filter((c) => c !== key))}
                 />
               ))}
@@ -300,6 +304,20 @@ export function ContactsPage({
   const [drawerContactId, setDrawerContactId] = useState<string | null>(null);
   const [bulkTaskPrompt, setBulkTaskPrompt] = useState(false);
   const [activeTopTab, setActiveTopTab] = useState<TopTabKey>("smartLists");
+  // Admin-defined LEAD-phase custom fields, offered as extra toggleable
+  // columns alongside the built-in ones (see ALL_COLUMNS) — empty for an
+  // agency that hasn't defined any yet.
+  const [customFields, setCustomFields] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    fetch("/api/portal/custom-fields?phase=LEAD")
+      .then((res) => res.json())
+      .then((data) => setCustomFields(data.fields ?? []))
+      .catch(() => {});
+  }, []);
+  const allColumns = useMemo(
+    () => [...ALL_COLUMNS, ...customFields.map((f) => ({ key: customColumnKey(f.id), label: f.name }))],
+    [customFields],
+  );
 
   useEffect(() => saveLocal("contacts.visibleColumns", visibleColumns), [visibleColumns]);
   useEffect(() => saveLocal("contacts.pageSize", pageSize), [pageSize]);
@@ -640,7 +658,7 @@ export function ContactsPage({
               Customize List
             </button>
             {showColumns && (
-              <ColumnsPopover visibleColumns={visibleColumns} setVisibleColumns={setVisibleColumns} />
+              <ColumnsPopover columns={allColumns} visibleColumns={visibleColumns} setVisibleColumns={setVisibleColumns} />
             )}
           </div>
         </div>
@@ -771,7 +789,7 @@ export function ContactsPage({
                 />
               </th>
               {visibleColumns.map((key) => {
-                const col = ALL_COLUMNS.find((c) => c.key === key)!;
+                const col = allColumns.find((c) => c.key === key)!;
                 const sortField = SORTABLE_COLUMNS[key];
                 const isSorted = sortField && sortConfig?.key === sortField;
                 return (
@@ -865,6 +883,8 @@ export function ContactsPage({
                         ) : (
                           "—"
                         ))}
+                      {customColumnFieldId(key) &&
+                        (contact.customFieldValues[customColumnFieldId(key)!] ?? "—")}
                     </td>
                   ))}
                   <td className="w-28 px-4 py-3">

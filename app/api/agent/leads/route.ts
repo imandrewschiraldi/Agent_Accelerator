@@ -122,6 +122,7 @@ export async function GET(req: NextRequest) {
           orderBy: { dueAt: "asc" },
           select: { dueAt: true },
         },
+        customFieldValues: { select: { fieldId: true, value: true } },
       },
       orderBy,
       skip: offset,
@@ -132,12 +133,17 @@ export async function GET(req: NextRequest) {
 
   // Flattens each lead's open-task list into the two fields the Contacts
   // table actually renders, so the client doesn't need its own copy of
-  // this "soonest due, or null" logic.
+  // this "soonest due, or null" logic. Custom field values flatten the
+  // same way, fieldId -> value, so a toggled custom-field column can read
+  // straight off the row without an extra per-field lookup.
   const contacts = leads.map((lead) => ({
     ...lead,
     openTaskCount: lead.tasks.length,
     nextTaskDueAt: lead.tasks[0]?.dueAt ?? null,
     tasks: undefined,
+    customFieldValues: Object.fromEntries(
+      lead.customFieldValues.map((v) => [v.fieldId, v.value]),
+    ),
   }));
 
   return NextResponse.json({ leads: contacts, total });

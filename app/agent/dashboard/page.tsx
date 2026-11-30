@@ -20,6 +20,7 @@ export default async function AgentDashboardPage() {
         pipelineStage: { select: { id: true, name: true, systemKey: true } },
         leadTypeOption: { select: { label: true } },
         tasks: { where: { completed: false }, orderBy: { dueAt: "asc" }, select: { dueAt: true } },
+        customFieldValues: { select: { fieldId: true, value: true } },
       },
     }),
     db.lead.count({ where }),
@@ -37,6 +38,9 @@ export default async function AgentDashboardPage() {
           updatedAt: l.updatedAt.toISOString(),
           openTaskCount: l.tasks.length,
           nextTaskDueAt: l.tasks[0]?.dueAt?.toISOString() ?? null,
+          customFieldValues: Object.fromEntries(
+            l.customFieldValues.map((v) => [v.fieldId, v.value]),
+          ),
         }))}
         initialTotal={total}
       />

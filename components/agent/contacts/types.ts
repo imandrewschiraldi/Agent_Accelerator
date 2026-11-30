@@ -19,6 +19,11 @@ export type ContactRow = {
   age: number | null;
   leadType: LeadType;
   leadTypeOption: { label: string } | null;
+  // fieldId -> value, flattened server-side from the Lead's own
+  // CustomFieldValue rows — keyed by CustomFieldDefinition.id so a
+  // toggled "custom:<fieldId>" column (see CUSTOM_COLUMN_PREFIX below)
+  // can read straight off the row.
+  customFieldValues: Record<string, string | null>;
   status: LeadStatus;
   pipelineStage: PipelineStage | null;
   source: string | null;
@@ -60,7 +65,22 @@ export const ALL_COLUMNS = [
   { key: "nextTask", label: "Next Task" },
 ] as const;
 
-export type ColumnKey = (typeof ALL_COLUMNS)[number]["key"];
+// A custom-field column's key, e.g. "custom:cm123abc" — lets the table
+// treat an admin-defined field exactly like any other toggleable column
+// without ALL_COLUMNS needing to know about it at compile time (the set
+// of custom fields is per-agency data, fetched at runtime). The
+// `string & {}` half keeps literal autocomplete for the 11 built-ins
+// while still accepting any string.
+export const CUSTOM_COLUMN_PREFIX = "custom:";
+export type ColumnKey = (typeof ALL_COLUMNS)[number]["key"] | (string & {});
+
+export function customColumnKey(fieldId: string): ColumnKey {
+  return `${CUSTOM_COLUMN_PREFIX}${fieldId}`;
+}
+
+export function customColumnFieldId(key: ColumnKey): string | null {
+  return key.startsWith(CUSTOM_COLUMN_PREFIX) ? key.slice(CUSTOM_COLUMN_PREFIX.length) : null;
+}
 
 export const DEFAULT_VISIBLE_COLUMNS: ColumnKey[] = [
   "name",
