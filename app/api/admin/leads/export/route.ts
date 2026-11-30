@@ -8,7 +8,8 @@ import {
   LEAD_STATUS_LABELS,
   LeadStatus,
 } from "@/lib/leadStatus";
-import { LEAD_TYPE_LABELS, isLeadType } from "@/lib/leadType";
+import { isLeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { getStageTarget } from "@/lib/pipelineSync";
 import { formatPhone } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
@@ -75,6 +76,7 @@ export async function GET(req: NextRequest) {
     include: {
       assignedAgent: { select: { name: true } },
       pipelineStage: { select: { name: true } },
+      leadTypeOption: { select: { label: true } },
     },
   });
 
@@ -87,7 +89,7 @@ export async function GET(req: NextRequest) {
       Phone: formatPhone(lead.phone),
       State: lead.state,
       "Date of Birth": formatDob(lead.dateOfBirth),
-      "Lead Type": LEAD_TYPE_LABELS[lead.leadType],
+      "Lead Type": resolveLeadTypeLabel(lead) ?? "",
       Status: lead.pipelineStage?.name ?? LEAD_STATUS_LABELS[lead.status],
       "Assigned Agent": lead.assignedAgent?.name ?? "Unassigned",
       Vault: lead.isVaulted ? "Yes" : "No",

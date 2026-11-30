@@ -6,7 +6,8 @@ import { Input, Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { formatPhone } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
-import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
+import { LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 
 type Agent = { id: string; name: string; licensedStates: string[] };
 type Lead = {
@@ -17,6 +18,7 @@ type Lead = {
   state: string;
   dateOfBirth: string | null;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
 };
 
 export function AssignPanel({
@@ -206,7 +208,7 @@ export function AssignPanel({
                   </td>
                   <td className="py-2 pr-4 text-muted">{formatPhone(lead.phone)}</td>
                   <td className="py-2 pr-4 text-muted">{formatDob(lead.dateOfBirth)}</td>
-                  <td className="py-2 pr-4 text-muted">{LEAD_TYPE_LABELS[lead.leadType]}</td>
+                  <td className="py-2 pr-4 text-muted">{resolveLeadTypeLabel(lead)}</td>
                 </tr>
               ))}
               {leads.length === 0 && !loading && (

@@ -8,7 +8,8 @@ import { Select } from "@/components/ui/Input";
 import { AgentLeadImportForm } from "@/components/agent/AgentLeadImportForm";
 import { cn } from "@/lib/cn";
 import { LeadStatus } from "@/lib/leadStatus";
-import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
+import { LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
 
@@ -23,6 +24,7 @@ type Lead = {
   dateOfBirth: string | null;
   status: LeadStatus;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   pipelineStage: PipelineStage | null;
 };
 
@@ -218,8 +220,8 @@ export function AgentLeadList({ initialLeads }: { initialLeads: Lead[] }) {
                 </td>
                 <td className="px-4 py-3 text-muted">{lead.state}</td>
                 <td className="px-4 py-3 text-muted">{formatDob(lead.dateOfBirth)}</td>
-                <td className="px-4 py-3 text-muted" title={LEAD_TYPE_LABELS[lead.leadType]}>
-                  {LEAD_TYPE_SHORT_LABELS[lead.leadType]}
+                <td className="px-4 py-3 text-muted" title={resolveLeadTypeLabel(lead) ?? ""}>
+                  {lead.leadTypeOption ? lead.leadTypeOption.label : LEAD_TYPE_SHORT_LABELS[lead.leadType]}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={lead.status} pipelineStage={lead.pipelineStage} />

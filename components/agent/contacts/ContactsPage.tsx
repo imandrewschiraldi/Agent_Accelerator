@@ -39,7 +39,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
-import { LEAD_TYPE_LABELS } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { AddContactModal } from "./AddContactModal";
 import { ImportModal } from "./ImportModal";
 import { FiltersDrawer } from "./FiltersDrawer";
@@ -833,7 +833,7 @@ export function ContactsPage({
                         </a>
                       )}
                       {key === "email" && (contact.email ?? "—")}
-                      {key === "product" && LEAD_TYPE_LABELS[contact.leadType]}
+                      {key === "product" && resolveLeadTypeLabel(contact)}
                       {key === "source" && (contact.source ?? "—")}
                       {key === "age" && (age ?? "—")}
                       {key === "status" && <StatusBadge status={contact.status} pipelineStage={contact.pipelineStage} />}

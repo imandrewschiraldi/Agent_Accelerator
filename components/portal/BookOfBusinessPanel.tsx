@@ -33,6 +33,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import {
   FIELD_OPTIONS,
   loadFieldPrefs,
@@ -96,6 +97,7 @@ type OpportunityLead = {
   dateOfBirth: string | null;
   createdAt: string;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   address: string | null;
   city: string | null;
   county: string | null;
@@ -123,7 +125,7 @@ const LEAD_FIELD_VALUES: Record<
   string,
   (lead: OpportunityLead) => string | null
 > = {
-  leadType: (lead) => LEAD_TYPE_LABELS[lead.leadType],
+  leadType: (lead) => resolveLeadTypeLabel(lead),
   phone: (lead) => lead.phone || null,
   dateOfBirth: (lead) =>
     lead.dateOfBirth ? new Date(lead.dateOfBirth).toLocaleDateString() : null,

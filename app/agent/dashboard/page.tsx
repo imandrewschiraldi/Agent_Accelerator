@@ -18,6 +18,7 @@ export default async function AgentDashboardPage() {
       take: 20,
       include: {
         pipelineStage: { select: { id: true, name: true, systemKey: true } },
+        leadTypeOption: { select: { label: true } },
         tasks: { where: { completed: false }, orderBy: { dueAt: "asc" }, select: { dueAt: true } },
       },
     }),

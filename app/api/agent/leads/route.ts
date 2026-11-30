@@ -98,7 +98,10 @@ export async function GET(req: NextRequest) {
   if (!paginate) {
     const leads = await db.lead.findMany({
       where,
-      include: { pipelineStage: { select: { name: true, systemKey: true } } },
+      include: {
+        pipelineStage: { select: { name: true, systemKey: true } },
+        leadTypeOption: { select: { label: true } },
+      },
       orderBy,
       // A contact search only needs enough to list and pick a result —
       // capped so a broad query (e.g. a common first name) can't return an
@@ -113,6 +116,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         pipelineStage: { select: { id: true, name: true, systemKey: true } },
+        leadTypeOption: { select: { label: true } },
         tasks: {
           where: { completed: false },
           orderBy: { dueAt: "asc" },

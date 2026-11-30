@@ -86,6 +86,7 @@ export async function GET(req: NextRequest) {
       include: {
         assignedAgent: { select: { name: true } },
         pipelineStage: true,
+        leadTypeOption: { select: { label: true } },
       },
     });
     return NextResponse.json({ phase, leads });

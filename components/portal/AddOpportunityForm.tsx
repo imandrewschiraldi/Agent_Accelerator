@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { type LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 
 type Contact = {
   id: string;
@@ -12,6 +13,7 @@ type Contact = {
   phone: string;
   state: string;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
 };
 
 /** Book of Business's "+ Add Opportunity" on a Lead-phase pipeline —
@@ -123,7 +125,7 @@ export function AddOpportunityForm({
       {selected && selected.leadType !== defaultLeadType && (
         <p className="text-xs text-muted">
           {selected.firstName} {selected.lastName} is currently in{" "}
-          {LEAD_TYPE_LABELS[selected.leadType]} Leads. Adding them here moves
+          {resolveLeadTypeLabel(selected)} Leads. Adding them here moves
           them to this pipeline.
         </p>
       )}

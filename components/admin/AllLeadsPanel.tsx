@@ -9,6 +9,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { formatPhone } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
 import { LEAD_TYPE_LABELS, LEAD_TYPES, LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { LeadStatus } from "@/lib/leadStatus";
 import { US_STATES } from "@/lib/usStates";
 
@@ -21,6 +22,7 @@ type Lead = {
   state: string;
   dateOfBirth: string | null;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   status: LeadStatus;
   isArchived: boolean;
   isVaulted: boolean;
@@ -845,7 +847,7 @@ export function AllLeadsPanel() {
                     {formatDob(lead.dateOfBirth)}
                   </td>
                   <td className="py-2 pr-4 text-muted">
-                    {LEAD_TYPE_LABELS[lead.leadType]}
+                    {resolveLeadTypeLabel(lead)}
                   </td>
                   <td className="py-2 pr-4">
                     <StatusBadge status={lead.status} pipelineStage={lead.pipelineStage} />

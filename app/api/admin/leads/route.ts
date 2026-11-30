@@ -76,6 +76,7 @@ export async function GET(req: NextRequest) {
       include: {
         assignedAgent: { select: { id: true, name: true } },
         pipelineStage: { select: { name: true, systemKey: true } },
+        leadTypeOption: { select: { label: true } },
       },
     }),
     db.lead.count({ where }),

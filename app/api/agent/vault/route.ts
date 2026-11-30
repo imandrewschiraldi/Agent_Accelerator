@@ -29,7 +29,10 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "asc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { pipelineStage: { select: { name: true, systemKey: true } } },
+      include: {
+        pipelineStage: { select: { name: true, systemKey: true } },
+        leadTypeOption: { select: { label: true } },
+      },
     }),
     db.lead.count({ where }),
   ]);

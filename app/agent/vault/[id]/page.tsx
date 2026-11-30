@@ -46,6 +46,7 @@ export default async function VaultLeadDetailPage({
         include: { agent: { select: { name: true } } },
       },
       pipelineStage: { select: { id: true, name: true, systemKey: true, isLostStage: true } },
+      leadTypeOption: { select: { label: true } },
     },
   });
 

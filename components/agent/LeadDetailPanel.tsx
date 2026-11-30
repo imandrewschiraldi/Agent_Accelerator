@@ -16,7 +16,8 @@ import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
 import { LEAD_STATUS_LABELS, LeadStatus } from "@/lib/leadStatus";
-import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
+import { LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
@@ -68,6 +69,7 @@ type Lead = SuitabilityLead & {
   status: LeadStatus;
   pipelineStage: PipelineStage | null;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   isArchived: boolean;
   isVaulted: boolean;
   createdAt: string;
@@ -400,7 +402,7 @@ export function LeadDetailPanel({
                   <span>
                     &middot; {lead.state} &middot; DOB{" "}
                     {formatDob(lead.dateOfBirth)} &middot;{" "}
-                    {LEAD_TYPE_LABELS[lead.leadType]}
+                    {resolveLeadTypeLabel(lead)}
                   </span>
                 </p>
                 <p className="mt-1 font-mono text-xs text-muted">

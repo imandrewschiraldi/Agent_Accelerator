@@ -18,6 +18,7 @@ export type ContactRow = {
   dateOfBirth: string | null;
   age: number | null;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   status: LeadStatus;
   pipelineStage: PipelineStage | null;
   source: string | null;

@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { formatPhone } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
-import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
+import { LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 
 type Lead = {
   id: string;
@@ -15,6 +16,7 @@ type Lead = {
   state: string;
   dateOfBirth: string | null;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   assignedAgent: { id: string; name: string } | null;
 };
 
@@ -243,7 +245,7 @@ export function VaultAdminPanel() {
                   <td className="py-2 pr-4 text-muted">{formatPhone(lead.phone)}</td>
                   <td className="py-2 pr-4 text-muted">{lead.state}</td>
                   <td className="py-2 pr-4 text-muted">{formatDob(lead.dateOfBirth)}</td>
-                  <td className="py-2 pr-4 text-muted">{LEAD_TYPE_LABELS[lead.leadType]}</td>
+                  <td className="py-2 pr-4 text-muted">{resolveLeadTypeLabel(lead)}</td>
                   <td className="py-2 pr-4 text-muted">{lead.assignedAgent?.name ?? "—"}</td>
                 </tr>
               ))}

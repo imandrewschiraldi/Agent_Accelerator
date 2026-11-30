@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { LeadStatus } from "@/lib/leadStatus";
-import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
+import { LeadType } from "@/lib/leadType";
+import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
 
@@ -21,6 +22,7 @@ type Lead = {
   dateOfBirth: string | null;
   status: LeadStatus;
   leadType: LeadType;
+  leadTypeOption: { label: string } | null;
   createdAt: string;
   pipelineStage: { name: string; systemKey: string | null } | null;
 };
@@ -138,7 +140,7 @@ export function VaultLeadList() {
                   {formatDob(lead.dateOfBirth)}
                 </td>
                 <td className="px-4 py-3 text-muted">
-                  {LEAD_TYPE_LABELS[lead.leadType]}
+                  {resolveLeadTypeLabel(lead)}
                 </td>
                 <td className="px-4 py-3 text-muted">
                   {format(new Date(lead.createdAt), "MM/dd/yyyy")}
