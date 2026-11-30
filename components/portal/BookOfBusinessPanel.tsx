@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowUpDown,
   BarChart3,
   CalendarClock,
   ChevronLeft,
@@ -52,6 +53,7 @@ import { CarrierLogo } from "@/components/portal/CarrierLogo";
 import { BobFiltersDrawer } from "@/components/portal/bob/BobFiltersDrawer";
 import { PipelineAnalyticsPanel } from "@/components/portal/bob/PipelineAnalyticsPanel";
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
+import { useClickOutside } from "@/lib/useClickOutside";
 
 type BobField = BobLeadFilterField | BobPolicyFilterField;
 const EMPTY_BOB_FILTER: BobFilterGroup<BobField> = { logic: "AND", conditions: [] };
@@ -273,6 +275,73 @@ function SortableTh({
         </span>
       </button>
     </th>
+  );
+}
+
+// Quick-access equivalent of clicking a column header (see SortableTh) —
+// just the fixed, always-present columns, not the per-toggled-custom-field
+// ones, mirroring how the Contacts page's own Sort popover only lists its
+// fixed SORTABLE_COLUMNS too.
+const BOB_SORT_OPTIONS: Record<Phase, { key: string; label: string }[]> = {
+  LEAD: [
+    { key: "name", label: "Name" },
+    { key: "createdAt", label: "Created" },
+  ],
+  CLIENT: [
+    { key: "clientName", label: "Client" },
+    { key: "annualPremium", label: "Value" },
+    { key: "carrier", label: "Carrier" },
+    { key: "commissionAmount", label: "Commission" },
+    { key: "date", label: "Date" },
+  ],
+};
+
+function BobSortPopover({
+  phase,
+  sortKey,
+  sortDir,
+  onSort,
+  onClear,
+}: {
+  phase: Phase;
+  sortKey: string;
+  sortDir: SortDir;
+  onSort: (key: string) => void;
+  onClear: () => void;
+}) {
+  const options = BOB_SORT_OPTIONS[phase];
+  const defaultKey = phase === "LEAD" ? "createdAt" : "date";
+  const isDefault = sortKey === defaultKey && sortDir === "desc";
+  return (
+    <div className="absolute top-full left-0 z-20 mt-1 w-56 space-y-1 rounded-lg border border-border bg-surface p-3 shadow-xl">
+      <p className="font-condensed mb-1.5 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Sort By</p>
+      {options.map((opt) => {
+        const active = sortKey === opt.key;
+        return (
+          <button
+            key={opt.key}
+            type="button"
+            onClick={() => onSort(opt.key)}
+            className={cn(
+              "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-surface2",
+              active ? "text-foreground" : "text-muted",
+            )}
+          >
+            {opt.label}
+            {active && <span className="metal-copper-text">{sortDir === "asc" ? "↑" : "↓"}</span>}
+          </button>
+        );
+      })}
+      {!isDefault && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="font-condensed mt-1 w-full rounded px-2 py-1.5 text-left text-[11px] font-bold tracking-wide text-muted uppercase hover:text-foreground"
+        >
+          Clear Sort
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -541,6 +610,9 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   // loaded.
   const [filterGroup, setFilterGroup] = useState<BobFilterGroup<BobField>>(EMPTY_BOB_FILTER);
   const [showFilters, setShowFilters] = useState(false);
+  const [showSort, setShowSort] = useState(false);
+  const sortPopoverRef = useRef<HTMLDivElement>(null);
+  useClickOutside(sortPopoverRef, showSort, () => setShowSort(false));
   const [smartLists, setSmartLists] = useState<BobSmartList[]>([]);
   const [activeSmartListId, setActiveSmartListId] = useState<string | null>(null);
   const [showAddSmartList, setShowAddSmartList] = useState(false);
@@ -1155,10 +1227,9 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
               ))}
             </optgroup>
           </Select>
-          <p className="text-sm text-muted">
-            {items.length}{" "}
-            {items.length === 1 ? "opportunity" : "opportunities"}
-          </p>
+          <span className="font-condensed rounded-full bg-copper px-3 py-1 text-xs font-bold text-black">
+            {items.length.toLocaleString()} {items.length === 1 ? "opportunity" : "opportunities"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -1278,47 +1349,75 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <button
-          type="button"
-          onClick={() => setShowFilters(true)}
-          className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-        >
-          <Filter className="h-4 w-4" />
-          More Filters
-          {filterGroup.conditions.length > 0 && (
-            <span className="rounded-full bg-copper/20 px-1.5 py-0.5 text-[10px] font-bold text-copper">
-              {filterGroup.conditions.length}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowManageFields(true)}
-          className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-        >
-          <Settings2 className="h-4 w-4" />
-          Manage Fields
-        </button>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-        >
-          <Download className="h-4 w-4" />
-          Export{selectedCount > 0 ? ` (${selectedCount.toLocaleString()})` : ""}
-        </button>
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <Input
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-            placeholder="Search Opportunities"
-            className="pl-9"
-          />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowFilters(true)}
+            className="font-condensed flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Filters
+            {filterGroup.conditions.length > 0 && (
+              <span className="ml-0.5 rounded-full bg-copper px-1.5 text-[10px] font-extrabold text-black">
+                {filterGroup.conditions.length}
+              </span>
+            )}
+          </button>
+          <span className="h-4 w-px bg-border" />
+          <div className="relative" ref={sortPopoverRef}>
+            <button
+              type="button"
+              onClick={() => setShowSort((s) => !s)}
+              className="font-condensed flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              Sort
+            </button>
+            {showSort && (
+              <BobSortPopover
+                phase={phase}
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={handleSort}
+                onClear={() => {
+                  setSortKey(phase === "LEAD" ? "createdAt" : "date");
+                  setSortDir("desc");
+                }}
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowManageFields(true)}
+            className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
+          >
+            <Settings2 className="h-4 w-4" />
+            Manage Fields
+          </button>
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
+          >
+            <Download className="h-4 w-4" />
+            Export{selectedCount > 0 ? ` (${selectedCount.toLocaleString()})` : ""}
+          </button>
+          <div className="relative w-full max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+              placeholder="Search Opportunities"
+              className="pl-9"
+            />
+          </div>
         </div>
       </div>
 
