@@ -173,6 +173,8 @@ const POLICY_EXTRA_FIELD_VALUES: Record<
     p.effectiveDate ? new Date(p.effectiveDate).toLocaleDateString() : null,
   monthlyPremium: (p) =>
     p.monthlyPremium ? formatCurrency(p.monthlyPremium) : null,
+  coverageAmount: (p) =>
+    p.coverageAmount ? formatCurrency(p.coverageAmount) : null,
   beneficiaryName: (p) => p.beneficiaryName ?? null,
   beneficiaryRelationship: (p) => p.beneficiaryRelationship ?? null,
 };

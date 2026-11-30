@@ -34,6 +34,7 @@ export type SubmittedPolicy = {
   line: PolicyLine;
   annualPremium: string;
   monthlyPremium?: string | null;
+  coverageAmount?: string | null;
   policyNumber?: string | null;
   effectiveDate?: string | null;
   beneficiaryName?: string | null;
@@ -86,6 +87,7 @@ const emptyForm = {
   line: "LIFE" as PolicyLine,
   annualPremium: "",
   monthlyPremium: "",
+  coverageAmount: "",
   policyNumber: "",
   effectiveDate: "",
   beneficiaryName: "",
@@ -218,6 +220,7 @@ export function PolicySubmitForm({
         leadType: defaultLeadType ?? form.leadType ?? undefined,
         annualPremium: Number(form.annualPremium),
         monthlyPremium: form.monthlyPremium ? Number(form.monthlyPremium) : undefined,
+        coverageAmount: form.coverageAmount ? Number(form.coverageAmount) : undefined,
         policyNumber: form.policyNumber.trim() || undefined,
         effectiveDate: form.effectiveDate || undefined,
         beneficiaryName: form.beneficiaryName.trim() || undefined,
@@ -420,6 +423,14 @@ export function PolicySubmitForm({
             step="0.01"
             value={form.monthlyPremium}
             onChange={(e) => setForm({ ...form, monthlyPremium: e.target.value })}
+          />
+          <Input
+            placeholder="Coverage Amount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.coverageAmount}
+            onChange={(e) => setForm({ ...form, coverageAmount: e.target.value })}
           />
           <div>
             <label className="mb-1 block text-xs text-muted">Effective / Draft Date</label>

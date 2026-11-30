@@ -32,6 +32,7 @@ export const FIELD_OPTIONS: Record<
     { key: "policyNumber", label: "Policy #" },
     { key: "effectiveDate", label: "Effective Date" },
     { key: "monthlyPremium", label: "Monthly Premium" },
+    { key: "coverageAmount", label: "Coverage Amount" },
     { key: "beneficiaryName", label: "Beneficiary" },
     { key: "beneficiaryRelationship", label: "Beneficiary Relationship" },
   ],
