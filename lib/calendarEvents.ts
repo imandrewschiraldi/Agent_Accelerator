@@ -20,9 +20,26 @@ const SELECT = {
   color: true,
   scope: true,
   ownerId: true,
+  calendarId: true,
+  calendar: { select: { name: true } },
+  createdBy: { select: { name: true } },
   recurrenceRule: true,
   recurrenceEndAt: true,
 } satisfies Prisma.CalendarEventSelect;
+
+type RawCalendarEvent = Prisma.CalendarEventGetPayload<{ select: typeof SELECT }>;
+
+/** AGENCY + a null calendarId means the built-in "Agency" calendar; a
+ *  PERSONAL event is always implicitly its owner's own "My Events" — see
+ *  the Calendar model's own doc comment for why neither of those is an
+ *  actual Calendar row. */
+function toRecord(raw: RawCalendarEvent): CalendarEventRecord {
+  return {
+    ...raw,
+    calendarName: raw.scope === "PERSONAL" ? "My Events" : (raw.calendar?.name ?? "Agency"),
+    createdByName: raw.createdBy?.name ?? null,
+  };
+}
 
 // How far back a one-off (non-recurring) event stays visible. Generous on
 // purpose — this is a floor against unbounded growth (every Follow Up/
@@ -54,7 +71,7 @@ export async function getCalendarEventsForUser(
     orderBy: { startAt: "asc" },
     select: SELECT,
   });
-  return events as CalendarEventRecord[];
+  return events.map(toRecord);
 }
 
 export type CalendarEventInput = {
@@ -67,6 +84,10 @@ export type CalendarEventInput = {
   endAt: Date;
   allDay: boolean;
   color: string;
+  // Only meaningful for an AGENCY event — omitted (or explicitly null) by
+  // every internal system-generated PERSONAL event below (an appointment,
+  // a follow-up, an Annual Review), none of which has a calendar concept.
+  calendarId?: string | null;
   recurrenceRule: RecurrenceRule | null;
   recurrenceEndAt: Date | null;
 };
@@ -94,6 +115,7 @@ export async function createPersonalCalendarEvent(
   return db.calendarEvent.create({
     data: {
       ...data,
+      calendarId: null,
       scope: "PERSONAL",
       ownerId,
       createdById: ownerId,
@@ -324,6 +346,10 @@ export function parseCalendarEventInput(
       endAt,
       allDay,
       color,
+      // Null means the built-in "Agency" calendar — only read by the
+      // AGENCY (admin) create/update routes; the PERSONAL ones force it
+      // back to null regardless (see createPersonalCalendarEvent).
+      calendarId: trimmedOrNull(b?.calendarId, 40),
       recurrenceRule,
       recurrenceEndAt,
     },

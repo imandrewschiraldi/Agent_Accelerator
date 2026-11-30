@@ -43,6 +43,18 @@ export type CalendarEventRecord = {
   color: string;
   scope: "AGENCY" | "PERSONAL";
   ownerId: string | null;
+  // Only meaningful for an AGENCY event — which named Calendar it's filed
+  // under (see the Calendar model's own doc comment). Null means the
+  // built-in "Agency" calendar. Always null for a PERSONAL event.
+  calendarId: string | null;
+  // Display name of the above — "Agency" when calendarId is null (AGENCY
+  // scope) or "My Events" (PERSONAL scope), otherwise the named Calendar's
+  // own name. Resolved server-side (see lib/calendarEvents.ts) so neither
+  // the widget nor this file needs its own copy of that fallback logic.
+  calendarName: string;
+  // Who created it, for display in the details modal — null for an event
+  // whose creator account no longer exists.
+  createdByName: string | null;
   recurrenceRule: RecurrenceRule | null;
   recurrenceEndAt: Date | null;
 };

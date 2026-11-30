@@ -1,6 +1,6 @@
 "use client";
 
-import { Link as LinkIcon, MapPin, Phone, Pencil, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Link as LinkIcon, MapPin, Phone, Pencil, Trash2, User } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { PIPELINE_STAGE_COLOR_CLASSES } from "@/lib/pipelineStageColors";
@@ -104,6 +104,25 @@ export function EventDetailsModal({
               {occurrence.description}
             </p>
           )}
+
+          <div className="space-y-2 border-t border-border pt-3 text-sm text-muted">
+            {!occurrence.allDay && (
+              <div className="flex items-center gap-2.5">
+                <Bell className="h-4 w-4 shrink-0" />
+                <span>15 minutes before</span>
+              </div>
+            )}
+            <div className="flex items-center gap-2.5">
+              <CalendarDays className="h-4 w-4 shrink-0" />
+              <span>{occurrence.calendarName}</span>
+            </div>
+            {occurrence.createdByName && (
+              <div className="flex items-center gap-2.5">
+                <User className="h-4 w-4 shrink-0" />
+                <span>Created by: {occurrence.createdByName}</span>
+              </div>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             {occurrence.link && (

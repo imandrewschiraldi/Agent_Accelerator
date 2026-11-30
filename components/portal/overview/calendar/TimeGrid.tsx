@@ -39,6 +39,11 @@ type LaidOutOccurrence = {
   occurrence: CalendarOccurrence;
   column: number;
   columnCount: number;
+  // How many of its cluster's columns this block actually spans — an event
+  // that doesn't collide with anything placed in the column(s) to its right
+  // widens into them instead of keeping a permanently narrow, equal share
+  // of the day's single widest overlap (see layoutDay's own comment).
+  colSpan: number;
 };
 
 type DragState = {
@@ -69,11 +74,23 @@ function snapMinutes(raw: number): number {
   return Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES;
 }
 
-/** Greedy interval-graph column packing: events that don't overlap share a
- *  column, events that do get bumped to the next one — same idea
- *  Google Calendar's own day/week view uses for overlapping events,
- *  simplified to one shared column count for the whole day rather than
- *  recomputing a tighter width per overlapping cluster. */
+function timeOverlaps(a: CalendarOccurrence, b: CalendarOccurrence): boolean {
+  return (
+    a.occurrenceStart.getTime() < b.occurrenceEnd.getTime() &&
+    b.occurrenceStart.getTime() < a.occurrenceEnd.getTime()
+  );
+}
+
+/** Greedy interval-graph column packing, same idea Google Calendar's own
+ *  day/week view uses for overlapping events — but computed per overlap
+ *  cluster (a connected run of mutually-touching events) rather than one
+ *  shared column count for the whole day, so an overlap early in the
+ *  morning no longer gets needlessly squeezed just because two unrelated
+ *  events also overlap each other that evening. Within a cluster, an event
+ *  that doesn't actually collide with whatever's in the column(s) to its
+ *  right then expands into them — a 30-minute meeting inset against a
+ *  2-hour block it overlaps, rather than both cut to an equal half-width
+ *  for their entire span. */
 function layoutDay(dayOccurrences: CalendarOccurrence[]): LaidOutOccurrence[] {
   const sorted = [...dayOccurrences].sort((a, b) => {
     const byStart = a.occurrenceStart.getTime() - b.occurrenceStart.getTime();
@@ -83,27 +100,54 @@ function layoutDay(dayOccurrences: CalendarOccurrence[]): LaidOutOccurrence[] {
     return bDuration - aDuration;
   });
 
-  const columnEnds: number[] = [];
-  const placed: { occurrence: CalendarOccurrence; column: number }[] = [];
+  // Group into overlap clusters via a sweep over events sorted by start —
+  // same idea as merging overlapping intervals, just tracking the group's
+  // running max end instead of merging into a single interval.
+  const clusters: CalendarOccurrence[][] = [];
+  let current: CalendarOccurrence[] = [];
+  let currentEnd = -Infinity;
   for (const occurrence of sorted) {
-    let column = columnEnds.findIndex(
-      (end) => end <= occurrence.occurrenceStart.getTime(),
-    );
-    if (column === -1) {
-      column = columnEnds.length;
-      columnEnds.push(occurrence.occurrenceEnd.getTime());
-    } else {
-      columnEnds[column] = occurrence.occurrenceEnd.getTime();
+    if (current.length > 0 && occurrence.occurrenceStart.getTime() >= currentEnd) {
+      clusters.push(current);
+      current = [];
+      currentEnd = -Infinity;
     }
-    placed.push({ occurrence, column });
+    current.push(occurrence);
+    currentEnd = Math.max(currentEnd, occurrence.occurrenceEnd.getTime());
   }
+  if (current.length > 0) clusters.push(current);
 
-  const columnCount = Math.max(columnEnds.length, 1);
-  return placed.map(({ occurrence, column }) => ({
-    occurrence,
-    column,
-    columnCount,
-  }));
+  const result: LaidOutOccurrence[] = [];
+  for (const cluster of clusters) {
+    const columnEnds: number[] = [];
+    const placed: { occurrence: CalendarOccurrence; column: number }[] = [];
+    for (const occurrence of cluster) {
+      let column = columnEnds.findIndex(
+        (end) => end <= occurrence.occurrenceStart.getTime(),
+      );
+      if (column === -1) {
+        column = columnEnds.length;
+        columnEnds.push(occurrence.occurrenceEnd.getTime());
+      } else {
+        columnEnds[column] = occurrence.occurrenceEnd.getTime();
+      }
+      placed.push({ occurrence, column });
+    }
+
+    const columnCount = columnEnds.length;
+    for (const { occurrence, column } of placed) {
+      let colSpan = 1;
+      for (let c = column + 1; c < columnCount; c++) {
+        const blocked = placed.some(
+          (p) => p.column === c && timeOverlaps(p.occurrence, occurrence),
+        );
+        if (blocked) break;
+        colSpan++;
+      }
+      result.push({ occurrence, column, columnCount, colSpan });
+    }
+  }
+  return result;
 }
 
 // No timeZone parameter here — `date` has already been shifted into the
@@ -149,7 +193,7 @@ function EventBlock({
   detailed: boolean;
   resizePreviewEnd: Date | null;
 }) {
-  const { occurrence, column, columnCount } = laid;
+  const { occurrence, column, columnCount, colSpan } = laid;
   const top =
     (minutesSinceMidnight(occurrence.occurrenceStart) / 60) * HOUR_HEIGHT;
   const effectiveEnd = resizePreviewEnd ?? occurrence.occurrenceEnd;
@@ -158,18 +202,19 @@ function EventBlock({
     (effectiveEnd.getTime() - occurrence.occurrenceStart.getTime()) / 60000,
   );
   const height = (durationMinutes / 60) * HOUR_HEIGHT;
-  const widthPct = 100 / columnCount;
+  const unitPct = 100 / columnCount;
+  const widthPct = unitPct * colSpan;
 
   return (
     <button
       type="button"
       onClick={onClick}
       onPointerDown={canManage ? (e) => onDragStart(e, occurrence) : undefined}
-      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{
         top,
         height,
-        left: `calc(${column * widthPct}% + 2px)`,
+        left: `calc(${column * unitPct}% + 2px)`,
         width: `calc(${widthPct}% - 4px)`,
       }}
       title={occurrence.title}
@@ -184,7 +229,7 @@ function EventBlock({
         <>
           <span className="block truncate font-bold">{occurrence.title}</span>
           {height > 32 && (
-            <span className="block truncate text-white/80">
+            <span className="block truncate text-black/70">
               {formatEventRange(occurrence.occurrenceStart, effectiveEnd)}
             </span>
           )}
@@ -410,7 +455,7 @@ export function TimeGrid({
                     key={occ.occurrenceKey}
                     type="button"
                     onClick={() => onEventClick(occ)}
-                    className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-bold text-white hover:brightness-110 ${barClass(occ.color)}`}
+                    className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-bold text-black hover:brightness-110 ${barClass(occ.color)}`}
                     title={occ.title}
                   >
                     {occ.title}
@@ -512,7 +557,7 @@ export function TimeGrid({
             position, for the actual reschedule). */}
         {drag?.mode === "move" && drag.moved && (
           <div
-            className={`pointer-events-none fixed z-20 overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-white opacity-90 shadow-lg ${barClass(drag.occurrence.color)}`}
+            className={`pointer-events-none fixed z-20 overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black opacity-90 shadow-lg ${barClass(drag.occurrence.color)}`}
             style={{
               left: drag.blockRect.left + (drag.currentClientX - drag.startClientX),
               top: drag.blockRect.top + (drag.currentClientY - drag.startClientY),
@@ -521,7 +566,7 @@ export function TimeGrid({
             }}
           >
             <span className="block truncate font-bold">{drag.occurrence.title}</span>
-            <span className="block truncate text-white/80">
+            <span className="block truncate text-black/70">
               {formatEventRange(drag.previewStart, drag.previewEnd)}
             </span>
           </div>

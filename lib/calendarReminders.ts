@@ -52,7 +52,12 @@ export async function sendDueCalendarReminders(now: Date = new Date()) {
 
   const events: (CalendarEventRecord & {
     lastReminderSentAt: Date | null;
-  })[] = candidates;
+  })[] = candidates.map((c) => ({
+    ...c,
+    calendarId: null,
+    calendarName: "",
+    createdByName: null,
+  }));
 
   const occurrences = expandOccurrences(events, now, windowEnd);
 

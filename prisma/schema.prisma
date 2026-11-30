@@ -1501,6 +1501,25 @@ enum CalendarEventScope {
   PERSONAL
 }
 
+/// A named, admin-creatable agency-wide calendar layer (e.g. "New Agent
+/// Training") that an AGENCY-scope CalendarEvent can be filed under instead
+/// of the built-in default — lets a viewer hide a whole layer (new hires
+/// clicking off "New Agent Training" once they've graduated it) without
+/// losing the rest of the shared calendar. There's no row for the built-in
+/// "Agency" calendar itself or for "My Events" — a null CalendarEvent.
+/// calendarId on an AGENCY event means the built-in Agency calendar, and
+/// PERSONAL events are always implicitly their owner's own "My Events" —
+/// so this table only ever holds the *extra* named ones an admin adds.
+model Calendar {
+  id        String          @id @default(cuid())
+  name      String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  events    CalendarEvent[]
+
+  @@map("calendars")
+}
+
 model CalendarEvent {
   id              String             @id @default(cuid())
   title           String
@@ -1525,6 +1544,16 @@ model CalendarEvent {
   /// existing design system.
   color           String             @default("copper")
   scope           CalendarEventScope @default(AGENCY)
+  /// Only meaningful for an AGENCY event — which named Calendar it's filed
+  /// under (see Calendar's own doc comment). Null means the built-in
+  /// "Agency" calendar, including every AGENCY event that existed before
+  /// this field, so no backfill was needed when it was added. Always null
+  /// for a PERSONAL event — those are always implicitly their owner's own
+  /// "My Events", never a named Calendar row. Deleting a Calendar nulls
+  /// this back to the built-in Agency bucket rather than deleting the
+  /// events it held.
+  calendarId      String?
+  calendar        Calendar?          @relation(fields: [calendarId], references: [id], onDelete: SetNull)
   /// Set only for a PERSONAL event — whose calendar it belongs to. Null for
   /// every AGENCY event (those belong to everyone, not one agent).
   ownerId         String?
@@ -1558,6 +1587,7 @@ model CalendarEvent {
   @@index([ownerId])
   @@index([leadId])
   @@index([policyId])
+  @@index([calendarId])
   @@map("calendar_events")
 }
 

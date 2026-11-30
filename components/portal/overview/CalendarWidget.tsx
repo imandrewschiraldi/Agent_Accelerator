@@ -14,6 +14,7 @@ import {
   EventFormModal,
   type CalendarEventFormValues,
 } from "@/components/portal/overview/calendar/EventFormModal";
+import { type CalendarOption } from "@/components/portal/overview/calendar/CalendarSelect";
 import {
   addDays,
   expandOccurrences,
@@ -55,6 +56,9 @@ function parseEvent(raw: {
   color: string;
   scope: "AGENCY" | "PERSONAL";
   ownerId: string | null;
+  calendarId: string | null;
+  calendarName: string;
+  createdByName: string | null;
   recurrenceRule: CalendarEventRecord["recurrenceRule"];
   recurrenceEndAt: string | null;
 }): CalendarEventRecord {
@@ -156,12 +160,17 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const [anchor, setAnchor] = useState(() => new Date());
 
   // Which calendar "layers" are shown at once — same idea as Google
-  // Calendar's own sidebar checklist, just two layers here (there's only
-  // ever one shared Agency calendar and one Personal one per viewer, not
-  // arbitrarily many named calendars). Remembered per-browser, same as the
-  // Contacts page remembers its own column/page-size prefs.
-  const [visibleScopes, setVisibleScopes] = useState<Set<EventScope>>(
-    () => new Set(loadLocal<EventScope[]>("calendar.visibleScopes", ["AGENCY", "PERSONAL"])),
+  // Calendar's own sidebar checklist. "AGENCY" (the built-in default) and
+  // "PERSONAL" (My Events) always exist; every named Calendar (see the
+  // Calendar model's own doc comment) adds one more, keyed `cal:<id>` — a
+  // viewer hiding "New Agent Training" once they've graduated it still
+  // keeps the rest of the shared calendar. Stores the HIDDEN set, not the
+  // visible one, so a newly created Calendar defaults to visible for every
+  // viewer without needing its key seeded anywhere. Remembered per-browser,
+  // same as the Contacts page remembers its own column/page-size prefs.
+  const [calendars, setCalendars] = useState<CalendarOption[]>([]);
+  const [hiddenLayers, setHiddenLayers] = useState<Set<string>>(
+    () => new Set(loadLocal<string[]>("calendar.hiddenLayers", [])),
   );
   const [showCalendarsMenu, setShowCalendarsMenu] = useState(false);
   const calendarsMenuRef = useRef<HTMLDivElement>(null);
@@ -172,12 +181,26 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const searchRef = useRef<HTMLDivElement>(null);
   useClickOutside(searchRef, showSearchResults, () => setShowSearchResults(false));
 
-  function toggleScope(scope: EventScope) {
-    setVisibleScopes((prev) => {
+  function layerKeyFor(event: CalendarEventRecord): string {
+    if (event.scope === "PERSONAL") return "PERSONAL";
+    return event.calendarId ? `cal:${event.calendarId}` : "AGENCY";
+  }
+
+  const layers = useMemo(
+    () => [
+      { key: "AGENCY", label: "Agency" },
+      { key: "PERSONAL", label: "My Events" },
+      ...calendars.map((c) => ({ key: `cal:${c.id}`, label: c.name })),
+    ],
+    [calendars],
+  );
+
+  function toggleLayer(key: string) {
+    setHiddenLayers((prev) => {
       const next = new Set(prev);
-      if (next.has(scope)) next.delete(scope);
-      else next.add(scope);
-      saveLocal("calendar.visibleScopes", [...next]);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      saveLocal("calendar.hiddenLayers", [...next]);
       return next;
     });
   }
@@ -206,8 +229,16 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
       .catch(() => setError("Failed to load the calendar."));
   }
 
+  function loadCalendars() {
+    fetch("/api/portal/calendars")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setCalendars(data?.calendars ?? []))
+      .catch(() => {});
+  }
+
   useEffect(() => {
     loadEvents();
+    loadCalendars();
     fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setTimeZone(data?.profile?.timeZone || undefined))
@@ -254,12 +285,12 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     () =>
       shiftedEvents
         ? expandOccurrences(
-            shiftedEvents.filter((e) => visibleScopes.has(e.scope)),
+            shiftedEvents.filter((e) => !hiddenLayers.has(layerKeyFor(e))),
             range.start,
             range.end,
           )
         : [],
-    [shiftedEvents, range, visibleScopes],
+    [shiftedEvents, range, hiddenLayers],
   );
 
   const days = useMemo(() => {
@@ -279,7 +310,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     return shiftedEvents
       .filter(
         (e) =>
-          visibleScopes.has(e.scope) &&
+          !hiddenLayers.has(layerKeyFor(e)) &&
           (e.title.toLowerCase().includes(q) ||
             e.description?.toLowerCase().includes(q) ||
             e.location?.toLowerCase().includes(q)),
@@ -295,7 +326,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
           Math.abs(b.occurrence.occurrenceStart.getTime() - today.getTime()),
       )
       .slice(0, 8);
-  }, [searchQuery, shiftedEvents, visibleScopes, today]);
+  }, [searchQuery, shiftedEvents, hiddenLayers, today]);
 
   function jumpToSearchResult(occurrence: CalendarOccurrence) {
     setAnchor(occurrence.occurrenceStart);
@@ -385,6 +416,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     if (res.ok) {
       setFormOpen(false);
       loadEvents();
+      loadCalendars();
     } else {
       const data = await res.json().catch(() => null);
       setFormError(data?.error ?? "Failed to save the event.");
@@ -446,6 +478,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
         endAt: realEnd.toISOString(),
         allDay: raw.allDay,
         color: raw.color,
+        calendarId: raw.calendarId,
         recurrenceRule: raw.recurrenceRule,
         recurrenceEndAt: raw.recurrenceEndAt
           ? raw.recurrenceEndAt.toISOString()
@@ -569,23 +602,20 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
               Calendars
             </button>
             {showCalendarsMenu && (
-              <div className="absolute top-full left-0 z-20 mt-1 w-48 space-y-2 rounded-lg border border-border bg-surface p-3 shadow-xl">
-                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={visibleScopes.has("AGENCY")}
-                    onChange={() => toggleScope("AGENCY")}
-                  />
-                  Agency
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={visibleScopes.has("PERSONAL")}
-                    onChange={() => toggleScope("PERSONAL")}
-                  />
-                  My Events
-                </label>
+              <div className="absolute top-full left-0 z-20 mt-1 w-56 space-y-2 rounded-lg border border-border bg-surface p-3 shadow-xl">
+                {layers.map((layer) => (
+                  <label
+                    key={layer.key}
+                    className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!hiddenLayers.has(layer.key)}
+                      onChange={() => toggleLayer(layer.key)}
+                    />
+                    <span className="truncate">{layer.label}</span>
+                  </label>
+                ))}
               </div>
             )}
           </div>
@@ -684,6 +714,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
         onClose={() => setFormOpen(false)}
         event={formTarget}
         initialDate={anchor}
+        scope={formScope}
         onSubmit={handleSubmit}
         saving={saving}
         error={formError}

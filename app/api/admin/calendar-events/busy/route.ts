@@ -94,6 +94,9 @@ export async function GET(req: NextRequest) {
       link: null,
       phoneNumber: null,
       location: null,
+      calendarId: null,
+      calendarName: "",
+      createdByName: null,
     }));
 
   const personalOccurrences = expandOccurrences(withPlaceholders(personalEvents), start, end);

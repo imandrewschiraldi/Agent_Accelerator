@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
+import { CalendarSelect } from "@/components/portal/overview/calendar/CalendarSelect";
 import {
   PIPELINE_STAGE_COLOR_CLASSES,
   PIPELINE_STAGE_COLOR_TOKENS,
@@ -46,6 +47,7 @@ type FormFields = {
   location: string;
   recurrenceRule: RecurrenceRule | "NONE";
   recurrenceEndDate: string;
+  calendarId: string | null;
 };
 
 function fieldsFor(
@@ -68,6 +70,7 @@ function fieldsFor(
       recurrenceEndDate: event.recurrenceEndAt
         ? toDateInputValue(event.recurrenceEndAt)
         : "",
+      calendarId: event.calendarId,
     };
   }
   const date = toDateInputValue(initialDate);
@@ -84,6 +87,7 @@ function fieldsFor(
     location: "",
     recurrenceRule: "NONE",
     recurrenceEndDate: "",
+    calendarId: null,
   };
 }
 
@@ -97,6 +101,7 @@ export type CalendarEventFormValues = {
   endAt: string; // ISO
   allDay: boolean;
   color: string;
+  calendarId: string | null;
   recurrenceRule: RecurrenceRule | null;
   recurrenceEndAt: string | null; // ISO or null
 };
@@ -112,6 +117,7 @@ export function EventFormModal({
   onClose,
   event,
   initialDate,
+  scope,
   onSubmit,
   saving,
   error,
@@ -123,6 +129,10 @@ export function EventFormModal({
   // Only used when creating — the date the form should default to (e.g.
   // whatever day was in view when "Add Event" was clicked).
   initialDate: Date;
+  // Which calendar picker to show, if any — only an AGENCY event has a
+  // named Calendar to choose (a PERSONAL one is always implicitly "My
+  // Events", nothing to pick).
+  scope: "AGENCY" | "PERSONAL";
   onSubmit: (values: CalendarEventFormValues) => void;
   saving: boolean;
   error: string | null;
@@ -170,6 +180,7 @@ export function EventFormModal({
       endAt: endAt.toISOString(),
       allDay,
       color: fields.color,
+      calendarId: scope === "AGENCY" ? fields.calendarId : null,
       recurrenceRule:
         fields.recurrenceRule === "NONE" ? null : fields.recurrenceRule,
       recurrenceEndAt:
@@ -252,6 +263,18 @@ export function EventFormModal({
             </>
           )}
         </div>
+
+        {scope === "AGENCY" && (
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              Calendar
+            </label>
+            <CalendarSelect
+              value={fields.calendarId}
+              onChange={(calendarId) => update("calendarId", calendarId)}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div>
