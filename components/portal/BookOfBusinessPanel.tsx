@@ -636,11 +636,11 @@ function BoardColumn({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex w-72 shrink-0 flex-col overflow-visible rounded-[10px] border border-border bg-surface2/40 transition-colors",
-        isOver && "border-copper-dim-gradient bg-surface2",
+        "flex w-72 shrink-0 flex-col border-r border-border/60 pr-3 transition-colors last:border-r-0",
+        isOver && "bg-surface2/50",
       )}
     >
-      <div className="border-b border-border/60 px-3 py-2.5">
+      <div className="px-1 py-2.5">
         <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
           {stage.name}
         </h3>
@@ -649,7 +649,7 @@ function BoardColumn({
           {totalValue && <> &nbsp; {totalValue}</>}
         </p>
       </div>
-      <div className="flex min-h-[48px] flex-1 flex-col gap-2 p-2.5">
+      <div className="flex min-h-[48px] flex-1 flex-col gap-2 px-1 pt-1 pb-2.5">
         {children}
       </div>
     </div>
@@ -1470,24 +1470,8 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowManageFields(true)}
-            className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-          >
-            <Settings2 className="h-4 w-4" />
-            Manage Fields
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-          >
-            <Download className="h-4 w-4" />
-            Export{selectedCount > 0 ? ` (${selectedCount.toLocaleString()})` : ""}
-          </button>
-          <div className="relative w-full max-w-xs">
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="relative w-56 shrink-0 sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               value={search}
@@ -1499,6 +1483,22 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
               className="pl-9"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setShowManageFields(true)}
+            className="flex shrink-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-muted hover:text-foreground"
+          >
+            <Settings2 className="h-4 w-4" />
+            Manage Fields
+          </button>
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="flex shrink-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-muted hover:text-foreground"
+          >
+            <Download className="h-4 w-4" />
+            Export{selectedCount > 0 ? ` (${selectedCount.toLocaleString()})` : ""}
+          </button>
         </div>
       </div>
 
@@ -1586,7 +1586,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         <p className="text-sm text-muted">Loading...</p>
       ) : view === "board" ? (
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-          <div className="flex gap-3 overflow-x-auto pb-2">
+          <div className="flex overflow-x-auto pb-2">
             {stages.map((stage) => {
               const stageItems = columns.get(stage.id) ?? [];
               const totalValue =
