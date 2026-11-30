@@ -10,8 +10,9 @@ import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { TagCombobox } from "./TagCombobox";
 import { OptionSelect, type AgencyOptionRow } from "./OptionSelect";
-import { isLeadType, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { isLeadType, LEAD_TYPE_LABELS } from "@/lib/leadType";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
+import { ClientSuitabilitySheet, type SuitabilityLead } from "@/components/agent/ClientSuitabilitySheet";
 
 type Task = {
   id: string;
@@ -30,19 +31,12 @@ type ActivityEntry = {
   createdAt: string;
 };
 
-type DrawerContact = {
-  id: string;
-  firstName: string;
-  lastName: string;
+type DrawerContact = SuitabilityLead & {
   phone: string;
   email: string | null;
   tags: string[];
   source: string | null;
-  leadType: LeadType;
   leadTypeOption: { id: string; label: string; key: string } | null;
-  address: string | null;
-  mortgageAmount: string | null;
-  mortgageLender: string | null;
 };
 
 // The Contacts table's row-click quick-view — editable fields/tags up top,
@@ -73,18 +67,8 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
         const data = await leadRes.json();
         const lead = data.lead;
         setContact({
-          id: lead.id,
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          phone: lead.phone,
-          email: lead.email,
+          ...lead,
           tags: lead.tags ?? [],
-          source: lead.source,
-          leadType: lead.leadType,
-          leadTypeOption: lead.leadTypeOption,
-          address: lead.address,
-          mortgageAmount: lead.mortgageAmount,
-          mortgageLender: lead.mortgageLender,
         });
         setNotes(lead.notes ?? []);
         const statusActivity: ActivityEntry[] = (lead.contactLogEntries ?? []).map(
@@ -148,19 +132,6 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-  }
-
-  function setField(key: "address" | "mortgageAmount" | "mortgageLender", value: string) {
-    if (!contact) return;
-    setContact({ ...contact, [key]: value });
-  }
-
-  async function commitField(key: "address" | "mortgageAmount" | "mortgageLender", value: string) {
-    await fetch(`/api/agent/leads/${leadId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ [key]: value.trim() || null }),
     });
   }
 
@@ -252,17 +223,6 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
                 {formatPhone(contact.phone)}
               </a>
               {contact.email && <p className="text-sm text-muted">{contact.email}</p>}
-              <div>
-                <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                  Address
-                </label>
-                <Input
-                  value={contact.address ?? ""}
-                  placeholder="Street, City, State, ZIP"
-                  onChange={(e) => setField("address", e.target.value)}
-                  onBlur={(e) => commitField("address", e.target.value)}
-                />
-              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
@@ -298,29 +258,11 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
                 </label>
                 <TagCombobox tags={contact.tags} onAdd={addTag} onRemove={removeTag} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                    Mortgage Amount
-                  </label>
-                  <Input
-                    value={contact.mortgageAmount ?? ""}
-                    onChange={(e) => setField("mortgageAmount", e.target.value)}
-                    onBlur={(e) => commitField("mortgageAmount", e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                    Lender
-                  </label>
-                  <Input
-                    value={contact.mortgageLender ?? ""}
-                    onChange={(e) => setField("mortgageLender", e.target.value)}
-                    onBlur={(e) => commitField("mortgageLender", e.target.value)}
-                  />
-                </div>
-              </div>
               <CustomFieldsSection leadId={contact.id} />
+              <ClientSuitabilitySheet
+                lead={contact}
+                onUpdate={(patch) => setContact((prev) => (prev ? { ...prev, ...patch } : prev))}
+              />
               <Link
                 href={`/agent/leads/${contact.id}`}
                 className="font-condensed inline-block text-[11px] font-bold tracking-wide text-teal-light uppercase hover:underline"
