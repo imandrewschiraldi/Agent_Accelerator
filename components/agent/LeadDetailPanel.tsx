@@ -12,6 +12,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Callout } from "@/components/ui/Callout";
 import { Modal } from "@/components/ui/Modal";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
+import { LeadDetailsSection } from "./LeadDetailsSection";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
@@ -80,30 +81,16 @@ type Lead = SuitabilityLead & {
   notes: Note[];
   contactLogEntries: ContactLogEntry[];
   email?: string | null;
+  city?: string | null;
   zip?: string | null;
   county?: string | null;
+  country?: string | null;
+  employer?: string | null;
   gender?: string | null;
   maritalStatus?: string | null;
   militaryBranch?: string | null;
   vendorNotes?: string | null;
 };
-
-// height/weight/income/existingCoverage/coverageAmountRequested/tobaccoStatus
-// and everything else in the Client Suitability Sheet are deliberately NOT
-// here — they're editable there, not shown twice over as read-only here too.
-const SUPPLEMENTAL_FIELDS: { key: keyof Lead; label: string }[] = [
-  { key: "email", label: "Email" },
-  { key: "address", label: "Address" },
-  { key: "zip", label: "ZIP" },
-  { key: "county", label: "County" },
-  { key: "beneficiary", label: "Beneficiary" },
-  { key: "beneficiaryRelationship", label: "Beneficiary Relationship" },
-  { key: "gender", label: "Gender" },
-  { key: "maritalStatus", label: "Marital Status" },
-  { key: "occupation", label: "Occupation" },
-  { key: "militaryBranch", label: "Military Branch" },
-  { key: "vendorNotes", label: "Source Notes" },
-];
 
 type Navigation = {
   prevId: string | null;
@@ -616,35 +603,20 @@ export function LeadDetailPanel({
       </Card>
 
       {canEdit && !lead.isArchived && (
-        <ClientSuitabilitySheet
-          key={lead.id}
+        <LeadDetailsSection
+          key={`details-${lead.id}`}
           lead={lead}
           onUpdate={(patch) => setLead((prev) => ({ ...prev, ...patch }))}
         />
       )}
 
-      {!editing &&
-        (() => {
-          const populated = SUPPLEMENTAL_FIELDS.filter((f) => lead[f.key]);
-          if (populated.length === 0) return null;
-          return (
-            <Card>
-              <CardHeader>
-                <CardTitle>Additional Info</CardTitle>
-              </CardHeader>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-                {populated.map((f) => (
-                  <div key={f.key}>
-                    <dt className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-                      {f.label}
-                    </dt>
-                    <dd className="text-white">{String(lead[f.key])}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
-          );
-        })()}
+      {canEdit && !lead.isArchived && (
+        <ClientSuitabilitySheet
+          key={`suitability-${lead.id}`}
+          lead={lead}
+          onUpdate={(patch) => setLead((prev) => ({ ...prev, ...patch }))}
+        />
+      )}
 
       <CustomFieldsSection leadId={lead.id} />
 

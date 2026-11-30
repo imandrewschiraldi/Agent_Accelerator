@@ -13,6 +13,7 @@ import { OptionSelect, type AgencyOptionRow } from "./OptionSelect";
 import { isLeadType, LEAD_TYPE_LABELS } from "@/lib/leadType";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "@/components/agent/ClientSuitabilitySheet";
+import { LeadDetailsSection } from "@/components/agent/LeadDetailsSection";
 
 type Task = {
   id: string;
@@ -259,6 +260,10 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
                 <TagCombobox tags={contact.tags} onAdd={addTag} onRemove={removeTag} />
               </div>
               <CustomFieldsSection leadId={contact.id} />
+              <LeadDetailsSection
+                lead={contact}
+                onUpdate={(patch) => setContact((prev) => (prev ? { ...prev, ...patch } : prev))}
+              />
               <ClientSuitabilitySheet
                 lead={contact}
                 onUpdate={(patch) => setContact((prev) => (prev ? { ...prev, ...patch } : prev))}

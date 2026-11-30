@@ -56,6 +56,16 @@ const SUITABILITY_STRING_FIELDS = [
   "ssn",
   "driversLicenseNumber",
   "driversLicenseState",
+  // Lead Details fields (components/agent/LeadDetailsSection.tsx) — core
+  // record fields distinct from the Client Suitability Sheet above, but
+  // handled the same generic trim-or-null way.
+  "city",
+  "country",
+  "employer",
+  "gender",
+  "maritalStatus",
+  "militaryBranch",
+  "vendorNotes",
 ] as const;
 
 const SUITABILITY_BOOLEAN_FIELDS = [
