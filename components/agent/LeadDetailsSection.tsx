@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 
 // Core record fields — distinct from the Client Suitability Sheet (the
 // live-call intake form) even though a few of the same underlying Lead
@@ -28,6 +27,30 @@ export type LeadDetailsLead = {
 };
 
 const label = "font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase";
+const sectionLabel = "font-condensed mb-1.5 text-[11px] font-extrabold tracking-[0.12em] text-copper uppercase";
+
+// Shared with LeadDetailPanel.tsx, which builds its own read-only display
+// (collapsed until "Edit" is pressed) and edit-form inputs from this same
+// list instead of embedding this always-editable auto-save component, so
+// both surfaces describe "what a Lead Detail field is" exactly once.
+export const LEAD_DETAILS_FIELDS: {
+  key: Exclude<keyof LeadDetailsLead, "id">;
+  label: string;
+  placeholder?: string;
+}[] = [
+  { key: "email", label: "Email" },
+  { key: "address", label: "Address", placeholder: "Street address" },
+  { key: "city", label: "City" },
+  { key: "zip", label: "ZIP" },
+  { key: "county", label: "County" },
+  { key: "country", label: "Country" },
+  { key: "employer", label: "Employer" },
+  { key: "mortgageLender", label: "Mortgage Lender" },
+  { key: "mortgageAmount", label: "Mortgage Amount" },
+  { key: "gender", label: "Gender" },
+  { key: "maritalStatus", label: "Marital Status" },
+  { key: "militaryBranch", label: "Military Branch" },
+];
 
 export function LeadDetailsSection({
   lead,
@@ -77,24 +100,13 @@ export function LeadDetailsSection({
   }
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle>Lead Details</CardTitle>
+    <div>
+      <div className="mb-1.5 flex items-center gap-2">
+        <p className={sectionLabel}>Lead Details</p>
         {saving && <span className="text-xs text-muted">Saving…</span>}
-      </CardHeader>
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {field("email", "Email")}
-        {field("address", "Address", "Street address")}
-        {field("city", "City")}
-        {field("zip", "ZIP")}
-        {field("county", "County")}
-        {field("country", "Country")}
-        {field("employer", "Employer")}
-        {field("mortgageLender", "Mortgage Lender")}
-        {field("mortgageAmount", "Mortgage Amount")}
-        {field("gender", "Gender")}
-        {field("maritalStatus", "Marital Status")}
-        {field("militaryBranch", "Military Branch")}
+        {LEAD_DETAILS_FIELDS.map((f) => field(f.key, f.label, f.placeholder))}
         <div className="sm:col-span-3">
           <label className={label}>Source Notes</label>
           <textarea
@@ -106,6 +118,6 @@ export function LeadDetailsSection({
           />
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

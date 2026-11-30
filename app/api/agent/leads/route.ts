@@ -172,6 +172,17 @@ export async function POST(req: NextRequest) {
     typeof body?.mortgageAmount === "string" ? body.mortgageAmount.trim() : "";
   const mortgageLender =
     typeof body?.mortgageLender === "string" ? body.mortgageLender.trim() : "";
+  // Lead Details fields the Add Contact form collects alongside the above —
+  // same trim-or-empty handling, just a generic helper since there are 7 of
+  // them (see components/agent/LeadDetailsSection.tsx's own field list).
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const county = str(body?.county);
+  const country = str(body?.country);
+  const employer = str(body?.employer);
+  const gender = str(body?.gender);
+  const maritalStatus = str(body?.maritalStatus);
+  const militaryBranch = str(body?.militaryBranch);
+  const vendorNotes = str(body?.vendorNotes);
   const source = typeof body?.source === "string" ? body.source.trim() : "";
   const tags = Array.isArray(body?.tags)
     ? body.tags.filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
@@ -280,6 +291,13 @@ export async function POST(req: NextRequest) {
       zip: zip || null,
       mortgageAmount: mortgageAmount || null,
       mortgageLender: mortgageLender || null,
+      county: county || null,
+      country: country || null,
+      employer: employer || null,
+      gender: gender || null,
+      maritalStatus: maritalStatus || null,
+      militaryBranch: militaryBranch || null,
+      vendorNotes: vendorNotes || null,
       source: source || null,
       tags,
       dndAll,

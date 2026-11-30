@@ -143,9 +143,10 @@ export function AgentLeadImportForm({
       <p className="text-sm text-muted">
         Required columns: <span className="text-teal-light">Name</span> (or First Name / Last Name),{" "}
         <span className="text-teal-light">Phone</span>, <span className="text-teal-light">State</span>. Date of
-        Birth and other details (email, address, ZIP, beneficiary, etc.) are optional and picked up automatically
-        if present. Leads land straight in your book, ready to work. Rows with a phone number already in the
-        system are skipped as duplicates.
+        Birth and everything else — email, address, city, county, country, ZIP, employer, gender, marital status,
+        military branch, mortgage lender/amount, beneficiary, and more — is optional and picked up automatically
+        from matching column headers if present. Leads land straight in your book, ready to work. Rows with a
+        phone number already in the system are skipped as duplicates.
       </p>
 
       <label className="block">

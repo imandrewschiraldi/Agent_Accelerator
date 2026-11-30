@@ -30,8 +30,15 @@ export function AddContactModal({
     city: "",
     state: "",
     zip: "",
+    county: "",
+    country: "",
+    employer: "",
     mortgageAmount: "",
     mortgageLender: "",
+    gender: "",
+    maritalStatus: "",
+    militaryBranch: "",
+    vendorNotes: "",
     dndAll: false,
   });
   const [leadTypeOption, setLeadTypeOption] = useState<AgencyOptionRow | null>(null);
@@ -329,6 +336,21 @@ export function AddContactModal({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              County
+            </label>
+            <Input value={form.county} onChange={(e) => setForm({ ...form, county: e.target.value })} />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Country
+            </label>
+            <Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
               Mortgage amount
             </label>
             <Input
@@ -345,6 +367,54 @@ export function AddContactModal({
               onChange={(e) => setForm({ ...form, mortgageLender: e.target.value })}
             />
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Employer
+            </label>
+            <Input value={form.employer} onChange={(e) => setForm({ ...form, employer: e.target.value })} />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Gender
+            </label>
+            <Input value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Marital Status
+            </label>
+            <Input
+              value={form.maritalStatus}
+              onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Military Branch
+            </label>
+            <Input
+              value={form.militaryBranch}
+              onChange={(e) => setForm({ ...form, militaryBranch: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+            Source Notes
+          </label>
+          <textarea
+            value={form.vendorNotes}
+            rows={2}
+            onChange={(e) => setForm({ ...form, vendorNotes: e.target.value })}
+            className="w-full resize-none rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
+          />
         </div>
 
         <label className="flex items-center gap-2 text-sm text-foreground">

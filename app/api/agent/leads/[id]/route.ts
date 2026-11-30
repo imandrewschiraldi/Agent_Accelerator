@@ -60,6 +60,7 @@ const SUITABILITY_STRING_FIELDS = [
   // record fields distinct from the Client Suitability Sheet above, but
   // handled the same generic trim-or-null way.
   "city",
+  "zip",
   "country",
   "employer",
   "gender",

@@ -12,7 +12,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Callout } from "@/components/ui/Callout";
 import { Modal } from "@/components/ui/Modal";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
-import { LeadDetailsSection } from "./LeadDetailsSection";
+import { LEAD_DETAILS_FIELDS } from "./LeadDetailsSection";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
@@ -92,6 +92,26 @@ type Lead = SuitabilityLead & {
   vendorNotes?: string | null;
 };
 
+// The quick-edit form's shape — name/phone/state/dob plus every Lead
+// Details field, all under the one Save Changes button. Built from a
+// function (not inlined at each call site) since it's needed both to seed
+// useState's initial value and to reset the form when "Edit" is pressed
+// again after a Prev/Next navigation swapped `lead` out from under it.
+function buildEditForm(lead: Lead) {
+  const form: Record<string, string> = {
+    firstName: lead.firstName,
+    lastName: lead.lastName,
+    phone: lead.phone,
+    state: lead.state,
+    dateOfBirth: lead.dateOfBirth?.slice(0, 10) ?? "",
+  };
+  for (const f of LEAD_DETAILS_FIELDS) {
+    form[f.key] = (lead[f.key] as string | null | undefined) ?? "";
+  }
+  form.vendorNotes = lead.vendorNotes ?? "";
+  return form;
+}
+
 type Navigation = {
   prevId: string | null;
   nextId: string | null;
@@ -150,13 +170,7 @@ export function LeadDetailPanel({
   }, []);
 
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({
-    firstName: lead.firstName,
-    lastName: lead.lastName,
-    phone: lead.phone,
-    state: lead.state,
-    dateOfBirth: lead.dateOfBirth?.slice(0, 10) ?? "",
-  });
+  const [editForm, setEditForm] = useState(() => buildEditForm(lead));
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -226,13 +240,7 @@ export function LeadDetailPanel({
   }
 
   function startEditing() {
-    setEditForm({
-      firstName: lead.firstName,
-      lastName: lead.lastName,
-      phone: lead.phone,
-      state: lead.state,
-      dateOfBirth: lead.dateOfBirth?.slice(0, 10) ?? "",
-    });
+    setEditForm(buildEditForm(lead));
     setEditError(null);
     setEditing(true);
   }
@@ -251,14 +259,7 @@ export function LeadDetailPanel({
       setEditError(data.error ?? "Failed to save changes");
       return;
     }
-    setLead((prev) => ({
-      ...prev,
-      firstName: data.lead.firstName,
-      lastName: data.lead.lastName,
-      phone: data.lead.phone,
-      state: data.lead.state,
-      dateOfBirth: data.lead.dateOfBirth ?? null,
-    }));
+    setLead((prev) => ({ ...prev, ...data.lead }));
     setEditing(false);
     router.refresh();
   }
@@ -502,6 +503,38 @@ export function LeadDetailPanel({
                 }
               />
             </div>
+
+            <div>
+              <p className="font-condensed mb-1.5 text-[11px] font-extrabold tracking-[0.12em] text-copper uppercase">
+                Lead Details
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {LEAD_DETAILS_FIELDS.map((f) => (
+                  <div key={f.key}>
+                    <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                      {f.label}
+                    </label>
+                    <Input
+                      placeholder={f.placeholder}
+                      value={editForm[f.key] ?? ""}
+                      onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })}
+                    />
+                  </div>
+                ))}
+                <div className="sm:col-span-3">
+                  <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                    Source Notes
+                  </label>
+                  <textarea
+                    value={editForm.vendorNotes ?? ""}
+                    rows={2}
+                    onChange={(e) => setEditForm({ ...editForm, vendorNotes: e.target.value })}
+                    className="w-full resize-none rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
             {editError && <p className="text-sm text-red-light">{editError}</p>}
             <div className="flex gap-2">
               <Button onClick={saveEdit} disabled={editSaving}>
@@ -560,6 +593,39 @@ export function LeadDetailPanel({
         )}
 
         {!editing &&
+          canEdit &&
+          !lead.isArchived &&
+          (() => {
+            const populated = LEAD_DETAILS_FIELDS.filter((f) => lead[f.key]);
+            if (populated.length === 0 && !lead.vendorNotes) return null;
+            return (
+              <div className="mb-4">
+                <p className="font-condensed mb-1.5 text-[11px] font-extrabold tracking-[0.12em] text-copper uppercase">
+                  Lead Details
+                </p>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+                  {populated.map((f) => (
+                    <div key={f.key}>
+                      <dt className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                        {f.label}
+                      </dt>
+                      <dd className="text-white">{String(lead[f.key])}</dd>
+                    </div>
+                  ))}
+                  {lead.vendorNotes && (
+                    <div className="col-span-2 sm:col-span-3">
+                      <dt className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                        Source Notes
+                      </dt>
+                      <dd className="text-white">{lead.vendorNotes}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            );
+          })()}
+
+        {!editing &&
           (lead.isArchived ? (
             <p className="rounded-[10px] border border-border bg-surface2 p-3 text-sm text-muted">
               This lead is{" "}
@@ -601,14 +667,6 @@ export function LeadDetailPanel({
           <p className="mt-3 text-sm text-red-light">{error}</p>
         )}
       </Card>
-
-      {canEdit && !lead.isArchived && (
-        <LeadDetailsSection
-          key={`details-${lead.id}`}
-          lead={lead}
-          onUpdate={(patch) => setLead((prev) => ({ ...prev, ...patch }))}
-        />
-      )}
 
       {canEdit && !lead.isArchived && (
         <ClientSuitabilitySheet
