@@ -30,6 +30,8 @@ export function AddContactModal({
     city: "",
     state: "",
     zip: "",
+    mortgageAmount: "",
+    mortgageLender: "",
     dndAll: false,
   });
   const [leadTypeOption, setLeadTypeOption] = useState<AgencyOptionRow | null>(null);
@@ -321,6 +323,27 @@ export function AddContactModal({
               Zip
             </label>
             <Input value={form.zip} onChange={(e) => setForm({ ...form, zip: e.target.value })} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Mortgage amount
+            </label>
+            <Input
+              value={form.mortgageAmount}
+              onChange={(e) => setForm({ ...form, mortgageAmount: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              Lender
+            </label>
+            <Input
+              value={form.mortgageLender}
+              onChange={(e) => setForm({ ...form, mortgageLender: e.target.value })}
+            />
           </div>
         </div>
 

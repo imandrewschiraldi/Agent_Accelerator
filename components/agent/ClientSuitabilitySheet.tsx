@@ -61,6 +61,7 @@ export type SuitabilityLead = {
   beneficiary?: string | null;
   beneficiaryRelationship?: string | null;
   mortgageAmount?: string | null;
+  mortgageLender?: string | null;
   mortgageTerm?: string | null;
   mortgagePurchaseType?: string | null;
   homeValue?: string | null;
@@ -351,6 +352,7 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {textField("beneficiary", "Who is the home going to?")}
               {textField("mortgageAmount", "Mortgage Balance")}
+              {textField("mortgageLender", "Lender")}
               <div>
                 <label className={label}>Term</label>
                 <Select

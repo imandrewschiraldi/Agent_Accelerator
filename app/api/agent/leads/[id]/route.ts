@@ -29,6 +29,8 @@ const SUITABILITY_STRING_FIELDS = [
   "additionalIncome",
   "dependents",
   "monthlyLeftover",
+  "mortgageAmount",
+  "mortgageLender",
   "mortgageTerm",
   "mortgagePurchaseType",
   "homeValue",

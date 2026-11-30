@@ -168,6 +168,10 @@ export async function POST(req: NextRequest) {
   const address = typeof body?.address === "string" ? body.address.trim() : "";
   const city = typeof body?.city === "string" ? body.city.trim() : "";
   const zip = typeof body?.zip === "string" ? body.zip.trim() : "";
+  const mortgageAmount =
+    typeof body?.mortgageAmount === "string" ? body.mortgageAmount.trim() : "";
+  const mortgageLender =
+    typeof body?.mortgageLender === "string" ? body.mortgageLender.trim() : "";
   const source = typeof body?.source === "string" ? body.source.trim() : "";
   const tags = Array.isArray(body?.tags)
     ? body.tags.filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
@@ -274,6 +278,8 @@ export async function POST(req: NextRequest) {
       address: address || null,
       city: city || null,
       zip: zip || null,
+      mortgageAmount: mortgageAmount || null,
+      mortgageLender: mortgageLender || null,
       source: source || null,
       tags,
       dndAll,
