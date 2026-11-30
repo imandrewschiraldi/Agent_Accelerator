@@ -37,13 +37,11 @@ const DRAG_THRESHOLD_PX = 4;
 
 type LaidOutOccurrence = {
   occurrence: CalendarOccurrence;
-  column: number;
-  columnCount: number;
-  // How many of its cluster's columns this block actually spans — an event
-  // that doesn't collide with anything placed in the column(s) to its right
-  // widens into them instead of keeping a permanently narrow, equal share
-  // of the day's single widest overlap (see layoutDay's own comment).
-  colSpan: number;
+  leftPct: number;
+  widthPct: number;
+  // Stacking order within its cluster — a shorter event overlapping a
+  // longer one renders in front of it (see layoutDay's own comment).
+  zIndex: number;
 };
 
 type DragState = {
@@ -74,35 +72,30 @@ function snapMinutes(raw: number): number {
   return Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES;
 }
 
-function timeOverlaps(a: CalendarOccurrence, b: CalendarOccurrence): boolean {
-  return (
-    a.occurrenceStart.getTime() < b.occurrenceEnd.getTime() &&
-    b.occurrenceStart.getTime() < a.occurrenceEnd.getTime()
-  );
-}
+// How much of the block behind it each stacked overlapping event covers —
+// a fixed look (not a per-pixel collision solve) matching the reference:
+// the cluster's longest event stays a wide background block, and every
+// shorter one overlapping it floats on top as a narrower, inset card,
+// each one shifted a bit further left than the last so all their titles
+// stay readable even three or four deep.
+const BASE_WIDTH_PCT = 88;
+const OVERLAY_WIDTH_PCT = 58;
+const OVERLAY_RIGHT_INSET_PCT = 2;
+const OVERLAY_CASCADE_PCT = 10;
 
-/** Greedy interval-graph column packing, same idea Google Calendar's own
- *  day/week view uses for overlapping events — but computed per overlap
- *  cluster (a connected run of mutually-touching events) rather than one
- *  shared column count for the whole day, so an overlap early in the
- *  morning no longer gets needlessly squeezed just because two unrelated
- *  events also overlap each other that evening. Within a cluster, an event
- *  that doesn't actually collide with whatever's in the column(s) to its
- *  right then expands into them — a 30-minute meeting inset against a
- *  2-hour block it overlaps, rather than both cut to an equal half-width
- *  for their entire span. */
+/** Groups same-day events into overlap clusters (a connected run of
+ *  mutually-touching events, via a sweep over events sorted by start — same
+ *  idea as merging overlapping intervals, just tracking the group's running
+ *  max end instead of merging into a single interval), then actually
+ *  overlaps them on screen within each cluster — the longest event as a
+ *  wide background card, every shorter overlapping one floating on top of
+ *  it as a narrower, higher-stacked inset — rather than splitting them into
+ *  side-by-side, non-overlapping columns. */
 function layoutDay(dayOccurrences: CalendarOccurrence[]): LaidOutOccurrence[] {
-  const sorted = [...dayOccurrences].sort((a, b) => {
-    const byStart = a.occurrenceStart.getTime() - b.occurrenceStart.getTime();
-    if (byStart !== 0) return byStart;
-    const aDuration = a.occurrenceEnd.getTime() - a.occurrenceStart.getTime();
-    const bDuration = b.occurrenceEnd.getTime() - b.occurrenceStart.getTime();
-    return bDuration - aDuration;
-  });
+  const sorted = [...dayOccurrences].sort(
+    (a, b) => a.occurrenceStart.getTime() - b.occurrenceStart.getTime(),
+  );
 
-  // Group into overlap clusters via a sweep over events sorted by start —
-  // same idea as merging overlapping intervals, just tracking the group's
-  // running max end instead of merging into a single interval.
   const clusters: CalendarOccurrence[][] = [];
   let current: CalendarOccurrence[] = [];
   let currentEnd = -Infinity;
@@ -119,33 +112,28 @@ function layoutDay(dayOccurrences: CalendarOccurrence[]): LaidOutOccurrence[] {
 
   const result: LaidOutOccurrence[] = [];
   for (const cluster of clusters) {
-    const columnEnds: number[] = [];
-    const placed: { occurrence: CalendarOccurrence; column: number }[] = [];
-    for (const occurrence of cluster) {
-      let column = columnEnds.findIndex(
-        (end) => end <= occurrence.occurrenceStart.getTime(),
-      );
-      if (column === -1) {
-        column = columnEnds.length;
-        columnEnds.push(occurrence.occurrenceEnd.getTime());
-      } else {
-        columnEnds[column] = occurrence.occurrenceEnd.getTime();
-      }
-      placed.push({ occurrence, column });
+    if (cluster.length === 1) {
+      result.push({ occurrence: cluster[0], leftPct: 0, widthPct: 100, zIndex: 0 });
+      continue;
     }
 
-    const columnCount = columnEnds.length;
-    for (const { occurrence, column } of placed) {
-      let colSpan = 1;
-      for (let c = column + 1; c < columnCount; c++) {
-        const blocked = placed.some(
-          (p) => p.column === c && timeOverlaps(p.occurrence, occurrence),
-        );
-        if (blocked) break;
-        colSpan++;
-      }
-      result.push({ occurrence, column, columnCount, colSpan });
-    }
+    const byDuration = [...cluster].sort(
+      (a, b) =>
+        b.occurrenceEnd.getTime() -
+        b.occurrenceStart.getTime() -
+        (a.occurrenceEnd.getTime() - a.occurrenceStart.getTime()),
+    );
+    const [base, ...overlapping] = byDuration;
+    result.push({ occurrence: base, leftPct: 0, widthPct: BASE_WIDTH_PCT, zIndex: 0 });
+    overlapping.forEach((occurrence, i) => {
+      const rightInset = OVERLAY_RIGHT_INSET_PCT + i * OVERLAY_CASCADE_PCT;
+      result.push({
+        occurrence,
+        leftPct: Math.max(0, 100 - OVERLAY_WIDTH_PCT - rightInset),
+        widthPct: OVERLAY_WIDTH_PCT,
+        zIndex: i + 1,
+      });
+    });
   }
   return result;
 }
@@ -193,7 +181,7 @@ function EventBlock({
   detailed: boolean;
   resizePreviewEnd: Date | null;
 }) {
-  const { occurrence, column, columnCount, colSpan } = laid;
+  const { occurrence, leftPct, widthPct, zIndex } = laid;
   const top =
     (minutesSinceMidnight(occurrence.occurrenceStart) / 60) * HOUR_HEIGHT;
   const effectiveEnd = resizePreviewEnd ?? occurrence.occurrenceEnd;
@@ -202,20 +190,19 @@ function EventBlock({
     (effectiveEnd.getTime() - occurrence.occurrenceStart.getTime()) / 60000,
   );
   const height = (durationMinutes / 60) * HOUR_HEIGHT;
-  const unitPct = 100 / columnCount;
-  const widthPct = unitPct * colSpan;
 
   return (
     <button
       type="button"
       onClick={onClick}
       onPointerDown={canManage ? (e) => onDragStart(e, occurrence) : undefined}
-      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${zIndex > 0 ? "border border-black/20 shadow-lg" : ""} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{
         top,
         height,
-        left: `calc(${column * unitPct}% + 2px)`,
+        left: `calc(${leftPct}% + 2px)`,
         width: `calc(${widthPct}% - 4px)`,
+        zIndex,
       }}
       title={occurrence.title}
     >
