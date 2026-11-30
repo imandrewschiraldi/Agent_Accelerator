@@ -546,16 +546,6 @@ export function ContactsPage({
 
       {activeTopTab === "smartLists" && (
         <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              /* Dialer integration isn't wired up yet — intentionally a no-op for now. */
-            }}
-            title="Dialer integration coming soon"
-          >
-            <PhoneIcon className="h-4 w-4" />
-            Dial this list
-          </Button>
           <Button onClick={() => setShowAddContact(true)}>
             <Plus className="h-4 w-4" />
             Add Contact
