@@ -15,8 +15,10 @@ import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilit
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
 import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
+import { TagCombobox } from "@/components/agent/contacts/TagCombobox";
+import { OptionSelect, type AgencyOptionRow } from "@/components/agent/contacts/OptionSelect";
 import { LEAD_STATUS_LABELS, LeadStatus } from "@/lib/leadStatus";
-import { LeadType } from "@/lib/leadType";
+import { isLeadType, LeadType } from "@/lib/leadType";
 import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
@@ -69,7 +71,9 @@ type Lead = SuitabilityLead & {
   status: LeadStatus;
   pipelineStage: PipelineStage | null;
   leadType: LeadType;
-  leadTypeOption: { label: string } | null;
+  leadTypeOption: { id: string; label: string; key: string } | null;
+  source: string | null;
+  tags: string[];
   isArchived: boolean;
   isVaulted: boolean;
   createdAt: string;
@@ -270,6 +274,58 @@ export function LeadDetailPanel({
     }));
     setEditing(false);
     router.refresh();
+  }
+
+  // Lead Type / Source / Tags — always-editable, independent of the
+  // name/phone/state/dob quick-edit form above (that one toggles via
+  // `editing`; these three never were hidden behind it on the Contacts
+  // page's ContactDrawer either, so they shouldn't be here). Mirrors
+  // ContactDrawer's own identically-named handlers.
+  async function updateLeadType(option: AgencyOptionRow | null) {
+    if (!option) return;
+    const payload = isLeadType(option.key)
+      ? { leadType: option.key }
+      : { leadTypeOptionId: option.id };
+    setLead((prev) => ({
+      ...prev,
+      leadType: isLeadType(option.key) ? option.key : prev.leadType,
+      leadTypeOption: isLeadType(option.key) ? null : option,
+    }));
+    await fetch(`/api/agent/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function updateSource(option: AgencyOptionRow | null) {
+    setLead((prev) => ({ ...prev, source: option?.label ?? null }));
+    await fetch(`/api/agent/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: option?.label ?? null }),
+    });
+  }
+
+  async function addTag(tag: string) {
+    if (!tag.trim()) return;
+    const next = Array.from(new Set([...lead.tags, tag.trim()]));
+    setLead((prev) => ({ ...prev, tags: next }));
+    await fetch(`/api/agent/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tags: next }),
+    });
+  }
+
+  async function removeTag(tag: string) {
+    const next = lead.tags.filter((t) => t !== tag);
+    setLead((prev) => ({ ...prev, tags: next }));
+    await fetch(`/api/agent/leads/${lead.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tags: next }),
+    });
   }
 
   async function deleteLead() {
@@ -478,6 +534,44 @@ export function LeadDetailPanel({
           <p className="mb-4 text-sm text-red-light">{deleteError}</p>
         )}
 
+        {canEdit && !lead.isArchived && (
+          <div className="mb-4 grid grid-cols-2 gap-3">
+            <div>
+              <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                Lead Type
+              </label>
+              <OptionSelect
+                kind="LEAD_TYPE"
+                value={
+                  lead.leadTypeOption ?? {
+                    id: "",
+                    label: resolveLeadTypeLabel(lead) ?? lead.leadType,
+                    key: lead.leadType,
+                  }
+                }
+                onChange={updateLeadType}
+              />
+            </div>
+            <div>
+              <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                Source
+              </label>
+              <OptionSelect
+                kind="LEAD_SOURCE"
+                value={lead.source ? { id: "", label: lead.source, key: lead.source } : null}
+                onChange={updateSource}
+                placeholder="Select source…"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                Tags
+              </label>
+              <TagCombobox tags={lead.tags} onAdd={addTag} onRemove={removeTag} />
+            </div>
+          </div>
+        )}
+
         {!editing &&
           (lead.isArchived ? (
             <p className="rounded-[10px] border border-border bg-surface2 p-3 text-sm text-muted">
@@ -521,7 +615,7 @@ export function LeadDetailPanel({
         )}
       </Card>
 
-      {canEdit && !editing && !lead.isArchived && (
+      {canEdit && !lead.isArchived && (
         <ClientSuitabilitySheet
           key={lead.id}
           lead={lead}

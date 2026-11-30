@@ -95,12 +95,22 @@ export function OptionSelect({
 
   // A caller may pass an initial value whose id isn't a real AgencyOption
   // id yet (e.g. ContactDrawer synthesizing one from a Lead's legacy
-  // leadType enum before this component's own fetch has resolved the
-  // matching seeded row) — fall back to matching on `key` so the select
-  // still shows the right option once `options` loads, without the
-  // caller needing to know this component's own fetch timing.
+  // leadType enum, or from its own free-text `source` column, before this
+  // component's own fetch has resolved the matching seeded row) — fall
+  // back to matching on `key` (works for LEAD_TYPE, whose built-in keys
+  // are the raw enum string) and then on `label` case-insensitively
+  // (LEAD_SOURCE's key is a slug, e.g. "facebook-ad", but a Lead's
+  // `source` column stores the display label itself, e.g. "Facebook Ad" —
+  // key would never match there) — so the select still shows the right
+  // option once `options` loads, without the caller needing to know this
+  // component's own fetch timing or kind-specific key shape.
   const selectedId =
-    value && (options.some((o) => o.id === value.id) ? value.id : (options.find((o) => o.key === value.key)?.id ?? ""));
+    value &&
+    (options.some((o) => o.id === value.id)
+      ? value.id
+      : (options.find((o) => o.key === value.key)?.id ??
+        options.find((o) => o.label.toLowerCase() === value.label.toLowerCase())?.id ??
+        ""));
 
   return (
     <Select
