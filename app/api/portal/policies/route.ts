@@ -9,6 +9,7 @@ import { stageIdForSystemKey } from "@/lib/pipelineSync";
 import { computeVaultAwareStatusUpdate } from "@/lib/vault";
 import { createAnnualReviewEvent } from "@/lib/calendarEvents";
 import { isLeadType } from "@/lib/leadType";
+import { notifyManagerOfBigDeal } from "@/lib/bigDealNotification";
 import { PolicyLine, PolicyStatus } from "@prisma/client";
 
 const POLICY_STATUSES: PolicyStatus[] = ["SUBMITTED", "ISSUED", "CHARGEBACK"];
@@ -244,6 +245,8 @@ export async function POST(req: NextRequest) {
     annualPremium,
     carrier: carrier.trim(),
   });
+
+  await notifyManagerOfBigDeal(policy);
 
   return NextResponse.json({ policy }, { status: 201 });
 }

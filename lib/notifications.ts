@@ -1,7 +1,15 @@
 export type NotificationRecord = {
   id: string;
   type: string;
-  payload: { count?: number; category?: string; targetValue?: number; test?: boolean };
+  payload: {
+    count?: number;
+    category?: string;
+    targetValue?: number;
+    test?: boolean;
+    agentName?: string;
+    clientName?: string;
+    annualPremium?: number;
+  };
   read: boolean;
   createdAt: string;
 };
@@ -22,6 +30,10 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "GOAL_ACHIEVED") {
     const label = GOAL_CATEGORY_LABELS[n.payload?.category ?? ""] ?? "Goal";
     return `${label} goal reached`;
+  }
+  if (n.type === "BIG_DEAL_SUBMITTED") {
+    const ap = n.payload?.annualPremium ?? 0;
+    return `${n.payload?.agentName ?? "An agent"} submitted a $${ap.toLocaleString()} AP policy for ${n.payload?.clientName ?? "a client"}`;
   }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }

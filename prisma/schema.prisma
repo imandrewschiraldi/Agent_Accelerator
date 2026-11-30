@@ -24,6 +24,7 @@ enum LeadStatus {
 enum NotificationType {
   LEADS_ASSIGNED
   GOAL_ACHIEVED
+  BIG_DEAL_SUBMITTED
 }
 
 enum LeadType {
