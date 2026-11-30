@@ -20,6 +20,7 @@ import {
   GripVertical,
   Globe,
   Lock,
+  X,
 } from "lucide-react";
 import {
   DndContext,
@@ -304,6 +305,7 @@ export function ContactsPage({
   useClickOutside(sortRef, showSort, () => setShowSort(false));
   const [drawerContactId, setDrawerContactId] = useState<string | null>(null);
   const [bulkTaskPrompt, setBulkTaskPrompt] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const [activeTopTab, setActiveTopTab] = useState<TopTabKey>("smartLists");
   // Admin-defined LEAD-phase custom fields, offered as extra toggleable
   // columns alongside the built-in ones (see ALL_COLUMNS) — empty for an
@@ -451,11 +453,24 @@ export function ContactsPage({
           excludedIds: Array.from(excludedIds),
         }
       : { ids: Array.from(selectedIds) };
-    await fetch("/api/agent/leads/bulk", {
+    setBulkMessage(null);
+    const res = await fetch("/api/agent/leads/bulk", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...selection, ...body }),
     });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      setBulkMessage(data?.error ?? "That action failed.");
+    } else if (body.action === "delete") {
+      const deleted = data?.deleted ?? 0;
+      const skipped = data?.skipped ?? 0;
+      setBulkMessage(
+        skipped > 0
+          ? `Deleted ${deleted.toLocaleString()} contact(s). ${skipped.toLocaleString()} couldn't be deleted — they were assigned to you rather than added or imported by you.`
+          : `Deleted ${deleted.toLocaleString()} contact(s).`,
+      );
+    }
     clearSelection();
     reload();
   }
@@ -778,6 +793,20 @@ export function ContactsPage({
               All {total.toLocaleString()} matching contacts selected
             </span>
           )}
+        </div>
+      )}
+
+      {bulkMessage && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-copper-dim-gradient bg-surface2 px-4 py-2.5 text-sm text-foreground">
+          <span>{bulkMessage}</span>
+          <button
+            type="button"
+            onClick={() => setBulkMessage(null)}
+            className="text-muted hover:text-foreground"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 

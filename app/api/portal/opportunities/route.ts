@@ -87,6 +87,10 @@ export async function GET(req: NextRequest) {
         assignedAgent: { select: { name: true } },
         pipelineStage: true,
         leadTypeOption: { select: { label: true } },
+        // Card icon-row counts (tags/notes/open tasks) — GHL-style glance
+        // indicators on the opportunity card, cheap to aggregate since
+        // Prisma counts these without fetching the actual rows.
+        _count: { select: { notes: true, tasks: { where: { completed: false } } } },
       },
     });
     return NextResponse.json({ phase, leads });

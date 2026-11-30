@@ -584,10 +584,14 @@ export async function PATCH(
 }
 
 /**
- * An agent can only delete a lead they personally imported themselves
- * (tracked via Lead.sourceImport.uploadedById) — never a lead that reached
- * their book through normal admin assignment or the shared vault, even
- * though both look identical in "My Leads" otherwise.
+ * An agent can delete a lead only if it never reached their book through
+ * someone else's hand — either they typed it in themselves (no
+ * sourceImportId at all, the only way a lead is ever created without one:
+ * see POST below) or they personally ran the CSV import it came from
+ * (Lead.sourceImport.uploadedById). A lead from another agent's/admin's
+ * import, including anything claimed out of the shared Vault, always keeps
+ * its original importer's id here, so it stays protected even though it
+ * looks identical in "My Leads" otherwise.
  */
 export async function DELETE(
   _req: NextRequest,
@@ -604,6 +608,7 @@ export async function DELETE(
     select: {
       assignedAgentId: true,
       isArchived: true,
+      sourceImportId: true,
       sourceImport: { select: { uploadedById: true } },
     },
   });
@@ -612,9 +617,9 @@ export async function DELETE(
     return NextResponse.json({ error: "Lead not found" }, { status: 404 });
   }
 
-  if (lead.sourceImport?.uploadedById !== agentId) {
+  if (lead.sourceImportId !== null && lead.sourceImport?.uploadedById !== agentId) {
     return NextResponse.json(
-      { error: "You can only delete leads you imported yourself" },
+      { error: "You can only delete leads you added or imported yourself" },
       { status: 403 },
     );
   }

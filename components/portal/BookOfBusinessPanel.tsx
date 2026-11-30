@@ -6,16 +6,20 @@ import {
   ArrowUpDown,
   BarChart3,
   CalendarClock,
+  CheckSquare,
   ChevronLeft,
   ChevronRight,
   Download,
   Filter,
   LayoutGrid,
   List as ListIcon,
+  MessageSquare,
+  Phone as PhoneIcon,
   Plus,
   Search,
   Settings2,
   StickyNote,
+  Tag as TagIcon,
   Trash2,
   X,
 } from "lucide-react";
@@ -110,6 +114,8 @@ type OpportunityLead = SuitabilityFieldSource & {
   employer: string | null;
   mortgageLender: string | null;
   mortgageAmount: string | null;
+  tags: string[];
+  _count: { notes: number; tasks: number };
 };
 
 function leadAge(lead: OpportunityLead): string | null {
@@ -158,6 +164,70 @@ function formatCurrency(value: string | number) {
     currency: "USD",
     maximumFractionDigits: 0,
   });
+}
+
+function initials(name: string | null | undefined): string {
+  if (!name) return "—";
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "—";
+}
+
+// The small circular initials badge GoHighLevel shows on every opportunity
+// card — the assigned owner, not the contact (every card an agent's own
+// Book of Business shows is already their own lead/client, so this reads
+// the same way GHL's does: "who's on this").
+function OwnerAvatar({ name }: { name: string | null | undefined }) {
+  return (
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-copper-dim text-[10px] font-bold text-black">
+      {initials(name)}
+    </span>
+  );
+}
+
+// The bottom icon row on a GHL opportunity card — always the same six
+// icons in the same order (call, chat, tags, notes, tasks, calendar), not
+// shown-only-when-nonzero. Call/chat/calendar stay disabled placeholders
+// (no dialer/SMS/calendar-link integration exists yet, matching the
+// Contacts page's own identically-reasoned "coming soon" icons); tags and
+// notes carry a live count badge once there's at least one, same as GHL's
+// own cards only badge the icons that have something to show.
+function CardIconRow({
+  tagCount,
+  noteCount,
+  taskCount,
+}: {
+  tagCount: number;
+  noteCount: number;
+  taskCount: number;
+}) {
+  return (
+    <div className="mt-2 flex items-center gap-3 border-t border-border/60 pt-2 text-muted">
+      <span title="Call (coming soon)" aria-disabled="true" className="cursor-not-allowed opacity-40">
+        <PhoneIcon className="h-3.5 w-3.5" />
+      </span>
+      <span title="SMS (coming soon)" aria-disabled="true" className="cursor-not-allowed opacity-40">
+        <MessageSquare className="h-3.5 w-3.5" />
+      </span>
+      <span className="flex items-center gap-0.5" title={`${tagCount} tag${tagCount === 1 ? "" : "s"}`}>
+        <TagIcon className="h-3.5 w-3.5" />
+        {tagCount > 0 && <span className="text-[10px] font-bold">{tagCount}</span>}
+      </span>
+      <span className="flex items-center gap-0.5" title={`${noteCount} note${noteCount === 1 ? "" : "s"}`}>
+        <StickyNote className="h-3.5 w-3.5" />
+        {noteCount > 0 && <span className="text-[10px] font-bold">{noteCount}</span>}
+      </span>
+      <span
+        className="flex items-center gap-0.5"
+        title={`${taskCount} open task${taskCount === 1 ? "" : "s"}`}
+      >
+        <CheckSquare className="h-3.5 w-3.5" />
+        {taskCount > 0 && <span className="text-[10px] font-bold">{taskCount}</span>}
+      </span>
+      <span title="Calendar (coming soon)" aria-disabled="true" className="cursor-not-allowed opacity-40">
+        <CalendarClock className="h-3.5 w-3.5" />
+      </span>
+    </div>
+  );
 }
 
 // Value-getters for the Client list's newer toggleable columns only —
@@ -444,7 +514,13 @@ function LeadCard({
         isDragging && "opacity-40",
       )}
     >
-      <p className="truncate text-sm font-bold text-white">{name}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-sm font-bold text-white">{name}</p>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <PhoneIcon className="h-3.5 w-3.5 text-copper" />
+          <OwnerAvatar name={lead.assignedAgent?.name} />
+        </span>
+      </div>
       <p className="mt-1 text-sm font-semibold text-foreground">
         {formatCurrency(DEFAULT_LEAD_VALUE)}
       </p>
@@ -460,6 +536,11 @@ function LeadCard({
           )
         );
       })()}
+      <CardIconRow
+        tagCount={lead.tags?.length ?? 0}
+        noteCount={lead._count?.notes ?? 0}
+        taskCount={lead._count?.tasks ?? 0}
+      />
     </div>
   );
 }
@@ -496,9 +577,13 @@ function PolicyCard({
         isDragging && "opacity-40",
       )}
     >
-      <p className="truncate text-sm font-bold text-white">
-        {policy.clientName}
-      </p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-sm font-bold text-white">{policy.clientName}</p>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <PhoneIcon className="h-3.5 w-3.5 text-copper" />
+          <OwnerAvatar name={policy.agent?.name} />
+        </span>
+      </div>
       <p className="mt-1 text-sm font-semibold text-foreground">
         {formatCurrency(policy.annualPremium)}
       </p>
@@ -556,19 +641,13 @@ function BoardColumn({
       )}
     >
       <div className="border-b border-border/60 px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
-            {stage.name}
-          </h3>
-          <span className="font-condensed shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-[11px] font-bold text-muted">
-            {count}
-          </span>
-        </div>
-        {totalValue && (
-          <p className="mt-0.5 text-[11px] font-semibold text-muted">
-            {totalValue}
-          </p>
-        )}
+        <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
+          {stage.name}
+        </h3>
+        <p className="mt-0.5 text-[11px] font-semibold text-muted">
+          {count} opportunit{count === 1 ? "y" : "ies"}
+          {totalValue && <> &nbsp; {totalValue}</>}
+        </p>
       </div>
       <div className="flex min-h-[48px] flex-1 flex-col gap-2 p-2.5">
         {children}

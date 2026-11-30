@@ -78,12 +78,16 @@ export async function POST(req: NextRequest) {
   const action = body as unknown as BulkAction;
   const where = { id: { in: ids }, assignedAgentId: agentId };
 
-  // Delete only ever touches leads this agent imported themselves, same
-  // rule the single-lead DELETE route enforces — silently skips the rest
-  // rather than erroring the whole batch.
+  // Delete only ever touches leads that never reached this agent's book
+  // through someone else's hand — same rule the single-lead DELETE route
+  // enforces (see its own comment) — silently skips the rest rather than
+  // erroring the whole batch.
   if (action.action === "delete") {
     const deletable = await db.lead.findMany({
-      where: { ...where, sourceImport: { uploadedById: agentId } },
+      where: {
+        ...where,
+        OR: [{ sourceImportId: null }, { sourceImport: { uploadedById: agentId } }],
+      },
       select: { id: true },
     });
     const deletableIds = deletable.map((l) => l.id);
