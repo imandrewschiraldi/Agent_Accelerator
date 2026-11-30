@@ -384,9 +384,56 @@ function KindColumn({ kind, title, description }: { kind: Kind; title: string; d
   );
 }
 
+function SeedStarterSet() {
+  const [seeding, setSeeding] = useState(false);
+  const [result, setResult] = useState<{ tagsSeeded: number; leadTypesSeeded: number; sourcesSeeded: number } | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  async function seed() {
+    setSeeding(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/agency-options/seed", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Failed to seed.");
+        return;
+      }
+      setResult(data);
+      window.location.reload();
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 lg:col-span-3">
+      <div>
+        <p className="font-condensed text-sm font-extrabold tracking-wide text-white uppercase">Seed Starter Set</p>
+        <p className="text-sm text-muted">
+          One-time (safe to re-run) — adds the standard Tags, the 7 built-in Lead Types plus Truckers, and the
+          standard Lead Sources, skipping anything that already exists.
+        </p>
+        {result && (
+          <p className="mt-1 text-sm text-teal-light">
+            Added {result.tagsSeeded} tags, {result.leadTypesSeeded} lead types, {result.sourcesSeeded} sources.
+          </p>
+        )}
+        {error && <p className="mt-1 text-sm text-red-light">{error}</p>}
+      </div>
+      <Button onClick={seed} disabled={seeding} variant="secondary">
+        {seeding ? "Seeding..." : "Seed Starter Set"}
+      </Button>
+    </Card>
+  );
+}
+
 export function AgencyOptionsPanel() {
   return (
     <div className="grid gap-8 lg:grid-cols-3">
+      <SeedStarterSet />
       <KindColumn
         kind="TAG"
         title="Tags"
