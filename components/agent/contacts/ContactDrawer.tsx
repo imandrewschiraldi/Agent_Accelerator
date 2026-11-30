@@ -11,6 +11,7 @@ import { formatPhone, telHref } from "@/lib/formatPhone";
 import { TagCombobox } from "./TagCombobox";
 import { OptionSelect, type AgencyOptionRow } from "./OptionSelect";
 import { isLeadType, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
 
 type Task = {
   id: string;
@@ -267,6 +268,7 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
                 </label>
                 <TagCombobox tags={contact.tags} onAdd={addTag} onRemove={removeTag} />
               </div>
+              <CustomFieldsSection leadId={contact.id} />
               <Link
                 href={`/agent/leads/${contact.id}`}
                 className="font-condensed inline-block text-[11px] font-bold tracking-wide text-teal-light uppercase hover:underline"
