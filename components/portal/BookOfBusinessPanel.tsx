@@ -619,18 +619,78 @@ function PolicyCard({
   );
 }
 
+// GHL renders a trailing number in a stage's own name (e.g. a stage an
+// agency literally named "Contact 2") as a separate small badge chip next
+// to the text rather than as part of the plain title — this does nothing
+// for a stage name with no trailing number (all of ours, today), but keeps
+// a renamed stage matching GHL's own rendering the moment an admin names
+// one that way.
+function splitStageName(name: string): { label: string; badge: string | null } {
+  const match = name.match(/^(.*\S)\s+(\d+)$/);
+  if (!match) return { label: name, badge: null };
+  return { label: match[1], badge: match[2] };
+}
+
+function StageTitle({ name }: { name: string }) {
+  const { label, badge } = splitStageName(name);
+  return (
+    <>
+      {label}
+      {badge && (
+        <span className="font-condensed ml-1.5 inline-flex items-center justify-center rounded bg-copper/25 px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-copper normal-case">
+          {badge}
+        </span>
+      )}
+    </>
+  );
+}
+
 function BoardColumn({
   stage,
   count,
   totalValue,
+  collapsed,
+  onToggleCollapsed,
   children,
 }: {
   stage: Stage;
   count: number;
   totalValue: string | null;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
+
+  if (collapsed) {
+    return (
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "flex w-10 shrink-0 flex-col items-center border-r border-border/60 pt-2.5 transition-colors last:border-r-0",
+          isOver && "bg-surface2/50",
+        )}
+      >
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          aria-label={`Expand ${stage.name}`}
+          title={`Expand ${stage.name}`}
+          className="text-muted hover:text-foreground"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        <h3
+          className="font-condensed mt-3 truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase [writing-mode:vertical-rl]"
+        >
+          <StageTitle name={stage.name} />
+        </h3>
+        <span className="font-condensed mt-2 shrink-0 rounded-full bg-surface2 px-1.5 py-0.5 text-[10px] font-bold text-muted">
+          {count}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -640,14 +700,25 @@ function BoardColumn({
         isOver && "bg-surface2/50",
       )}
     >
-      <div className="px-1 py-2.5">
-        <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
-          {stage.name}
-        </h3>
-        <p className="mt-0.5 text-[11px] font-semibold text-muted">
-          {count} opportunit{count === 1 ? "y" : "ies"}
-          {totalValue && <> &nbsp; {totalValue}</>}
-        </p>
+      <div className="flex items-start justify-between gap-2 px-1 py-2.5">
+        <div className="min-w-0">
+          <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
+            <StageTitle name={stage.name} />
+          </h3>
+          <p className="mt-0.5 text-[11px] font-semibold text-muted">
+            {count} opportunit{count === 1 ? "y" : "ies"}
+            {totalValue && <> &nbsp; {totalValue}</>}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          aria-label={`Collapse ${stage.name}`}
+          title={`Collapse ${stage.name}`}
+          className="mt-0.5 shrink-0 text-muted hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
       </div>
       <div className="flex min-h-[48px] flex-1 flex-col gap-2 px-1 pt-1 pb-2.5">
         {children}
@@ -660,6 +731,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [phase, setPhase] = useState<Phase>("LEAD");
   const [leadType, setLeadType] = useState<LeadType>(LEAD_TYPES[0]);
   const [view, setView] = useState<ViewMode>("board");
+  const [collapsedStages, setCollapsedStages] = useState<Set<string>>(new Set());
   const [stages, setStages] = useState<Stage[]>([]);
   const [leads, setLeads] = useState<OpportunityLead[]>([]);
   const [policies, setPolicies] = useState<OpportunityPolicy[]>([]);
@@ -1365,29 +1437,29 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-5 border-b border-border/60">
         <button
           type="button"
           onClick={() => switchSmartList(null)}
           className={cn(
-            "font-condensed shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold tracking-wide uppercase transition-colors",
+            "font-condensed -mb-px shrink-0 border-b-2 pb-2 text-[13px] font-bold tracking-wide uppercase transition-colors",
             !activeSmartListId
-              ? "border-copper-dim-gradient metal-copper-text"
-              : "border-border text-muted hover:text-foreground",
+              ? "border-copper text-copper"
+              : "border-transparent text-muted hover:text-foreground",
           )}
         >
           All {phase === "LEAD" ? "Leads" : "Clients"}
         </button>
         {smartLists.map((list) => (
-          <div key={list.id} className="group relative shrink-0">
+          <div key={list.id} className="group relative -mb-px shrink-0 pr-4">
             <button
               type="button"
               onClick={() => switchSmartList(list)}
               className={cn(
-                "font-condensed rounded-full border px-3 py-1.5 pr-6 text-xs font-bold tracking-wide uppercase transition-colors",
+                "font-condensed border-b-2 pb-2 text-[13px] font-bold tracking-wide uppercase transition-colors",
                 activeSmartListId === list.id
-                  ? "border-copper-dim-gradient metal-copper-text"
-                  : "border-border text-muted hover:text-foreground",
+                  ? "border-copper text-copper"
+                  : "border-transparent text-muted hover:text-foreground",
               )}
             >
               {list.name}
@@ -1400,7 +1472,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                   deleteSmartList(list);
                 }}
                 aria-label={`Delete ${list.name}`}
-                className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-light"
+                className="absolute top-0 right-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-light"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1413,17 +1485,17 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             setNewSmartListName(phase === "LEAD" ? "New lead list" : "New client list");
             setShowAddSmartList(true);
           }}
-          className="font-condensed shrink-0 rounded-full border border-dashed border-border px-3 py-1.5 text-xs font-bold tracking-wide text-muted uppercase hover:text-foreground"
+          className="font-condensed -mb-px shrink-0 border-b-2 border-transparent pb-2 text-[13px] font-bold tracking-wide text-muted uppercase hover:text-foreground"
         >
           <Plus className="mr-1 inline h-3 w-3" />
-          Add Smart List
+          List
         </button>
         {isSmartListDirty && activeSmartList?.isOwner && (
           <button
             type="button"
             onClick={saveActiveSmartList}
             disabled={savingSmartList}
-            className="font-condensed shrink-0 text-xs font-bold tracking-wide text-teal-light uppercase hover:underline disabled:opacity-50"
+            className="font-condensed -mb-px ml-auto shrink-0 pb-2 text-[13px] font-bold tracking-wide text-teal-light uppercase hover:underline disabled:opacity-50"
           >
             {savingSmartList ? "Saving…" : "Save Changes"}
           </button>
@@ -1606,6 +1678,15 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                   stage={stage}
                   count={stageItems.length}
                   totalValue={totalValue}
+                  collapsed={collapsedStages.has(stage.id)}
+                  onToggleCollapsed={() =>
+                    setCollapsedStages((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(stage.id)) next.delete(stage.id);
+                      else next.add(stage.id);
+                      return next;
+                    })
+                  }
                 >
                   {stageItems.map((item) =>
                     phase === "LEAD" ? (
