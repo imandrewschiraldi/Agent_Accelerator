@@ -468,6 +468,7 @@ model Lead {
   calendarEvents    CalendarEvent[]
   tasks             LeadTask[]
   stageHistory      PipelineStageHistory[]
+  customFieldValues CustomFieldValue[]
   /// Additional emails/phones beyond the primary `email`/`phone` fields
   /// above — the Add/Edit Contact form's "+ Add Email" / "+ Add Phone"
   /// rows. The primary value itself is never duplicated in here: it lives
@@ -861,6 +862,7 @@ model Policy {
   statusHistory  PolicyStatusHistory[]
   calendarEvents CalendarEvent[]
   stageHistory   PipelineStageHistory[]
+  customFieldValues CustomFieldValue[]
 
   @@index([agentId])
   @@index([status])
@@ -1596,6 +1598,64 @@ model LeadTask {
   @@index([assignedToId, completed])
   @@index([dueAt])
   @@map("lead_tasks")
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  CHECKBOX
+  SELECT
+}
+
+/// An admin-defined extra field on every Lead or Policy, the way GoHighLevel's
+/// own custom fields work — not tied to this app's fixed columns, so an
+/// admin can add e.g. "Referral Source" or "VIP Client" without a code
+/// change. Scoped to one phase at a time (same split as PipelineStage's own
+/// LEAD/CLIENT phases) since Leads and Policies are different records with
+/// different field sets.
+model CustomFieldDefinition {
+  id        String            @id @default(cuid())
+  phase     PipelinePhase
+  name      String
+  type      CustomFieldType
+  /// Only meaningful for type SELECT — the picklist options, in display
+  /// order. Empty for every other type.
+  options   String[]          @default([])
+  order     Int               @default(0)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  values CustomFieldValue[]
+
+  @@unique([phase, name])
+  @@index([phase, order])
+  @@map("custom_field_definitions")
+}
+
+/// One record's value for one CustomFieldDefinition. Stored as plain text
+/// regardless of the field's type (NUMBER/DATE as their string form,
+/// CHECKBOX as "true"/"false") — parsed per the definition's own type at
+/// the UI layer, rather than a nullable column per CustomFieldType, same
+/// "snapshot as text" reasoning as PipelineStageHistory's stage names.
+/// Exactly one of leadId/policyId is ever set, matching the field's own
+/// phase (a LEAD-phase field's values always carry leadId, never policyId).
+model CustomFieldValue {
+  id        String                @id @default(cuid())
+  fieldId   String
+  field     CustomFieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  leadId    String?
+  lead      Lead?                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  policyId  String?
+  policy    Policy?               @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  value     String?
+  updatedAt DateTime              @updatedAt
+
+  @@unique([fieldId, leadId])
+  @@unique([fieldId, policyId])
+  @@index([leadId])
+  @@index([policyId])
+  @@map("custom_field_values")
 }
 
 /// Which page/model a SmartList's filterConditions/visibleColumns are meant

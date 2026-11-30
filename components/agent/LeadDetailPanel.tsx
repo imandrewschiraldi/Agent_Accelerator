@@ -13,6 +13,7 @@ import { Callout } from "@/components/ui/Callout";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
+import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
 import { LEAD_STATUS_LABELS, LeadStatus } from "@/lib/leadStatus";
 import { LEAD_TYPE_LABELS, LeadType } from "@/lib/leadType";
 import { cn } from "@/lib/cn";
@@ -533,6 +534,8 @@ export function LeadDetailPanel({
             </Card>
           );
         })()}
+
+      <CustomFieldsSection leadId={lead.id} />
 
       <LeadTasksPanel leadId={lead.id} />
 

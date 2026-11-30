@@ -9,6 +9,7 @@ import {
 } from "@/components/portal/PolicySubmitForm";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
+import { CustomFieldsSection } from "@/components/portal/CustomFieldsSection";
 
 export type EditablePolicy = {
   id: string;
@@ -245,6 +246,8 @@ export function PolicyEditForm({
       <Button onClick={save} disabled={saving} className="w-full">
         {saving ? "Saving..." : "Save"}
       </Button>
+
+      <CustomFieldsSection policyId={policy.id} />
 
       {policy.leadId && <LeadTasksPanel leadId={policy.leadId} />}
 

@@ -1,0 +1,14 @@
+import { CustomFieldsPanel } from "@/components/admin/CustomFieldsPanel";
+
+export const dynamic = "force-dynamic";
+
+export default function AdminCustomFieldsPage() {
+  return (
+    <div>
+      <h1 className="font-condensed mb-10 text-2xl font-extrabold tracking-wide text-white uppercase">
+        Custom Fields
+      </h1>
+      <CustomFieldsPanel />
+    </div>
+  );
+}
