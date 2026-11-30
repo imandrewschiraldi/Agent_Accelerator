@@ -1359,11 +1359,11 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-nowrap items-center gap-2">
           <Select
             value={`${phase}:${leadType}`}
             onChange={(e) => onPipelineChange(e.target.value)}
-            className="min-w-[220px]"
+            className="!w-auto min-w-[180px] shrink"
           >
             <optgroup label="Leads">
               {LEAD_TYPES.map((lt) => (
