@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
     leadType,
     annualPremium,
     monthlyPremium,
+    coverageAmount,
     policyNumber,
     effectiveDate,
     beneficiaryName,
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
     leadType?: string;
     annualPremium?: number;
     monthlyPremium?: number;
+    coverageAmount?: number;
     policyNumber?: string;
     effectiveDate?: string;
     beneficiaryName?: string;
@@ -189,6 +191,7 @@ export async function POST(req: NextRequest) {
       pipelineStageId,
       annualPremium,
       monthlyPremium: monthlyPremium ?? null,
+      coverageAmount: coverageAmount ?? null,
       policyNumber: policyNumber?.trim() || null,
       effectiveDate: parsedEffectiveDate,
       beneficiaryName: beneficiaryName?.trim() || null,

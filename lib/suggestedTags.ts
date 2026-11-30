@@ -34,6 +34,7 @@ export const SUGGESTED_TAGS: SuggestedTag[] = [
   { key: "lead-mortgage", category: "Lead Origin & Product", color: COPPER },
   { key: "lead-iul", category: "Lead Origin & Product", color: COPPER },
   { key: "lead-term", category: "Lead Origin & Product", color: COPPER },
+  { key: "lead-annuity", category: "Lead Origin & Product", color: COPPER },
   { key: "vendor-fb-ads", category: "Lead Origin & Product", color: VIOLET },
   { key: "vendor-direct-mail", category: "Lead Origin & Product", color: VIOLET },
   { key: "vendor-aged", category: "Lead Origin & Product", color: VIOLET },

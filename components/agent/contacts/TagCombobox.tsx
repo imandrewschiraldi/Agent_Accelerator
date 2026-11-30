@@ -1,38 +1,87 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
-import { SUGGESTED_TAGS, SUGGESTED_TAG_CATEGORIES } from "@/lib/suggestedTags";
 import { useTagColors } from "./useTagColors";
 
+type SuggestedTag = { key: string; category: string | null; color: string | null };
+
 /** Tag pill-list + type-ahead input, shared by the Add/Edit Contact form and
- *  the Contact Drawer — shows the agency's standard suggested tags grouped
- *  by category while still letting an agent type and add any custom tag
- *  (Lead.tags stays free-form; see its own doc comment). */
+ *  the Contact Drawer — shows the agency's admin-managed suggested tags
+ *  (AgencyOption, kind TAG; see /admin/tags) grouped by category while
+ *  still letting an agent type and add any custom tag (Lead.tags stays
+ *  free-form; see its own doc comment). A brand-new tag an agent types is
+ *  saved as their own personal suggestion (AgencyOption.isGlobal: false)
+ *  so it's remembered and offered to them again next time, without
+ *  needing an admin to add it first. */
 export function TagCombobox({ tags, onAdd, onRemove }: { tags: string[]; onAdd: (tag: string) => void; onRemove: (tag: string) => void }) {
   const { colorFor, ensureColor } = useTagColors();
   const [input, setInput] = useState("");
   const [open, setOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestedTag[]>([]);
+
+  useEffect(() => {
+    fetch("/api/portal/agency-options?kind=TAG")
+      .then((res) => res.json())
+      .then((data) => {
+        setSuggestions(
+          (data.options ?? []).map((o: { label: string; category: string | null; colorToken: string | null }) => ({
+            key: o.label,
+            category: o.category,
+            color: o.colorToken,
+          })),
+        );
+      })
+      .catch(() => {});
+  }, []);
+
+  // A personally-added tag (via "+ Create" below) has no category — bucket
+  // those under "My Tags" rather than dropping them from the suggestion
+  // list entirely.
+  const UNCATEGORIZED = "My Tags";
+  const categories = useMemo(
+    () => [...new Set(suggestions.map((t) => t.category ?? UNCATEGORIZED))],
+    [suggestions],
+  );
 
   const grouped = useMemo(() => {
     const q = input.trim().toLowerCase();
-    const available = SUGGESTED_TAGS.filter(
+    const available = suggestions.filter(
       (t) => !tags.includes(t.key) && (!q || t.key.toLowerCase().includes(q)),
     );
-    return SUGGESTED_TAG_CATEGORIES.map((category) => ({
-      category,
-      items: available.filter((t) => t.category === category),
-    })).filter((g) => g.items.length > 0);
-  }, [input, tags]);
+    return categories
+      .map((category) => ({
+        category,
+        items: available.filter((t) => (t.category ?? UNCATEGORIZED) === category),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [input, tags, suggestions, categories]);
 
-  const exactMatch = SUGGESTED_TAGS.some((t) => t.key.toLowerCase() === input.trim().toLowerCase());
+  const exactMatch = suggestions.some((t) => t.key.toLowerCase() === input.trim().toLowerCase());
 
   function add(tag: string) {
     const trimmed = tag.trim();
     if (!trimmed || tags.includes(trimmed)) return;
     onAdd(trimmed);
     ensureColor(trimmed);
+    if (!suggestions.some((t) => t.key.toLowerCase() === trimmed.toLowerCase())) {
+      fetch("/api/portal/agency-options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "TAG", label: trimmed }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.option) {
+            setSuggestions((prev) => [
+              ...prev,
+              { key: data.option.label, category: data.option.category, color: data.option.colorToken },
+            ]);
+          }
+        })
+        .catch(() => {});
+    }
     setInput("");
     setOpen(false);
   }
@@ -90,7 +139,7 @@ export function TagCombobox({ tags, onAdd, onRemove }: { tags: string[]; onAdd: 
                   onClick={() => add(t.key)}
                   className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-foreground hover:bg-surface2"
                 >
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: t.color }} />
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: t.color ?? "#8a8a8a" }} />
                   {t.key}
                 </button>
               ))}

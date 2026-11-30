@@ -193,6 +193,7 @@ model User {
   leadTasksAssigned      LeadTask[]                    @relation("LeadTasksAssigned")
   leadTasksCreated       LeadTask[]                    @relation("LeadTasksCreated")
   smartLists             SmartList[]                   @relation("SmartListsOwned")
+  agencyOptions          AgencyOption[]                @relation("AgencyOptionsOwned")
 
   @@map("users")
 }
@@ -263,6 +264,17 @@ model Lead {
   dateOfBirth     DateTime?
   state           String
   leadType        LeadType       @default(VETERANS_FINAL_EXPENSE)
+  /// Set only when this Lead's real product line is a custom AgencyOption
+  /// (kind LEAD_TYPE) an admin or agent added beyond the 7 built-in
+  /// LeadType enum values above — `leadType` itself has no slot for a
+  /// value like "Truckers" since it's a native Postgres enum, closed to
+  /// new values without a migration. When this is set, it's the source of
+  /// truth for display (see lib/agencyOptions.ts's resolveLeadTypeLabel);
+  /// `leadType` is left at its default and ignored. Null for every Lead
+  /// using one of the 7 built-in types, which keep working exactly as
+  /// before through the legacy enum column alone.
+  leadTypeOptionId String?
+  leadTypeOption  AgencyOption?  @relation("LeadCustomLeadType", fields: [leadTypeOptionId], references: [id], onDelete: SetNull)
   status          LeadStatus     @default(NEW)
   /// The Opportunity board's own stage pointer — richer and admin-
   /// extensible, unlike `status` above (which stays exactly as-is so the
@@ -814,11 +826,21 @@ model Policy {
   /// time when there is one; set directly on the submit form otherwise
   /// (a policy can be submitted without ever having had a Lead row).
   leadType                LeadType?
+  /// Same purpose as Lead.leadTypeOptionId — set only when this Policy's
+  /// real product line is a custom AgencyOption beyond the 7 built-in
+  /// LeadType values; see that field's own doc comment.
+  leadTypeOptionId        String?
+  leadTypeOption          AgencyOption?  @relation("PolicyCustomLeadType", fields: [leadTypeOptionId], references: [id], onDelete: SetNull)
   annualPremium           Decimal        @db.Decimal(10, 2)
   /// The carrier-billed monthly draft amount — distinct from annualPremium
   /// (AP), which is what commission/pipeline-value calculations use.
   /// Optional since not every policy's premium mode is monthly.
   monthlyPremium          Decimal?       @db.Decimal(10, 2)
+  /// The policy's face amount / death benefit — distinct from
+  /// annualPremium and monthlyPremium (what the client pays), this is
+  /// what the policy actually pays out. Optional since it isn't always
+  /// known at submit time for every policy type.
+  coverageAmount          Decimal?       @db.Decimal(12, 2)
   /// The carrier-issued policy number, once known — blank at submit time
   /// for a freshly-written app, filled in once the carrier issues it.
   policyNumber            String?
@@ -1618,6 +1640,64 @@ enum CustomFieldType {
   DATE
   CHECKBOX
   SELECT
+}
+
+enum AgencyOptionKind {
+  /// Suggested values for Lead.tags (see lib/suggestedTags.ts's old static
+  /// list, which this replaces) — Lead.tags itself stays free-form text;
+  /// these are just the agency's standard vocabulary plus whatever an
+  /// agent has personally added.
+  TAG
+  /// A custom product line beyond the 7 built-in LeadType enum values —
+  /// see Lead.leadTypeOptionId's own doc comment for why this needs a
+  /// separate table rather than widening that enum.
+  LEAD_TYPE
+  /// Suggested values for Lead.source (free-text acquisition channel,
+  /// e.g. "Self Gen", "Referral", "Purchased Mailer") — same "suggestion,
+  /// not an enforced taxonomy" relationship as TAG above.
+  LEAD_SOURCE
+}
+
+/// An admin- or agent-created option in one of the three suggestion/custom
+/// lists above (tags, lead types, lead sources) — the generalized version
+/// of the same "admin manages a shared list; anyone can add their own
+/// on top" pattern PipelineStage and CustomFieldDefinition each already
+/// use for their own lists, but shaped so it covers all three with one
+/// model instead of three near-identical ones.
+model AgencyOption {
+  id        String           @id @default(cuid())
+  kind      AgencyOptionKind
+  label     String
+  /// Stable slug derived from label at create time — what actually gets
+  /// stored on the record (Lead.leadTypeOptionId points at this row
+  /// directly, so `key` is mostly for display-independent matching/CSV
+  /// stability if the label is later renamed). For TAG, key === label,
+  /// since Lead.tags already stores the literal display text.
+  key       String
+  /// TAG only — which suggestion-list grouping it shows under (e.g.
+  /// "Lead Origin & Product", matching lib/suggestedTags.ts's old
+  /// SUGGESTED_TAG_CATEGORIES). Null for every other kind.
+  category  String?
+  /// TAG only — hex color for the pill. Null for every other kind.
+  colorToken String?
+  order     Int              @default(0)
+  ownerId   String
+  owner     User             @relation("AgencyOptionsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  /// false (default) = personal, visible only to its owner (plus
+  /// admins/managers, who see everything, same as every other
+  /// admin-bypass in this app). true = agency-wide, visible to everyone —
+  /// the same Private/Global convention as SmartList.isGlobal. An admin
+  /// promotes a personal option to global with one click rather than
+  /// recreating it from scratch.
+  isGlobal  Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  leadsUsingAsLeadType    Lead[]   @relation("LeadCustomLeadType")
+  policiesUsingAsLeadType Policy[] @relation("PolicyCustomLeadType")
+
+  @@index([kind, isGlobal])
+  @@index([ownerId])
+  @@map("agency_options")
 }
 
 /// An admin-defined extra field on every Lead or Policy, the way GoHighLevel's

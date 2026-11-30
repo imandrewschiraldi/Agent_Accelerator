@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Eye,
   Filter,
+  ArrowUpDown,
   Columns3,
   ChevronLeft,
   ChevronRight,
@@ -201,6 +202,55 @@ function ColumnsPopover({
   );
 }
 
+// The Sort popover — one row per sortable column (see SORTABLE_COLUMNS),
+// each toggling asc/desc on click like clicking the column header itself;
+// "Clear Sort" drops back to the server's default order.
+function SortPopover({
+  sortConfig,
+  setSortConfig,
+}: {
+  sortConfig: SortConfig;
+  setSortConfig: (next: SortConfig) => void;
+}) {
+  const sortableColumns = ALL_COLUMNS.filter((c) => SORTABLE_COLUMNS[c.key]);
+  return (
+    <div className="absolute top-full left-0 z-20 mt-1 w-56 space-y-1 rounded-lg border border-border bg-surface p-3 shadow-xl">
+      <p className="font-condensed mb-1.5 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Sort By</p>
+      {sortableColumns.map((col) => {
+        const key = SORTABLE_COLUMNS[col.key]!;
+        const active = sortConfig?.key === key;
+        return (
+          <button
+            key={col.key}
+            type="button"
+            onClick={() =>
+              setSortConfig(
+                active && sortConfig?.dir === "asc" ? { key, dir: "desc" } : { key, dir: "asc" },
+              )
+            }
+            className={cn(
+              "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-surface2",
+              active ? "text-foreground" : "text-muted",
+            )}
+          >
+            {col.label}
+            {active && <span className="metal-copper-text">{sortConfig?.dir === "asc" ? "↑" : "↓"}</span>}
+          </button>
+        );
+      })}
+      {sortConfig && (
+        <button
+          type="button"
+          onClick={() => setSortConfig(null)}
+          className="font-condensed mt-1 w-full rounded px-2 py-1.5 text-left text-[11px] font-bold tracking-wide text-muted uppercase hover:text-foreground"
+        >
+          Clear Sort
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ContactsPage({
   initialContacts,
   initialTotal,
@@ -244,6 +294,9 @@ export function ContactsPage({
   const [showColumns, setShowColumns] = useState(false);
   const columnsRef = useRef<HTMLDivElement>(null);
   useClickOutside(columnsRef, showColumns, () => setShowColumns(false));
+  const [showSort, setShowSort] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+  useClickOutside(sortRef, showSort, () => setShowSort(false));
   const [drawerContactId, setDrawerContactId] = useState<string | null>(null);
   const [bulkTaskPrompt, setBulkTaskPrompt] = useState(false);
   const [activeTopTab, setActiveTopTab] = useState<TopTabKey>("smartLists");
@@ -609,15 +662,31 @@ export function ContactsPage({
       {/* Filters row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => setShowFilters(true)}>
-            <Filter className="h-4 w-4" />
-            More Filters
+          <button
+            type="button"
+            onClick={() => setShowFilters(true)}
+            className="font-condensed flex items-center gap-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:text-copper"
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Filters
             {filterGroup.conditions.length > 0 && (
-              <span className="ml-1 rounded-full bg-copper px-1.5 text-[10px] font-extrabold text-black">
+              <span className="ml-0.5 rounded-full bg-copper px-1.5 text-[10px] font-extrabold text-black">
                 {filterGroup.conditions.length}
               </span>
             )}
-          </Button>
+          </button>
+          <span className="h-4 w-px bg-border" />
+          <div className="relative" ref={sortRef}>
+            <button
+              type="button"
+              onClick={() => setShowSort((s) => !s)}
+              className="font-condensed flex items-center gap-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:text-copper"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              Sort
+            </button>
+            {showSort && <SortPopover sortConfig={sortConfig} setSortConfig={setSortConfig} />}
+          </div>
           <Select value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} className="!w-40">
             <option value="">All States</option>
             {stateOptions.map((s) => (
@@ -626,6 +695,10 @@ export function ContactsPage({
               </option>
             ))}
           </Select>
+          <span className="h-4 w-px bg-border" />
+          <span className="font-condensed rounded-full bg-teal/10 px-3 py-1 text-[13px] font-bold tracking-wide text-teal">
+            {total.toLocaleString()} Contacts
+          </span>
         </div>
         <Input
           value={search}

@@ -38,6 +38,7 @@ export async function PATCH(
     line,
     annualPremium,
     monthlyPremium,
+    coverageAmount,
     policyNumber,
     effectiveDate,
     beneficiaryName,
@@ -57,6 +58,7 @@ export async function PATCH(
     line?: PolicyLine;
     annualPremium?: number;
     monthlyPremium?: number | null;
+    coverageAmount?: number | null;
     policyNumber?: string | null;
     effectiveDate?: string | null;
     beneficiaryName?: string | null;
@@ -161,6 +163,7 @@ export async function PATCH(
       ...(line !== undefined ? { line } : {}),
       ...(annualPremium !== undefined ? { annualPremium } : {}),
       ...(monthlyPremium !== undefined ? { monthlyPremium } : {}),
+      ...(coverageAmount !== undefined ? { coverageAmount } : {}),
       ...(policyNumber !== undefined
         ? { policyNumber: policyNumber?.trim() || null }
         : {}),

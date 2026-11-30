@@ -21,6 +21,7 @@ export type EditablePolicy = {
   product: string | null;
   annualPremium: string;
   monthlyPremium?: string | null;
+  coverageAmount?: string | null;
   policyNumber?: string | null;
   effectiveDate?: string | null;
   beneficiaryName?: string | null;
@@ -59,6 +60,9 @@ export function PolicyEditForm({
   const [monthlyPremium, setMonthlyPremium] = useState(
     policy.monthlyPremium ?? "",
   );
+  const [coverageAmount, setCoverageAmount] = useState(
+    policy.coverageAmount ?? "",
+  );
   const [policyNumber, setPolicyNumber] = useState(policy.policyNumber ?? "");
   const [effectiveDate, setEffectiveDate] = useState(
     policy.effectiveDate ? policy.effectiveDate.slice(0, 10) : "",
@@ -96,6 +100,7 @@ export function PolicyEditForm({
         product: product.trim() || null,
         annualPremium: Number(annualPremium),
         monthlyPremium: monthlyPremium ? Number(monthlyPremium) : null,
+        coverageAmount: coverageAmount ? Number(coverageAmount) : null,
         policyNumber: policyNumber.trim() || null,
         effectiveDate: effectiveDate || null,
         beneficiaryName: beneficiaryName.trim() || null,
@@ -194,6 +199,14 @@ export function PolicyEditForm({
             step="0.01"
             value={monthlyPremium}
             onChange={(e) => setMonthlyPremium(e.target.value)}
+          />
+          <Input
+            placeholder="Coverage Amount"
+            type="number"
+            min="0"
+            step="0.01"
+            value={coverageAmount}
+            onChange={(e) => setCoverageAmount(e.target.value)}
           />
           <div>
             <label className="mb-1 block text-xs text-muted">Effective / Draft Date</label>
