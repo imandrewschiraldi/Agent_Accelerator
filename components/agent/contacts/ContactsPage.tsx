@@ -696,7 +696,7 @@ export function ContactsPage({
             ))}
           </Select>
           <span className="h-4 w-px bg-border" />
-          <span className="font-condensed rounded-full bg-teal/10 px-3 py-1 text-[13px] font-bold tracking-wide text-teal">
+          <span className="font-condensed text-[13px] font-bold tracking-wide text-teal uppercase">
             {total.toLocaleString()} Contacts
           </span>
         </div>
