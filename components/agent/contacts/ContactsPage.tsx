@@ -655,7 +655,7 @@ export function ContactsPage({
           <button
             type="button"
             onClick={() => setShowFilters(true)}
-            className="font-condensed flex items-center gap-1 rounded-full border border-copper px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
+            className="font-condensed flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
           >
             <Filter className="h-3.5 w-3.5" />
             Filters
@@ -670,7 +670,7 @@ export function ContactsPage({
             <button
               type="button"
               onClick={() => setShowSort((s) => !s)}
-              className="font-condensed flex items-center gap-1 rounded-full border border-copper px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
+              className="font-condensed flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[13px] font-bold tracking-wide text-copper uppercase hover:bg-copper/10"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
               Sort
