@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
     typeof body?.name === "string" ? body.name.trim().slice(0, MAX_NAME) : "";
   const colorToken =
     typeof body?.colorToken === "string" ? body.colorToken : "";
+  const isLostStage = body?.isLostStage === true;
 
   if (!phase || !PHASES.includes(phase)) {
     return NextResponse.json(
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
       phase,
       name,
       colorToken,
+      isLostStage,
       order: (last?.order ?? -1) + 1,
       systemKey: null,
     },

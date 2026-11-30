@@ -6,10 +6,12 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import type { LeadType } from "@/lib/leadType";
 
 type StageStat = { name: string; everReached: number; avgDaysInStage: number | null };
+type LostReasonStat = { reason: string; count: number };
 type Analytics = {
   totalRecords: number;
   stageStats: StageStat[];
   conversion: { terminalStageName: string | null; convertedCount: number; conversionRate: number };
+  topLostReasons: LostReasonStat[];
 };
 
 function tooltipStyle() {
@@ -156,6 +158,30 @@ export function PipelineAnalyticsPanel({
           </div>
         )}
       </Card>
+
+      {data.topLostReasons.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Top Lost Reasons</CardTitle>
+          </CardHeader>
+          <p className="mb-3 text-sm text-muted">
+            What agents typed in when moving a record onto a stage marked as Lost.
+          </p>
+          <div className="space-y-2">
+            {data.topLostReasons.map(({ reason, count }) => (
+              <div
+                key={reason}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface2 px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 truncate text-foreground">{reason}</span>
+                <span className="font-condensed shrink-0 rounded-md bg-red/10 px-2 py-0.5 text-[11px] font-bold text-red-light">
+                  {count}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="overflow-x-auto">
         <CardHeader>

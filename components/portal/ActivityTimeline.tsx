@@ -57,7 +57,12 @@ function entryText(entry: ActivityEntry): { title: string; subtitle?: string } {
         title: entry.fromStage
           ? `Moved from ${entry.fromStage} to ${entry.toStage}`
           : `Moved to ${entry.toStage}`,
-        subtitle: entry.actor ? `by ${entry.actor}` : undefined,
+        subtitle: [
+          entry.actor ? `by ${entry.actor}` : null,
+          entry.lostReason ? `— "${entry.lostReason}"` : null,
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined,
       };
     case "POLICY_STATUS":
       return {

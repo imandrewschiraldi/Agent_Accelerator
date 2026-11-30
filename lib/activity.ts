@@ -13,6 +13,7 @@ export type ActivityEntry =
       fromStage: string | null;
       toStage: string;
       actor: string | null;
+      lostReason: string | null;
     }
   | {
       type: "POLICY_STATUS";

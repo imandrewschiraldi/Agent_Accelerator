@@ -60,7 +60,14 @@ export async function GET(req: NextRequest) {
           where:
             phase === "LEAD" ? { leadId: { in: recordIds } } : { policyId: { in: recordIds } },
           orderBy: { createdAt: "asc" },
-          select: { leadId: true, policyId: true, fromStageName: true, toStageName: true, createdAt: true },
+          select: {
+            leadId: true,
+            policyId: true,
+            fromStageName: true,
+            toStageName: true,
+            createdAt: true,
+            lostReason: true,
+          },
         });
 
   const historyByRecord = new Map<string, typeof history>();
@@ -130,6 +137,19 @@ export async function GET(req: NextRequest) {
   const conversionRate =
     records.length > 0 ? Math.round((convertedCount / records.length) * 1000) / 10 : 0;
 
+  // Every reason an agent typed in on a move into an admin-marked "Lost"
+  // stage (see PipelineStage.isLostStage) — most-common first, so an admin
+  // can see at a glance why deals are actually being lost.
+  const lostReasonCounts = new Map<string, number>();
+  for (const h of history) {
+    const reason = h.lostReason?.trim();
+    if (reason) lostReasonCounts.set(reason, (lostReasonCounts.get(reason) ?? 0) + 1);
+  }
+  const topLostReasons = [...lostReasonCounts.entries()]
+    .map(([reason, count]) => ({ reason, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+
   return NextResponse.json({
     totalRecords: records.length,
     stageStats,
@@ -138,5 +158,6 @@ export async function GET(req: NextRequest) {
       convertedCount,
       conversionRate,
     },
+    topLostReasons,
   });
 }

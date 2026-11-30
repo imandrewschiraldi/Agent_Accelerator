@@ -224,6 +224,11 @@ model PipelineStage {
   order      Int           @default(0)
   colorToken String        @default("gray")
   systemKey  String?
+  /// Admin-toggled — moving a Lead/Policy into this stage prompts the agent
+  /// for a lost reason (see PipelineStageHistory.lostReason), the way
+  /// GoHighLevel lets any pipeline stage be marked as a "Lost" stage rather
+  /// than hardcoding it to one fixed status.
+  isLostStage Boolean      @default(false)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -1015,6 +1020,12 @@ model PipelineStageHistory {
   policy        Policy?  @relation(fields: [policyId], references: [id], onDelete: Cascade)
   fromStageName String?
   toStageName   String
+  /// Set only when toStageName is (at the time of this move) a stage with
+  /// isLostStage true and the agent provided one — the "why was this lost"
+  /// an agent is prompted for on that specific move, not a Lead/Policy-wide
+  /// field, since a record can be lost more than once over its lifetime
+  /// (e.g. reactivated, then lost again for a different reason).
+  lostReason    String?
   changedById   String?
   changedBy     User?    @relation("PipelineStageHistoryChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())

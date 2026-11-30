@@ -26,7 +26,7 @@ export async function stageIdForSystemKey(phase: PipelinePhase, systemKey: strin
 export async function getStageTarget(stageId: string) {
   const stage = await db.pipelineStage.findUnique({
     where: { id: stageId },
-    select: { phase: true, systemKey: true },
+    select: { phase: true, systemKey: true, isLostStage: true },
   });
   return stage ?? null;
 }
@@ -46,6 +46,10 @@ export async function logStageChanges(
   toStageId: string,
   changedById: string | null,
   records: { leadId?: string; policyId?: string; fromStageId: string | null }[],
+  // One reason applies to the whole batch — a bulk "move to stage" action
+  // only ever prompts once for the records it's moving together, same as
+  // GoHighLevel's own bulk-move-to-lost flow.
+  lostReason?: string | null,
 ) {
   const moving = records.filter((r) => r.fromStageId !== toStageId);
   if (moving.length === 0) return;
@@ -65,6 +69,7 @@ export async function logStageChanges(
       policyId: r.policyId ?? null,
       fromStageName: nameOf(r.fromStageId),
       toStageName,
+      lostReason: lostReason?.trim() || null,
       changedById,
     })),
   });

@@ -115,6 +115,7 @@ export async function PATCH(
   const {
     status,
     pipelineStageId,
+    lostReason,
     firstName,
     lastName,
     phone,
@@ -143,6 +144,7 @@ export async function PATCH(
   } = body as {
     status?: LeadStatus;
     pipelineStageId?: string;
+    lostReason?: string;
     firstName?: string;
     lastName?: string;
     phone?: string;
@@ -478,9 +480,12 @@ export async function PATCH(
 
   const newStageId = data.pipelineStageId as string | undefined;
   if (newStageId !== undefined) {
-    await logStageChanges(newStageId, agentId, [
-      { leadId: id, fromStageId: lead.pipelineStageId },
-    ]);
+    await logStageChanges(
+      newStageId,
+      agentId,
+      [{ leadId: id, fromStageId: lead.pipelineStageId }],
+      typeof lostReason === "string" ? lostReason : null,
+    );
   }
 
   // Full replacement of the secondary email/phone lists — see this route's

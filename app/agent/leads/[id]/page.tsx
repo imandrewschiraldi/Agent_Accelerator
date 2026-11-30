@@ -35,7 +35,7 @@ export default async function AgentLeadDetailPage({
         include: { agent: { select: { name: true } } },
       },
       sourceImport: { select: { uploadedById: true } },
-      pipelineStage: { select: { id: true, name: true, systemKey: true } },
+      pipelineStage: { select: { id: true, name: true, systemKey: true, isLostStage: true } },
     },
   });
 

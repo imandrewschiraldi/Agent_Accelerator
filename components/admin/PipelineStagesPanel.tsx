@@ -37,6 +37,7 @@ type Stage = {
   order: number;
   colorToken: string;
   systemKey: string | null;
+  isLostStage: boolean;
 };
 
 function colorClasses(token: string) {
@@ -88,6 +89,7 @@ function StageForm({
   const [colorToken, setColorToken] = useState<PipelineStageColorToken>(
     (stage?.colorToken as PipelineStageColorToken) ?? "copper",
   );
+  const [isLostStage, setIsLostStage] = useState(stage?.isLostStage ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,8 +108,8 @@ function StageForm({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             isEdit
-              ? { name: name.trim(), colorToken }
-              : { phase, name: name.trim(), colorToken },
+              ? { name: name.trim(), colorToken, isLostStage }
+              : { phase, name: name.trim(), colorToken, isLostStage },
           ),
         },
       );
@@ -145,6 +147,18 @@ function StageForm({
           onChange={(e) => setName(e.target.value)}
         />
         <ColorPicker value={colorToken} onChange={setColorToken} />
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={isLostStage}
+            onChange={(e) => setIsLostStage(e.target.checked)}
+          />
+          Mark as a Lost stage
+        </label>
+        <p className="text-xs text-muted">
+          Moving a record here prompts the agent for a reason, so you can see why
+          deals are lost.
+        </p>
         {error && <p className="text-sm text-red-light">{error}</p>}
         <Button onClick={save} disabled={saving} className="w-full">
           {saving ? "Saving..." : isEdit ? "Save Changes" : "Add Stage"}
@@ -211,6 +225,14 @@ function StageRow({
         >
           {stage.name}
         </span>
+        {stage.isLostStage && (
+          <span
+            title="Lost stage — moving a record here prompts for a reason"
+            className="font-condensed shrink-0 rounded-md bg-red/10 px-2 py-0.5 text-[10px] font-bold tracking-[0.06em] text-red-light uppercase"
+          >
+            Lost
+          </span>
+        )}
         {isSystem && (
           <span
             title="Required stage — tied to core account logic"

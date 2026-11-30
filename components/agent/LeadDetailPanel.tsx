@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Callout } from "@/components/ui/Callout";
+import { Modal } from "@/components/ui/Modal";
 import { ClientSuitabilitySheet, type SuitabilityLead } from "./ClientSuitabilitySheet";
 import { ActivityTimeline } from "@/components/portal/ActivityTimeline";
 import { LeadTasksPanel } from "@/components/portal/LeadTasksPanel";
@@ -32,7 +33,12 @@ function PhoneLink({ phone }: { phone: string }) {
   );
 }
 
-type PipelineStage = { id: string; name: string; systemKey: string | null };
+type PipelineStage = {
+  id: string;
+  name: string;
+  systemKey: string | null;
+  isLostStage: boolean;
+};
 
 type Note = {
   id: string;
@@ -133,6 +139,8 @@ export function LeadDetailPanel({
   // (stage move, note) — leadId itself never changes on this page, so
   // without this the timeline would only ever show what existed on load.
   const [activityKey, setActivityKey] = useState(0);
+  const [lostReasonStageId, setLostReasonStageId] = useState<string | null>(null);
+  const [lostReason, setLostReason] = useState("");
   const [noteBody, setNoteBody] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,13 +199,18 @@ export function LeadDetailPanel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [prevHref, nextHref, router]);
 
-  async function moveStage(stageId: string) {
+  async function moveStage(stageId: string, reason?: string) {
+    const target = stages.find((s) => s.id === stageId);
+    if (target?.isLostStage && reason === undefined) {
+      setLostReasonStageId(stageId);
+      return;
+    }
     setSaving(true);
     setError(null);
     const res = await fetch(`/api/agent/leads/${lead.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pipelineStageId: stageId }),
+      body: JSON.stringify({ pipelineStageId: stageId, lostReason: reason }),
     });
     const data = await res.json();
     setSaving(false);
@@ -214,6 +227,8 @@ export function LeadDetailPanel({
       contactLogEntries: data.lead.contactLogEntries,
     }));
     setActivityKey((k) => k + 1);
+    setLostReasonStageId(null);
+    setLostReason("");
     router.refresh();
   }
 
@@ -607,6 +622,49 @@ export function LeadDetailPanel({
       <p className="text-center text-xs text-muted">
         Tip: use the &larr; and &rarr; arrow keys to move between leads.
       </p>
+
+      {lostReasonStageId && (
+        <Modal
+          open
+          onClose={() => {
+            setLostReasonStageId(null);
+            setLostReason("");
+          }}
+          title="Why was this lost?"
+          maxWidthClassName="max-w-md"
+        >
+          <div className="space-y-3">
+            <p className="text-sm text-muted">Optional, but helps spot patterns later.</p>
+            <textarea
+              autoFocus
+              value={lostReason}
+              onChange={(e) => setLostReason(e.target.value)}
+              placeholder="e.g. Went with a competitor, price too high, unresponsive..."
+              rows={3}
+              className="w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+            />
+            <div className="flex gap-2">
+              <Button
+                onClick={() => moveStage(lostReasonStageId, lostReason)}
+                disabled={saving}
+                className="flex-1"
+              >
+                {saving ? "Saving..." : "Update Status"}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setLostReasonStageId(null);
+                  setLostReason("");
+                }}
+                disabled={saving}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -74,6 +74,7 @@ async function leadActivity(
       fromStage: s.fromStageName,
       toStage: s.toStageName,
       actor: s.changedBy?.name ?? null,
+      lostReason: s.lostReason,
     })),
     ...events.map((e) => ({
       type: "EVENT" as const,
@@ -145,6 +146,7 @@ async function policyActivity(policyId: string): Promise<ActivityEntry[]> {
       fromStage: s.fromStageName,
       toStage: s.toStageName,
       actor: s.changedBy?.name ?? null,
+      lostReason: s.lostReason,
     })),
     ...events.map((e) => ({
       type: "EVENT" as const,

@@ -22,7 +22,7 @@ export async function PATCH(
   }
 
   const body = await req.json().catch(() => null);
-  const data: { name?: string; colorToken?: string } = {};
+  const data: { name?: string; colorToken?: string; isLostStage?: boolean } = {};
 
   if (typeof body?.name === "string") {
     const name = body.name.trim().slice(0, MAX_NAME);
@@ -38,6 +38,9 @@ export async function PATCH(
       );
     }
     data.colorToken = body.colorToken;
+  }
+  if (typeof body?.isLostStage === "boolean") {
+    data.isLostStage = body.isLostStage;
   }
 
   const stage = await db.pipelineStage.update({ where: { id }, data });

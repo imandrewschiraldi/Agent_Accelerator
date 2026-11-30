@@ -81,6 +81,7 @@ type Stage = {
   name: string;
   order: number;
   systemKey: string | null;
+  isLostStage: boolean;
 };
 
 type OpportunityLead = {
@@ -561,6 +562,16 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   } | null>(null);
   const [bookingAppointment, setBookingAppointment] = useState(false);
   const [appointmentError, setAppointmentError] = useState<string | null>(null);
+  // Set instead of ever patching straight onto an admin-marked "Lost" stage
+  // — see isLostStage above. `ids` covers both the single-record (board
+  // drag, list dropdown) and bulk-move cases with one shape.
+  const [lostReasonPrompt, setLostReasonPrompt] = useState<{
+    kind: "lead" | "policy" | "bulk";
+    ids: string[];
+    targetStageId: string;
+  } | null>(null);
+  const [lostReason, setLostReason] = useState("");
+  const [savingLostReason, setSavingLostReason] = useState(false);
 
   const router = useRouter();
   const sensors = useSensors(
@@ -653,6 +664,12 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   function isAppointmentStage(stageId: string) {
     return stagesById.get(stageId)?.systemKey === "APPOINTMENT_BOOKING";
   }
+  // Moving onto any admin-marked "Lost" stage (see PipelineStage.isLostStage)
+  // pauses for a reason first — one modal for all three entry points (board
+  // drag, list dropdown, bulk move), see lostReasonPrompt below.
+  function isLostStage(stageId: string) {
+    return stagesById.get(stageId)?.isLostStage ?? false;
+  }
   // "Search Opportunities" just matches on contact/client name — opportunity
   // here means the same thing GoHighLevel means by it: a lead (unsold) or a
   // client (sold), so this one search box covers both phases.
@@ -735,6 +752,15 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     )
       return;
 
+    if (isLostStage(targetStageId)) {
+      setLostReasonPrompt({
+        kind: phase === "LEAD" ? "lead" : "policy",
+        ids: [itemId],
+        targetStageId,
+      });
+      return;
+    }
+
     if (phase === "LEAD") {
       if (isSoldStage(targetStageId)) {
         setSoldLeadPrompt(current as OpportunityLead);
@@ -792,6 +818,10 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     lead: OpportunityLead,
     pipelineStageId: string,
   ) {
+    if (isLostStage(pipelineStageId)) {
+      setLostReasonPrompt({ kind: "lead", ids: [lead.id], targetStageId: pipelineStageId });
+      return;
+    }
     if (isSoldStage(pipelineStageId)) {
       setSoldLeadPrompt(lead);
       return;
@@ -846,10 +876,49 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     loadOpportunities();
   }
 
+  async function confirmLostReason() {
+    if (!lostReasonPrompt) return;
+    const { kind, ids, targetStageId } = lostReasonPrompt;
+    setSavingLostReason(true);
+    if (kind === "bulk") {
+      await fetch("/api/portal/opportunities/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phase,
+          ids,
+          action: "setStage",
+          pipelineStageId: targetStageId,
+          lostReason,
+        }),
+      });
+      clearSelection();
+    } else {
+      const url =
+        kind === "lead"
+          ? `/api/agent/leads/${ids[0]}`
+          : `/api/portal/policies/${ids[0]}`;
+      await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pipelineStageId: targetStageId, lostReason }),
+      });
+    }
+    setSavingLostReason(false);
+    setLostReasonPrompt(null);
+    setLostReason("");
+    loadOpportunities();
+    loadCounts();
+  }
+
   async function changePolicyStage(
     policy: OpportunityPolicy,
     pipelineStageId: string,
   ) {
+    if (isLostStage(pipelineStageId)) {
+      setLostReasonPrompt({ kind: "policy", ids: [policy.id], targetStageId: pipelineStageId });
+      return;
+    }
     setUpdatingId(policy.id);
     const res = await fetch(`/api/portal/policies/${policy.id}`, {
       method: "PATCH",
@@ -1259,7 +1328,16 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             value=""
             disabled={bulkActing || stages.length === 0}
             onChange={(e) => {
-              if (e.target.value) bulkAction({ action: "setStage", pipelineStageId: e.target.value });
+              if (!e.target.value) return;
+              if (isLostStage(e.target.value)) {
+                setLostReasonPrompt({
+                  kind: "bulk",
+                  ids: Array.from(selectedIds),
+                  targetStageId: e.target.value,
+                });
+                return;
+              }
+              bulkAction({ action: "setStage", pipelineStageId: e.target.value });
             }}
             className="w-auto py-1 text-xs"
           >
@@ -1762,6 +1840,49 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             saving={bookingAppointment}
             error={appointmentError}
           />
+        </Modal>
+      )}
+
+      {lostReasonPrompt && (
+        <Modal
+          open
+          onClose={() => {
+            setLostReasonPrompt(null);
+            setLostReason("");
+          }}
+          title="Why was this lost?"
+          maxWidthClassName="max-w-md"
+        >
+          <div className="space-y-3">
+            <p className="text-sm text-muted">
+              {lostReasonPrompt.ids.length > 1
+                ? `A reason for all ${lostReasonPrompt.ids.length} selected records.`
+                : "Optional, but helps spot patterns later."}
+            </p>
+            <textarea
+              autoFocus
+              value={lostReason}
+              onChange={(e) => setLostReason(e.target.value)}
+              placeholder="e.g. Went with a competitor, price too high, unresponsive..."
+              rows={3}
+              className="w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+            />
+            <div className="flex gap-2">
+              <Button onClick={confirmLostReason} disabled={savingLostReason} className="flex-1">
+                {savingLostReason ? "Saving..." : "Move to Stage"}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setLostReasonPrompt(null);
+                  setLostReason("");
+                }}
+                disabled={savingLostReason}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
 

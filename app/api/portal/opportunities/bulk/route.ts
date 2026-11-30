@@ -9,7 +9,7 @@ import type { LeadStatus } from "@/lib/leadStatus";
 import { PipelinePhase, PolicyStatus } from "@prisma/client";
 
 type BulkAction =
-  | { action: "setStage"; pipelineStageId: string }
+  | { action: "setStage"; pipelineStageId: string; lostReason?: string }
   | { action: "delete" }
   | { action: "setFollowUpAt"; followUpAt: string | null };
 
@@ -102,6 +102,7 @@ async function handleLeadAction(agentId: string, ids: string[], action: BulkActi
       action.pipelineStageId,
       agentId,
       leads.map((l) => ({ leadId: l.id, fromStageId: l.pipelineStageId })),
+      action.lostReason,
     );
 
     return NextResponse.json({ updated: leadIds.length });
@@ -198,6 +199,7 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
       action.pipelineStageId,
       agentId,
       policies.map((p) => ({ policyId: p.id, fromStageId: p.pipelineStageId })),
+      action.lostReason,
     );
 
     return NextResponse.json({ updated: policies.length });

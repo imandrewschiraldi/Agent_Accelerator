@@ -44,6 +44,7 @@ export async function PATCH(
     beneficiaryRelationship,
     status,
     pipelineStageId,
+    lostReason,
     carrierPlanId,
     notes,
     followUpAt,
@@ -62,6 +63,7 @@ export async function PATCH(
     beneficiaryRelationship?: string | null;
     status?: PolicyStatus;
     pipelineStageId?: string;
+    lostReason?: string;
     carrierPlanId?: string | null;
     notes?: string | null;
     followUpAt?: string | null;
@@ -207,9 +209,12 @@ export async function PATCH(
   }
 
   if (syncedStageId !== undefined) {
-    await logStageChanges(syncedStageId, guard.session.user.id, [
-      { policyId: policy.id, fromStageId: existing.pipelineStageId },
-    ]);
+    await logStageChanges(
+      syncedStageId,
+      guard.session.user.id,
+      [{ policyId: policy.id, fromStageId: existing.pipelineStageId }],
+      typeof lostReason === "string" ? lostReason : null,
+    );
   }
 
   // Mirrors followUpAt onto the owning agent's calendar — set shows it as a
