@@ -34,6 +34,8 @@ export default async function AgentDashboardPage() {
         initialContacts={leads.map((l) => ({
           ...l,
           dateOfBirth: l.dateOfBirth?.toISOString() ?? null,
+          client2DateOfBirth: l.client2DateOfBirth?.toISOString() ?? null,
+          coverageEffectiveDate: l.coverageEffectiveDate?.toISOString() ?? null,
           createdAt: l.createdAt.toISOString(),
           updatedAt: l.updatedAt.toISOString(),
           openTaskCount: l.tasks.length,

@@ -40,6 +40,7 @@ import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
 import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
+import { SUITABILITY_FIELD_OPTIONS, SUITABILITY_FIELD_VALUES } from "@/lib/suitabilityFieldValues";
 import { AddContactModal } from "./AddContactModal";
 import { ImportModal } from "./ImportModal";
 import { FiltersDrawer } from "./FiltersDrawer";
@@ -315,7 +316,11 @@ export function ContactsPage({
       .catch(() => {});
   }, []);
   const allColumns = useMemo(
-    () => [...ALL_COLUMNS, ...customFields.map((f) => ({ key: customColumnKey(f.id), label: f.name }))],
+    () => [
+      ...ALL_COLUMNS,
+      ...SUITABILITY_FIELD_OPTIONS,
+      ...customFields.map((f) => ({ key: customColumnKey(f.id), label: f.name })),
+    ],
     [customFields],
   );
 
@@ -883,6 +888,10 @@ export function ContactsPage({
                         ) : (
                           "—"
                         ))}
+                      {key === "address" && (contact.address ?? "—")}
+                      {key === "mortgageAmount" && (contact.mortgageAmount ?? "—")}
+                      {key === "mortgageLender" && (contact.mortgageLender ?? "—")}
+                      {SUITABILITY_FIELD_VALUES[key] && (SUITABILITY_FIELD_VALUES[key](contact) ?? "—")}
                       {customColumnFieldId(key) &&
                         (contact.customFieldValues[customColumnFieldId(key)!] ?? "—")}
                     </td>

@@ -3,6 +3,8 @@
 // GoHighLevel's own per-board field picker. Name and Value always show and
 // aren't part of this list. Stored per-browser (not per account) since
 // it's a display preference, not business data.
+import { SUITABILITY_FIELD_OPTIONS } from "./suitabilityFieldValues";
+
 export type BookOfBusinessPhase = "LEAD" | "CLIENT";
 
 export const FIELD_OPTIONS: Record<
@@ -23,6 +25,7 @@ export const FIELD_OPTIONS: Record<
     { key: "employer", label: "Employer" },
     { key: "mortgageLender", label: "Mortgage Lender" },
     { key: "mortgageAmount", label: "Mortgage Amount" },
+    ...SUITABILITY_FIELD_OPTIONS,
   ],
   CLIENT: [
     { key: "phone", label: "Phone" },

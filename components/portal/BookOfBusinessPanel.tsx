@@ -54,6 +54,7 @@ import { BobFiltersDrawer } from "@/components/portal/bob/BobFiltersDrawer";
 import { PipelineAnalyticsPanel } from "@/components/portal/bob/PipelineAnalyticsPanel";
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
 import { useClickOutside } from "@/lib/useClickOutside";
+import { SUITABILITY_FIELD_VALUES, type SuitabilityFieldSource } from "@/lib/suitabilityFieldValues";
 
 type BobField = BobLeadFilterField | BobPolicyFilterField;
 const EMPTY_BOB_FILTER: BobFilterGroup<BobField> = { logic: "AND", conditions: [] };
@@ -87,7 +88,7 @@ type Stage = {
   isLostStage: boolean;
 };
 
-type OpportunityLead = {
+type OpportunityLead = SuitabilityFieldSource & {
   id: string;
   firstName: string;
   lastName: string;
@@ -141,6 +142,7 @@ const LEAD_FIELD_VALUES: Record<
   employer: (lead) => lead.employer,
   mortgageLender: (lead) => lead.mortgageLender,
   mortgageAmount: (lead) => lead.mortgageAmount,
+  ...SUITABILITY_FIELD_VALUES,
 };
 
 type OpportunityPolicy = SubmittedPolicy & {

@@ -1,6 +1,7 @@
 import { LeadStatus } from "@/lib/leadStatus";
 import { LeadType } from "@/lib/leadType";
 import type { FilterCondition, FilterField, FilterGroup } from "@/lib/contactFilters";
+import type { SuitabilityFieldSource } from "@/lib/suitabilityFieldValues";
 
 export type { FilterCondition, FilterField, FilterGroup };
 
@@ -8,7 +9,7 @@ export type PipelineStage = { id: string; name: string; systemKey: string | null
 
 // One row of the Contacts table — a subset of Lead plus the two relation
 // counts the table needs (tasks/notes), not the full detail-page record.
-export type ContactRow = {
+export type ContactRow = SuitabilityFieldSource & {
   id: string;
   firstName: string;
   lastName: string;
@@ -19,6 +20,9 @@ export type ContactRow = {
   age: number | null;
   leadType: LeadType;
   leadTypeOption: { label: string } | null;
+  address: string | null;
+  mortgageAmount: string | null;
+  mortgageLender: string | null;
   // fieldId -> value, flattened server-side from the Lead's own
   // CustomFieldValue rows — keyed by CustomFieldDefinition.id so a
   // toggled "custom:<fieldId>" column (see CUSTOM_COLUMN_PREFIX below)
@@ -63,6 +67,9 @@ export const ALL_COLUMNS = [
   { key: "lastActivity", label: "Last Activity" },
   { key: "tags", label: "Tags" },
   { key: "nextTask", label: "Next Task" },
+  { key: "address", label: "Address" },
+  { key: "mortgageAmount", label: "Mortgage Amount" },
+  { key: "mortgageLender", label: "Mortgage Lender" },
 ] as const;
 
 // A custom-field column's key, e.g. "custom:cm123abc" — lets the table
