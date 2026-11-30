@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { TagCombobox } from "./TagCombobox";
+import { OptionSelect, type AgencyOptionRow } from "./OptionSelect";
+import { isLeadType, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
 
 type Task = {
   id: string;
@@ -35,6 +37,8 @@ type DrawerContact = {
   email: string | null;
   tags: string[];
   source: string | null;
+  leadType: LeadType;
+  leadTypeOption: { id: string; label: string; key: string } | null;
 };
 
 // The Contacts table's row-click quick-view — editable fields/tags up top,
@@ -72,6 +76,8 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
           email: lead.email,
           tags: lead.tags ?? [],
           source: lead.source,
+          leadType: lead.leadType,
+          leadTypeOption: lead.leadTypeOption,
         });
         setNotes(lead.notes ?? []);
         const statusActivity: ActivityEntry[] = (lead.contactLogEntries ?? []).map(
@@ -115,6 +121,36 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tags: next }),
+    });
+  }
+
+  async function updateLeadType(option: AgencyOptionRow | null) {
+    if (!contact || !option) return;
+    // A built-in type (key is one of the 7 LeadType enum values) writes
+    // the legacy column; a custom AgencyOption has no enum slot for it —
+    // see Lead.leadTypeOptionId's own schema doc comment.
+    const payload = isLeadType(option.key)
+      ? { leadType: option.key }
+      : { leadTypeOptionId: option.id };
+    setContact({
+      ...contact,
+      leadType: isLeadType(option.key) ? option.key : contact.leadType,
+      leadTypeOption: isLeadType(option.key) ? null : option,
+    });
+    await fetch(`/api/agent/leads/${leadId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async function updateSource(option: AgencyOptionRow | null) {
+    if (!contact) return;
+    setContact({ ...contact, source: option?.label ?? null });
+    await fetch(`/api/agent/leads/${leadId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: option?.label ?? null }),
     });
   }
 
@@ -196,6 +232,35 @@ export function ContactDrawer({ leadId, onClose }: { leadId: string; onClose: ()
                 {formatPhone(contact.phone)}
               </a>
               {contact.email && <p className="text-sm text-muted">{contact.email}</p>}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                    Lead Type
+                  </label>
+                  <OptionSelect
+                    kind="LEAD_TYPE"
+                    value={
+                      contact.leadTypeOption ?? {
+                        id: "",
+                        label: LEAD_TYPE_LABELS[contact.leadType],
+                        key: contact.leadType,
+                      }
+                    }
+                    onChange={updateLeadType}
+                  />
+                </div>
+                <div>
+                  <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                    Source
+                  </label>
+                  <OptionSelect
+                    kind="LEAD_SOURCE"
+                    value={contact.source ? { id: "", label: contact.source, key: contact.source } : null}
+                    onChange={updateSource}
+                    placeholder="Select source…"
+                  />
+                </div>
+              </div>
               <div>
                 <label className="font-condensed mb-1.5 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
                   Tags

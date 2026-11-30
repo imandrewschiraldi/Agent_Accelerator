@@ -91,6 +91,7 @@ export async function GET(
         include: { agent: { select: { name: true } } },
       },
       pipelineStage: { select: { id: true, name: true, systemKey: true } },
+      leadTypeOption: { select: { id: true, label: true, key: true } },
       secondaryEmails: { orderBy: { createdAt: "asc" } },
       secondaryPhones: { orderBy: { createdAt: "asc" } },
     },
@@ -123,6 +124,7 @@ export async function PATCH(
     state,
     dateOfBirth,
     leadType,
+    leadTypeOptionId,
     address,
     income,
     existingCoverage,
@@ -152,6 +154,7 @@ export async function PATCH(
     state?: string;
     dateOfBirth?: string;
     leadType?: string;
+    leadTypeOptionId?: string | null;
     address?: string;
     // The Client Suitability Sheet (lib/f90Content.ts's P3_S2 step) — an
     // agent captures these live, on the lead's own detail page, while
@@ -209,6 +212,7 @@ export async function PATCH(
     state !== undefined ||
     dateOfBirth !== undefined ||
     leadType !== undefined ||
+    leadTypeOptionId !== undefined ||
     address !== undefined ||
     income !== undefined ||
     existingCoverage !== undefined ||
@@ -233,6 +237,18 @@ export async function PATCH(
   }
   if (leadType !== undefined && !isLeadType(leadType)) {
     return NextResponse.json({ error: "Invalid lead type" }, { status: 400 });
+  }
+  if (leadTypeOptionId) {
+    const option = await db.agencyOption.findFirst({
+      where: {
+        id: leadTypeOptionId,
+        kind: "LEAD_TYPE",
+        OR: [{ isGlobal: true }, { ownerId: guard.session.user.id }],
+      },
+    });
+    if (!option) {
+      return NextResponse.json({ error: "Invalid lead type" }, { status: 400 });
+    }
   }
   if (
     tobaccoStatus !== undefined &&
@@ -339,7 +355,16 @@ export async function PATCH(
     // Book of Business's "Add Opportunity" moving an existing contact into
     // a different product pipeline — a Lead only ever belongs to one at a
     // time today, so this reassigns rather than adds a second membership.
-    if (leadType !== undefined) editData.leadType = leadType;
+    // Picking a built-in type clears any previously-set custom
+    // leadTypeOptionId (see that field's own schema doc comment) so
+    // display doesn't keep preferring a stale custom selection; picking a
+    // custom option leaves the legacy `leadType` column untouched, since
+    // nothing reads it once leadTypeOptionId is set.
+    if (leadType !== undefined) {
+      editData.leadType = leadType;
+      editData.leadTypeOptionId = null;
+    }
+    if (leadTypeOptionId !== undefined) editData.leadTypeOptionId = leadTypeOptionId;
     // Client Suitability Sheet fields — a blank string clears the field,
     // same as dateOfBirth above, rather than being rejected as invalid.
     if (address !== undefined) editData.address = address.trim() || null;
@@ -536,6 +561,7 @@ export async function PATCH(
         include: { agent: { select: { name: true } } },
       },
       pipelineStage: { select: { id: true, name: true, systemKey: true } },
+      leadTypeOption: { select: { id: true, label: true, key: true } },
       secondaryEmails: { orderBy: { createdAt: "asc" } },
       secondaryPhones: { orderBy: { createdAt: "asc" } },
     },

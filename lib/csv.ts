@@ -337,13 +337,21 @@ export async function importLeadsFromCsv(
   fileContent: string,
   uploadedById: string,
   filename: string,
-  leadType: LeadType,
+  // Null only when every imported lead uses a custom AgencyOption (kind
+  // LEAD_TYPE) instead of a built-in type — see leadTypeOptionId below and
+  // Lead.leadTypeOptionId's own schema doc comment. Import.leadType and
+  // Lead.leadType both fall back to their schema default in that case,
+  // same as any other ambiguous historical row.
+  leadType: LeadType | null,
   mapping?: ColumnMapping,
   destination: "unassigned" | "vault" | "self" = "unassigned",
   // Required (and only meaningful) when destination is "self" — assigns
   // every imported lead straight to this agent instead of leaving it
   // unassigned or dropping it in the shared vault.
   assignToAgentId?: string,
+  // Set only when the picked Lead Type is a custom AgencyOption rather
+  // than one of the 7 built-in LeadType enum values.
+  leadTypeOptionId?: string | null,
 ) {
   const { rows, errors } = parseLeadsCsv(fileContent, mapping);
   const duplicates: DuplicateDetail[] = [];
@@ -420,7 +428,7 @@ export async function importLeadsFromCsv(
       filename,
       uploadedById,
       rowCount: uniqueRows.length,
-      leadType,
+      leadType: leadType ?? undefined,
     },
   });
 
@@ -439,7 +447,8 @@ export async function importLeadsFromCsv(
         phone: row.phone,
         dateOfBirth: row.dateOfBirth,
         state: row.state,
-        leadType,
+        leadType: leadType ?? undefined,
+        leadTypeOptionId: leadTypeOptionId ?? undefined,
         isVaulted: isVault,
         vaultOrigin: isVault,
         sourceImportId: importRecord.id,

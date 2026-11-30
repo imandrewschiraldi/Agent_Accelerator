@@ -6,25 +6,10 @@ import { X } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
-import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { isLeadType, type LeadType } from "@/lib/leadType";
 import { TagCombobox } from "./TagCombobox";
+import { OptionSelect, type AgencyOptionRow } from "./OptionSelect";
 
-const SOURCE_OPTIONS = [
-  "Facebook Ad",
-  "Direct Mail",
-  "Digital",
-  "Aged Lead",
-  "Referral",
-  "Goat Leads",
-  "FOMO Leads",
-  "Titan Leads",
-  "Aria",
-  "Proven Lead Solutions",
-  "I Love Leads",
-  "VA Appointment",
-  "SMS Appointment",
-  "Other",
-];
 const PHONE_TYPES = ["MOBILE", "HOME", "WORK", "OTHER"] as const;
 
 type DuplicateMatch = { id: string; firstName: string; lastName: string; email: string | null; phone: string } | null;
@@ -41,14 +26,14 @@ export function AddContactModal({
     lastName: "",
     phone: "",
     email: "",
-    leadType: "" as LeadType | "",
-    source: "",
     address: "",
     city: "",
     state: "",
     zip: "",
     dndAll: false,
   });
+  const [leadTypeOption, setLeadTypeOption] = useState<AgencyOptionRow | null>(null);
+  const [sourceOption, setSourceOption] = useState<AgencyOptionRow | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [secondaryEmails, setSecondaryEmails] = useState<string[]>([]);
   const [secondaryPhones, setSecondaryPhones] = useState<{ value: string; type: string }[]>([]);
@@ -75,13 +60,28 @@ export function AddContactModal({
     setError(null);
     if (!form.firstName.trim()) return setError("Name is required.");
     if (!form.phone.trim()) return setError("Phone is required.");
-    if (!form.leadType) return setError("Lead type is required.");
+    if (!leadTypeOption) return setError("Lead type is required.");
     setSaving(true);
     try {
+      // A built-in type (one of the 7 LeadType enum values, seeded with
+      // its exact enum value as `key` — see the seed route's own comment)
+      // writes the legacy `leadType` column; a custom one (e.g. "Truckers")
+      // has no enum slot for it and writes leadTypeOptionId instead. See
+      // Lead.leadTypeOptionId's own schema doc comment.
+      const leadTypePayload = isLeadType(leadTypeOption.key)
+        ? { leadType: leadTypeOption.key as LeadType }
+        : { leadTypeOptionId: leadTypeOption.id };
       const res = await fetch("/api/agent/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, tags, secondaryEmails, secondaryPhones }),
+        body: JSON.stringify({
+          ...form,
+          ...leadTypePayload,
+          source: sourceOption?.label ?? "",
+          tags,
+          secondaryEmails,
+          secondaryPhones,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -256,32 +256,24 @@ export function AddContactModal({
           <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
             Lead type <span className="text-red-light">*</span>
           </label>
-          <Select
-            value={form.leadType}
-            onChange={(e) => setForm({ ...form, leadType: e.target.value as LeadType })}
-            required
-          >
-            <option value="">Select lead type…</option>
-            {LEAD_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {LEAD_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </Select>
+          <OptionSelect
+            kind="LEAD_TYPE"
+            value={leadTypeOption}
+            onChange={setLeadTypeOption}
+            placeholder="Select lead type…"
+          />
         </div>
 
         <div>
           <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
             Source
           </label>
-          <Select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}>
-            <option value="">Select source…</option>
-            {SOURCE_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </Select>
+          <OptionSelect
+            kind="LEAD_SOURCE"
+            value={sourceOption}
+            onChange={setSourceOption}
+            placeholder="Select source…"
+          />
         </div>
 
         <div>

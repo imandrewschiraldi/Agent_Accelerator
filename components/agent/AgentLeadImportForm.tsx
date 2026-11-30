@@ -7,8 +7,9 @@ import { sniffCsvHeaders } from "@/lib/csvHeaders";
 import { guessMapping, mappingIsComplete, type MappingState } from "@/lib/csvMapping";
 import { ColumnSelect } from "@/components/shared/ColumnSelect";
 import { FileDropZone } from "@/components/shared/FileDropZone";
-import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { isLeadType } from "@/lib/leadType";
 import type { SmartList } from "@/components/agent/contacts/types";
+import { OptionSelect, type AgencyOptionRow } from "@/components/agent/contacts/OptionSelect";
 
 type ImportResult = {
   imported: number;
@@ -39,7 +40,7 @@ export function AgentLeadImportForm({
   const [headers, setHeaders] = useState<string[] | null>(null);
   const [previewFilename, setPreviewFilename] = useState("");
   const [mapping, setMapping] = useState<MappingState | null>(null);
-  const [leadType, setLeadType] = useState<LeadType | "">("");
+  const [leadTypeOption, setLeadTypeOption] = useState<AgencyOptionRow | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [addToSmartList, setAddToSmartList] = useState(false);
@@ -65,7 +66,7 @@ export function AgentLeadImportForm({
 
   async function submit() {
     const file = fileRef.current?.files?.[0];
-    if (!file || !mappingIsComplete(mapping) || !leadType) return;
+    if (!file || !mappingIsComplete(mapping) || !leadTypeOption) return;
 
     setLoading(true);
     setError(null);
@@ -73,7 +74,15 @@ export function AgentLeadImportForm({
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("leadType", leadType);
+    // A built-in type (its key is one of the 7 LeadType enum values, see
+    // the seed route's own comment) posts the legacy field name; a custom
+    // AgencyOption posts its id instead — see Lead.leadTypeOptionId's own
+    // schema doc comment for why there's no single unified field.
+    if (isLeadType(leadTypeOption.key)) {
+      formData.append("leadType", leadTypeOption.key);
+    } else {
+      formData.append("leadTypeOptionId", leadTypeOption.id);
+    }
     formData.append(
       "mapping",
       JSON.stringify({
@@ -118,7 +127,7 @@ export function AgentLeadImportForm({
       if (fileRef.current) fileRef.current.value = "";
       setHeaders(null);
       setMapping(null);
-      setLeadType("");
+      setLeadTypeOption(null);
       setPreviewFilename("");
       setAddToSmartList(false);
       setSmartListName("");
@@ -141,19 +150,13 @@ export function AgentLeadImportForm({
 
       <label className="block">
         <span className="mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">Lead Type</span>
-        <select
-          value={leadType}
-          onChange={(e) => setLeadType(e.target.value as LeadType)}
+        <OptionSelect
+          kind="LEAD_TYPE"
+          value={leadTypeOption}
+          onChange={setLeadTypeOption}
+          placeholder="Select lead type..."
           disabled={loading}
-          className="h-10 w-full rounded-lg border-copper-focus-gradient bg-surface px-3 text-sm text-foreground focus:outline-none disabled:opacity-50"
-        >
-          <option value="">Select lead type...</option>
-          {LEAD_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {LEAD_TYPE_LABELS[t]}
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <FileDropZone
@@ -257,7 +260,7 @@ export function AgentLeadImportForm({
         </div>
       )}
 
-      <Button onClick={submit} disabled={loading || !leadType || !mappingIsComplete(mapping)}>
+      <Button onClick={submit} disabled={loading || !leadTypeOption || !mappingIsComplete(mapping)}>
         {loading ? "Importing..." : "Import Leads"}
       </Button>
 

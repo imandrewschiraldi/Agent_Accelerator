@@ -174,6 +174,8 @@ export async function POST(req: NextRequest) {
   let state =
     typeof body?.state === "string" ? body.state.trim().toUpperCase() : "";
   const leadType = body?.leadType;
+  const leadTypeOptionId =
+    typeof body?.leadTypeOptionId === "string" ? body.leadTypeOptionId : null;
   const dateOfBirth =
     typeof body?.dateOfBirth === "string" ? body.dateOfBirth.trim() : "";
 
@@ -188,11 +190,27 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  if (!isLeadType(leadType)) {
+  // A built-in type writes the legacy `leadType` enum column directly; a
+  // custom AgencyOption (kind LEAD_TYPE) has no enum slot for it — see
+  // Lead.leadTypeOptionId's own schema doc comment — so it's validated and
+  // linked by id instead, leaving `leadType` at its schema default.
+  if (!isLeadType(leadType) && !leadTypeOptionId) {
     return NextResponse.json(
       { error: "A valid lead type is required" },
       { status: 400 },
     );
+  }
+  if (leadTypeOptionId) {
+    const option = await db.agencyOption.findFirst({
+      where: {
+        id: leadTypeOptionId,
+        kind: "LEAD_TYPE",
+        OR: [{ isGlobal: true }, { ownerId: guard.session.user.id }],
+      },
+    });
+    if (!option) {
+      return NextResponse.json({ error: "Invalid lead type" }, { status: 400 });
+    }
   }
 
   // Falls back to the agent's own primary licensed state when the form
@@ -235,7 +253,8 @@ export async function POST(req: NextRequest) {
       lastName,
       phone,
       state,
-      leadType,
+      ...(isLeadType(leadType) ? { leadType } : {}),
+      ...(leadTypeOptionId ? { leadTypeOptionId } : {}),
       dateOfBirth: parsedDob,
       leadNumber,
       pipelineStageId,
