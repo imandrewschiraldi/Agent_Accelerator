@@ -17,6 +17,7 @@ import {
   Phone as PhoneIcon,
   Plus,
   Search,
+  SearchX,
   Settings2,
   StickyNote,
   Tag as TagIcon,
@@ -645,12 +646,65 @@ function StageTitle({ name }: { name: string }) {
   );
 }
 
+const DEFAULT_COLUMN_WIDTH = 288; // px — matches the old fixed w-72
+const MIN_COLUMN_WIDTH = 220;
+const MAX_COLUMN_WIDTH = 520;
+
+/** The draggable strip on a column's right edge — same affordance
+ *  GoHighLevel's own board uses ("hover in between stages to resize"):
+ *  a thin hit area that turns into a visible divider plus a col-resize
+ *  cursor on hover, and drags that column's own width directly (columns
+ *  don't share space with each other — the board just scrolls
+ *  horizontally — so resizing one never affects its neighbors). */
+function ColumnResizeHandle({
+  onResize,
+}: {
+  onResize: (deltaX: number) => void;
+}) {
+  function handlePointerDown(e: React.PointerEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    let lastX = e.clientX;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    function handleMove(ev: PointerEvent) {
+      const delta = ev.clientX - lastX;
+      lastX = ev.clientX;
+      if (delta !== 0) onResize(delta);
+    }
+    function handleUp() {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+    }
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+  }
+
+  return (
+    <div
+      onPointerDown={handlePointerDown}
+      className="group absolute top-0 -right-[3px] bottom-0 z-10 w-[6px] cursor-col-resize touch-none"
+    >
+      <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent group-hover:bg-copper-dim-gradient" />
+      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] whitespace-nowrap text-muted opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+        Drag to resize
+      </div>
+    </div>
+  );
+}
+
 function BoardColumn({
   stage,
   count,
   totalValue,
   collapsed,
   onToggleCollapsed,
+  width,
+  onResize,
+  pipelineHasItems,
   children,
 }: {
   stage: Stage;
@@ -658,6 +712,14 @@ function BoardColumn({
   totalValue: string | null;
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  width: number;
+  onResize: (deltaX: number) => void;
+  // Whether this pipeline has any opportunities at all, in any stage — not
+  // this column's own count. GoHighLevel shades every column the same way
+  // once the pipeline has something in it anywhere, including a stage
+  // that's personally empty; only a completely empty pipeline (every
+  // column at zero) stays flat.
+  pipelineHasItems: boolean;
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
@@ -695,12 +757,19 @@ function BoardColumn({
   return (
     <div
       ref={setNodeRef}
+      style={{ width }}
       className={cn(
-        "flex w-72 shrink-0 flex-col border-r border-border/60 pr-3 transition-colors last:border-r-0",
+        "relative flex shrink-0 flex-col border-r border-border/60 pr-3 transition-colors last:border-r-0",
         isOver && "bg-surface2/50",
       )}
     >
-      <div className="flex items-start justify-between gap-2 px-1 py-2.5">
+      <ColumnResizeHandle onResize={onResize} />
+      <div
+        className={cn(
+          "flex items-start justify-between gap-2 px-2.5 py-2.5",
+          pipelineHasItems && "mb-2 rounded-lg bg-surface2",
+        )}
+      >
         <div className="min-w-0">
           <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
             <StageTitle name={stage.name} />
@@ -720,8 +789,55 @@ function BoardColumn({
           <ChevronLeft className="h-4 w-4" />
         </button>
       </div>
-      <div className="flex min-h-[48px] flex-1 flex-col gap-2 px-1 pt-1 pb-2.5">
+      <div
+        className={cn(
+          "flex min-h-[48px] flex-1 flex-col gap-2 px-2.5 pt-1 pb-2.5",
+          pipelineHasItems && "rounded-lg bg-surface2",
+        )}
+      >
         {children}
+      </div>
+    </div>
+  );
+}
+
+/** Replaces the whole board's columns when nothing currently matches — same
+ *  as GoHighLevel's own board, which drops the per-column card areas for one
+ *  centered "nothing here" panel the moment every stage comes up empty,
+ *  whether that's because filters/search exclude everything or because the
+ *  pipeline genuinely has nothing in it yet. The stage header row above it
+ *  still renders normally (see the board view below), each one correctly
+ *  showing "0 opportunities" — this just replaces what would otherwise be a
+ *  wall of empty card areas underneath. */
+function BoardEmptyState({
+  onUpdateFilters,
+  onClearFilters,
+}: {
+  onUpdateFilters: () => void;
+  onClearFilters: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-20 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface2">
+        <SearchX className="h-7 w-7 text-muted" />
+      </div>
+      <div>
+        <p className="font-condensed text-sm font-extrabold text-white uppercase">
+          No opportunities match the current filters
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          Try updating or clearing your filters to find opportunities.
+        </p>
+      </div>
+      <div className="mt-1 flex items-center gap-2">
+        <Button variant="primary" onClick={onUpdateFilters}>
+          <Filter className="h-3.5 w-3.5" />
+          Update filters
+        </Button>
+        <Button variant="ghost" onClick={onClearFilters}>
+          <X className="h-3.5 w-3.5" />
+          Clear filters
+        </Button>
       </div>
     </div>
   );
@@ -732,6 +848,19 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [leadType, setLeadType] = useState<LeadType>(LEAD_TYPES[0]);
   const [view, setView] = useState<ViewMode>("board");
   const [collapsedStages, setCollapsedStages] = useState<Set<string>>(new Set());
+  // Per-stage board column width, in px — only the columns a viewer has
+  // actually dragged get an entry; every other one keeps the default.
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  function resizeColumn(stageId: string, deltaX: number) {
+    setColumnWidths((prev) => {
+      const current = prev[stageId] ?? DEFAULT_COLUMN_WIDTH;
+      const next = Math.min(
+        MAX_COLUMN_WIDTH,
+        Math.max(MIN_COLUMN_WIDTH, current + deltaX),
+      );
+      return { ...prev, [stageId]: next };
+    });
+  }
   const [stages, setStages] = useState<Stage[]>([]);
   const [leads, setLeads] = useState<OpportunityLead[]>([]);
   const [policies, setPolicies] = useState<OpportunityPolicy[]>([]);
@@ -1657,61 +1786,93 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
       {loading ? (
         <p className="text-sm text-muted">Loading...</p>
       ) : view === "board" ? (
-        <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-          <div className="flex overflow-x-auto pb-2">
-            {stages.map((stage) => {
-              const stageItems = columns.get(stage.id) ?? [];
-              const totalValue =
-                stageItems.length === 0
-                  ? null
-                  : formatCurrency(
-                      phase === "CLIENT"
-                        ? (stageItems as OpportunityPolicy[]).reduce(
-                            (sum, p) => sum + Number(p.annualPremium),
-                            0,
-                          )
-                        : stageItems.length * DEFAULT_LEAD_VALUE,
-                    );
-              return (
-                <BoardColumn
+        items.length === 0 ? (
+          <div>
+            <div className="flex overflow-x-auto">
+              {stages.map((stage) => (
+                <div
                   key={stage.id}
-                  stage={stage}
-                  count={stageItems.length}
-                  totalValue={totalValue}
-                  collapsed={collapsedStages.has(stage.id)}
-                  onToggleCollapsed={() =>
-                    setCollapsedStages((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(stage.id)) next.delete(stage.id);
-                      else next.add(stage.id);
-                      return next;
-                    })
-                  }
+                  style={{ width: columnWidths[stage.id] ?? DEFAULT_COLUMN_WIDTH }}
+                  className="shrink-0 border-r border-border/60 px-2.5 py-2.5 last:border-r-0"
                 >
-                  {stageItems.map((item) =>
-                    phase === "LEAD" ? (
-                      <LeadCard
-                        key={item.id}
-                        lead={item as OpportunityLead}
-                        fields={fields}
-                        onOpen={() => router.push(`/agent/leads/${item.id}`)}
-                      />
-                    ) : (
-                      <PolicyCard
-                        key={item.id}
-                        policy={item as OpportunityPolicy}
-                        fields={fields}
-                        onOpen={() =>
-                          setEditingPolicy(item as OpportunityPolicy)
-                        }
-                      />
-                    ),
-                  )}
-                </BoardColumn>
-              );
-            })}
+                  <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
+                    <StageTitle name={stage.name} />
+                  </h3>
+                  <p className="mt-0.5 text-[11px] font-semibold text-muted">
+                    0 opportunities
+                  </p>
+                </div>
+              ))}
+            </div>
+            <BoardEmptyState
+              onUpdateFilters={() => setShowFilters(true)}
+              onClearFilters={() => {
+                setSearch("");
+                setFilterGroup(EMPTY_BOB_FILTER);
+                loadOpportunities({ filters: EMPTY_BOB_FILTER });
+              }}
+            />
           </div>
-        </DndContext>
+        ) : (
+          <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+            <div className="flex overflow-x-auto pb-2">
+              {stages.map((stage) => {
+                const stageItems = columns.get(stage.id) ?? [];
+                const totalValue =
+                  stageItems.length === 0
+                    ? null
+                    : formatCurrency(
+                        phase === "CLIENT"
+                          ? (stageItems as OpportunityPolicy[]).reduce(
+                              (sum, p) => sum + Number(p.annualPremium),
+                              0,
+                            )
+                          : stageItems.length * DEFAULT_LEAD_VALUE,
+                      );
+                return (
+                  <BoardColumn
+                    key={stage.id}
+                    stage={stage}
+                    count={stageItems.length}
+                    totalValue={totalValue}
+                    collapsed={collapsedStages.has(stage.id)}
+                    onToggleCollapsed={() =>
+                      setCollapsedStages((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(stage.id)) next.delete(stage.id);
+                        else next.add(stage.id);
+                        return next;
+                      })
+                    }
+                    width={columnWidths[stage.id] ?? DEFAULT_COLUMN_WIDTH}
+                    onResize={(deltaX) => resizeColumn(stage.id, deltaX)}
+                    pipelineHasItems={allItems.length > 0}
+                  >
+                    {stageItems.map((item) =>
+                      phase === "LEAD" ? (
+                        <LeadCard
+                          key={item.id}
+                          lead={item as OpportunityLead}
+                          fields={fields}
+                          onOpen={() => router.push(`/agent/leads/${item.id}`)}
+                        />
+                      ) : (
+                        <PolicyCard
+                          key={item.id}
+                          policy={item as OpportunityPolicy}
+                          fields={fields}
+                          onOpen={() =>
+                            setEditingPolicy(item as OpportunityPolicy)
+                          }
+                        />
+                      ),
+                    )}
+                  </BoardColumn>
+                );
+              })}
+            </div>
+          </DndContext>
+        )
       ) : view === "analytics" ? (
         <PipelineAnalyticsPanel phase={phase} leadType={leadType} />
       ) : phase === "LEAD" ? (
