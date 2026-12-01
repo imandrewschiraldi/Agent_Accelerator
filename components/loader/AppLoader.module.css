@@ -1,0 +1,189 @@
+/* Ported 1:1 from the provided agent-accelerator-loader.html (see its own
+   header comment for the design brief) — only the outermost scoping changed:
+   this now overlays on top of the real app instead of being the whole
+   document, so html/body's own background/overflow aren't touched, and the
+   --S/--gold/--hot custom properties live on .overlay instead of :root so
+   they never leak into the rest of the page. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000;
+  overflow: hidden;
+  --S: min(100vw, 100vh);
+  --gold: #ffb35c;
+  --hot: #fff1d6;
+}
+
+.stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: var(--S);
+  height: var(--S);
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  font: 500 max(9px, calc(var(--S) * 0.017)) / 1.2 var(--font-ibm-plex-mono), ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  color: rgba(255, 186, 110, 0.78);
+  text-shadow: 0 0 8px rgba(255, 120, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  padding: 0.9em 1.1em;
+  white-space: nowrap;
+}
+.hud b {
+  font-weight: 500;
+  color: var(--hot);
+}
+.hud::before {
+  content: "";
+  position: absolute;
+  width: 1.6em;
+  height: 1.6em;
+  border: 1px solid rgba(255, 150, 60, 0.6);
+}
+.tl {
+  left: 5%;
+  top: 5%;
+}
+.tl::before {
+  left: 0;
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+.tr {
+  right: 5%;
+  top: 5%;
+  text-align: right;
+  align-items: flex-end;
+}
+.tr::before {
+  right: 0;
+  top: 0;
+  border-left: 0;
+  border-bottom: 0;
+}
+.bl {
+  left: 5%;
+  bottom: 5%;
+}
+.bl::before {
+  left: 0;
+  bottom: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.br {
+  right: 5%;
+  bottom: 5%;
+  text-align: right;
+  align-items: flex-end;
+}
+.br::before {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+}
+.on .hud {
+  opacity: 1;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--S) * 0.022);
+  pointer-events: none;
+}
+.center::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--S) * 0.72);
+  height: calc(var(--S) * 0.26);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+}
+
+.word {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--S) * 0.016);
+  font-family: var(--font-michroma), system-ui, sans-serif;
+  color: var(--hot);
+  white-space: nowrap;
+  -webkit-text-stroke: 1px rgba(150, 55, 0, 0.5);
+  paint-order: stroke fill;
+  min-height: 1em;
+  text-shadow:
+    0 0 2px #ffa030,
+    0 0 12px rgba(255, 125, 0, 0.95),
+    0 0 30px rgba(255, 100, 0, 0.65),
+    0 0 60px rgba(255, 90, 0, 0.4);
+}
+.w1 {
+  font-size: calc(var(--S) * 0.044);
+  line-height: 1;
+  letter-spacing: 0.16em;
+  margin-right: -0.16em;
+  min-height: 1em;
+}
+.w2 {
+  font-size: calc(var(--S) * 0.024);
+  line-height: 1;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+  color: #ffd9a8;
+  min-height: 1em;
+}
+.status {
+  position: relative;
+  font: 500 max(9px, calc(var(--S) * 0.017)) / 1 var(--font-ibm-plex-mono), ui-monospace, monospace;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+  color: rgba(255, 190, 120, 0.9);
+  text-shadow: 0 0 10px rgba(255, 120, 0, 0.7);
+  min-height: 1em;
+}
+.status i {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px #ff8a00;
+  margin-right: 0.8em;
+  vertical-align: 0.08em;
+  animation: blink 1.4s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status i {
+    animation: none;
+  }
+}

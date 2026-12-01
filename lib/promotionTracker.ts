@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { rangeSince } from "@/lib/dashboardRange";
+import { parseCompLevelNumber } from "@/lib/commission";
 import {
   RANK_LADDER,
   type RankCode,
@@ -8,6 +9,7 @@ import {
   rankByCode,
   nextRankOf,
   meetsDownlineRequirement,
+  rankForCompLevelPercent,
 } from "@/lib/promotionRanks";
 
 type PromotionNode = {
@@ -73,10 +75,11 @@ function evaluateRank(
 async function loadHierarchyVolumes(): Promise<{
   childrenByManager: Map<string, string[]>;
   personalVolumeById: Map<string, number>;
+  floorRankById: Map<string, RankCode>;
 }> {
   const yearStart = rangeSince("ytd")!;
   const [users, grouped] = await Promise.all([
-    db.user.findMany({ select: { id: true, managerId: true } }),
+    db.user.findMany({ select: { id: true, managerId: true, compLevel: true } }),
     db.policy.groupBy({
       by: ["agentId"],
       where: {
@@ -91,8 +94,10 @@ async function loadHierarchyVolumes(): Promise<{
 
   const childrenByManager = new Map<string, string[]>();
   const personalVolumeById = new Map<string, number>();
+  const floorRankById = new Map<string, RankCode>();
   for (const u of users) {
     personalVolumeById.set(u.id, 0);
+    floorRankById.set(u.id, rankForCompLevelPercent(parseCompLevelNumber(u.compLevel)));
     if (!u.managerId) continue;
     const siblings = childrenByManager.get(u.managerId);
     if (siblings) siblings.push(u.id);
@@ -102,7 +107,7 @@ async function loadHierarchyVolumes(): Promise<{
     if (g.agentId) personalVolumeById.set(g.agentId, Number(g._sum.annualPremium ?? 0));
   }
 
-  return { childrenByManager, personalVolumeById };
+  return { childrenByManager, personalVolumeById, floorRankById };
 }
 
 /** Computes every user's rank in one pass, leaves (no downline) first —
@@ -111,11 +116,15 @@ async function loadHierarchyVolumes(): Promise<{
  *  telescopes the same way: each node's team volume is its own personal
  *  volume plus the sum of its direct children's ALREADY-ROLLED-UP team
  *  volumes, so every descendant is only counted once however deep the tree
- *  goes. */
+ *  goes. Each node's final rank is never below its own Profile Comp
+ *  Level's floor (floorRankById) — a veteran hire's admin-set starting
+ *  rank counts toward their manager's downline composition requirements
+ *  the same as one they actually produced their way up to. */
 function computeAllRanks(
   allIds: string[],
   childrenByManager: Map<string, string[]>,
   personalVolumeById: Map<string, number>,
+  floorRankById: Map<string, RankCode>,
 ): Map<string, PromotionNode> {
   const result = new Map<string, PromotionNode>();
   const visiting = new Set<string>();
@@ -144,7 +153,9 @@ function computeAllRanks(
     const writerCount =
       (personalVolume > 0 ? 1 : 0) + childNodes.reduce((sum, c) => sum + c.writerCount, 0);
     const directReportRanks = childIds.map((id) => result.get(id)!.rank);
-    const rank = evaluateRank(personalVolume, teamVolume, writerCount, directReportRanks);
+    const computedRank = evaluateRank(personalVolume, teamVolume, writerCount, directReportRanks);
+    const floorRank = floorRankById.get(userId) ?? RANK_LADDER[0].code;
+    const rank = rankOrder(floorRank) > rankOrder(computedRank) ? floorRank : computedRank;
 
     const node: PromotionNode = { personalVolume, teamVolume, writerCount, rank };
     visiting.delete(userId);
@@ -180,9 +191,9 @@ export type PromotionStatus = {
 };
 
 export async function getPromotionStatus(agentId: string): Promise<PromotionStatus> {
-  const { childrenByManager, personalVolumeById } = await loadHierarchyVolumes();
+  const { childrenByManager, personalVolumeById, floorRankById } = await loadHierarchyVolumes();
   const allIds = [...personalVolumeById.keys()];
-  const nodes = computeAllRanks(allIds, childrenByManager, personalVolumeById);
+  const nodes = computeAllRanks(allIds, childrenByManager, personalVolumeById, floorRankById);
 
   const node = nodes.get(agentId) ?? {
     personalVolume: 0,

@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow } from "next/font/google";
+import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
+import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
 import "./globals.css";
 
 const barlowCondensed = Barlow_Condensed({
@@ -14,6 +15,20 @@ const barlow = Barlow({
   variable: "--font-barlow",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
+});
+
+// Used only by the boot-animation loader (components/loader/AppLoader.tsx) —
+// its wordmark and HUD readouts.
+const michroma = Michroma({
+  variable: "--font-michroma",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: "--font-ibm-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -60,7 +75,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first
@@ -82,7 +97,9 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <Providers session={session}>{children}</Providers>
+        <AppLoaderGate>
+          <Providers session={session}>{children}</Providers>
+        </AppLoaderGate>
       </body>
     </html>
   );

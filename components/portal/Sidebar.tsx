@@ -802,7 +802,11 @@ export function Sidebar({
           className="flex shrink-0 items-center justify-between pr-3 pl-7"
           style={{ height: HEADER_HEIGHT }}
         >
-          <Link
+          {/* A plain <a>, not Link — this is the app's "reboot to home"
+              button, so it should force a real page load (replaying the
+              boot-animation loader in the root layout) rather than a
+              client-side route swap. */}
+          <a
             href="/overview"
             className="block shrink-0"
             onClick={onCloseMobile}
@@ -815,7 +819,7 @@ export function Sidebar({
               className="h-12 w-auto"
               priority
             />
-          </Link>
+          </a>
           <button
             type="button"
             onClick={onCloseMobile}

@@ -27,6 +27,13 @@ export type RankDef = {
   /** Display string for the override percentage — a plain number for every
    *  rank except Senior Partner's "140/145%". */
   overrideLabel: string;
+  /** The same override as a plain number — Senior Partner's "140/145%"
+   *  uses its lower bound (140), since reaching the upper one still clears
+   *  this rank's own floor. Used to translate an agent's admin-set
+   *  Profile Comp Level (User.compLevel, the same field commissions are
+   *  actually calculated from) into a starting rank — see
+   *  rankForCompLevelPercent below. */
+  overridePercent: number;
   /** Lower ranks (Associate through Elite Producer) are judged on the
    *  agent's own issued volume alone. Director and up are judged on team
    *  volume (their own + their whole downline's) instead. */
@@ -55,15 +62,16 @@ export type RankDef = {
 
 // Ordered bottom to top — index in this array is the rank's "level".
 export const RANK_LADDER: RankDef[] = [
-  { code: "A", label: "Associate", overrideLabel: "70%", volumeType: "PERSONAL", threshold: 0 },
-  { code: "JA", label: "Junior Associate", overrideLabel: "75%", volumeType: "PERSONAL", threshold: 10_000 },
-  { code: "SA", label: "Senior Associate", overrideLabel: "80%", volumeType: "PERSONAL", threshold: 15_000 },
-  { code: "TP", label: "Top Producer", overrideLabel: "85%", volumeType: "PERSONAL", threshold: 20_000 },
-  { code: "EP", label: "Elite Producer", overrideLabel: "90%", volumeType: "PERSONAL", threshold: 25_000 },
+  { code: "A", label: "Associate", overrideLabel: "70%", overridePercent: 70, volumeType: "PERSONAL", threshold: 0 },
+  { code: "JA", label: "Junior Associate", overrideLabel: "75%", overridePercent: 75, volumeType: "PERSONAL", threshold: 10_000 },
+  { code: "SA", label: "Senior Associate", overrideLabel: "80%", overridePercent: 80, volumeType: "PERSONAL", threshold: 15_000 },
+  { code: "TP", label: "Top Producer", overrideLabel: "85%", overridePercent: 85, volumeType: "PERSONAL", threshold: 20_000 },
+  { code: "EP", label: "Elite Producer", overrideLabel: "90%", overridePercent: 90, volumeType: "PERSONAL", threshold: 25_000 },
   {
     code: "D",
     label: "Director",
     overrideLabel: "95%",
+    overridePercent: 95,
     volumeType: "TEAM",
     threshold: 50_000,
     altPersonalThreshold: 40_000,
@@ -74,6 +82,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "SD",
     label: "Sales Director",
     overrideLabel: "100%",
+    overridePercent: 100,
     volumeType: "TEAM",
     threshold: 100_000,
     altPersonalThreshold: 60_000,
@@ -83,6 +92,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "RSD",
     label: "Regional Sales Director",
     overrideLabel: "105%",
+    overridePercent: 105,
     volumeType: "TEAM",
     threshold: 150_000,
     downlineRequirement: { D: 3 },
@@ -91,6 +101,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "NSD",
     label: "National Sales Director",
     overrideLabel: "110%",
+    overridePercent: 110,
     volumeType: "TEAM",
     threshold: 200_000,
     downlineRequirement: { SD: 1, D: 2 },
@@ -99,6 +110,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "EMD",
     label: "Executive Marketing Director",
     overrideLabel: "115%",
+    overridePercent: 115,
     volumeType: "TEAM",
     threshold: 350_000,
     downlineRequirement: { RSD: 1, SD: 1, D: 2 },
@@ -107,6 +119,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "AMB",
     label: "Ambassador",
     overrideLabel: "120%",
+    overridePercent: 120,
     volumeType: "TEAM",
     threshold: 500_000,
     downlineRequirement: { NSD: 1, RSD: 1, SD: 1, D: 1 },
@@ -115,6 +128,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "PC",
     label: "Presidential Council",
     overrideLabel: "125%",
+    overridePercent: 125,
     volumeType: "TEAM",
     threshold: 750_000,
     downlineRequirement: { EMD: 1, NSD: 1, SD: 1, D: 2 },
@@ -123,6 +137,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "CH",
     label: "Chairman Council",
     overrideLabel: "130%",
+    overridePercent: 130,
     volumeType: "TEAM",
     threshold: 1_250_000,
     downlineRequirement: { AMB: 1, EMD: 1, SD: 1, D: 5 },
@@ -131,6 +146,7 @@ export const RANK_LADDER: RankDef[] = [
     code: "JP",
     label: "Junior Partner",
     overrideLabel: "135%",
+    overridePercent: 135,
     volumeType: "TEAM",
     threshold: 2_000_000,
     downlineRequirement: { AMB: 2, EMD: 2, SD: 2, D: 5 },
@@ -139,11 +155,28 @@ export const RANK_LADDER: RankDef[] = [
     code: "SP",
     label: "Senior Partner",
     overrideLabel: "140/145%",
+    overridePercent: 140,
     volumeType: "TEAM",
     threshold: 3_000_000,
     downlineRequirement: { AMB: 3, EMD: 3, SD: 3, D: 5 },
   },
 ];
+
+/** Translates an agent's admin-set Profile Comp Level (User.compLevel,
+ *  parsed via parseCompLevelNumber — the same number commissions are
+ *  actually calculated from) into a starting rank: the highest rank whose
+ *  own override is at or below it. A veteran hire brought on at, say, a
+ *  110% comp level starts the ladder at National Sales Director instead of
+ *  grinding back up from Associate. Null/unparseable input (no Comp Level
+ *  set yet) returns the bottom rung, same as a brand-new agent. */
+export function rankForCompLevelPercent(percent: number | null): RankCode {
+  let floor: RankCode = RANK_LADDER[0].code;
+  if (percent === null) return floor;
+  for (const rank of RANK_LADDER) {
+    if (rank.overridePercent <= percent) floor = rank.code;
+  }
+  return floor;
+}
 
 const RANK_ORDER: Record<RankCode, number> = Object.fromEntries(
   RANK_LADDER.map((r, i) => [r.code, i]),

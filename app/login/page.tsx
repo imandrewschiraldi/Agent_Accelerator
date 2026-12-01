@@ -2,14 +2,12 @@
 
 import { useState, FormEvent } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { TOUR_STORAGE_KEY } from "@/components/tour/TourProvider";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -42,8 +40,11 @@ export default function LoginPage() {
       // Private browsing / storage disabled — harmless to skip.
     }
 
-    router.push("/");
-    router.refresh();
+    // A hard navigation, not router.push — this is a real page load of "/",
+    // which is what makes the boot-animation loader (mounted in the root
+    // layout) play again on the way into the dashboard, the same as it
+    // does on any other full refresh.
+    window.location.href = "/";
   }
 
   return (
