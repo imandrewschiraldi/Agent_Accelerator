@@ -4,9 +4,9 @@ export default function ScriptsPage() {
   return (
     <EmbeddedTool
       title="Scripts"
-      src="/tools/sales-script-dark.html"
-      lightSrc="/tools/sales-script-light.html"
-      greenSrc="/tools/sales-script-green.html"
+      src="/tools/sales-script.html?theme=dark"
+      lightSrc="/tools/sales-script.html?theme=light"
+      greenSrc="/tools/sales-script.html?theme=green"
     />
   );
 }

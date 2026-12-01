@@ -4,9 +4,9 @@ export default function CommissionCalculatorPage() {
   return (
     <EmbeddedTool
       title="Commission Calculator"
-      src="/tools/commission-calculator-dark.html"
-      lightSrc="/tools/commission-calculator-light.html"
-      greenSrc="/tools/commission-calculator-green.html"
+      src="/tools/commission-calculator.html?theme=dark"
+      lightSrc="/tools/commission-calculator.html?theme=light"
+      greenSrc="/tools/commission-calculator.html?theme=green"
     />
   );
 }
