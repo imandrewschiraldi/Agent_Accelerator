@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { CalendarDays, ChevronLeft, ChevronRight, Layers, Plus, Search } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { useClickOutside } from "@/lib/useClickOutside";
 import { MonthGrid } from "@/components/portal/overview/calendar/MonthGrid";
 import { TimeGrid } from "@/components/portal/overview/calendar/TimeGrid";
@@ -175,6 +176,30 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const [showCalendarsMenu, setShowCalendarsMenu] = useState(false);
   const calendarsMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(calendarsMenuRef, showCalendarsMenu, () => setShowCalendarsMenu(false));
+  // Creating a Calendar straight from this menu (admin-only, same endpoint
+  // the event form's own picker uses) — the obvious place to look for it,
+  // same as Google Calendar's own "My calendars" list has its own add
+  // control, rather than only being reachable by opening an event first.
+  const [addingCalendar, setAddingCalendar] = useState(false);
+  const [newCalendarName, setNewCalendarName] = useState("");
+
+  async function createCalendarFromMenu() {
+    const name = newCalendarName.trim();
+    if (!name) return;
+    const res = await fetch("/api/admin/calendars", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setCalendars((prev) =>
+        prev.some((c) => c.id === data.calendar.id) ? prev : [...prev, data.calendar],
+      );
+    }
+    setAddingCalendar(false);
+    setNewCalendarName("");
+  }
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearchResults, setShowSearchResults] = useState(false);
@@ -616,6 +641,41 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
                     <span className="truncate">{layer.label}</span>
                   </label>
                 ))}
+                {isAdmin &&
+                  (addingCalendar ? (
+                    <div className="flex items-center gap-1.5 border-t border-border pt-2">
+                      <Input
+                        autoFocus
+                        value={newCalendarName}
+                        onChange={(e) => setNewCalendarName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            createCalendarFromMenu();
+                          }
+                          if (e.key === "Escape") setAddingCalendar(false);
+                        }}
+                        placeholder="New calendar name"
+                        className="flex-1 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={createCalendarFromMenu}
+                        className="font-condensed shrink-0 text-[11px] font-bold tracking-wide text-teal-light uppercase hover:underline"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAddingCalendar(true)}
+                      className="font-condensed flex items-center gap-1.5 border-t border-border pt-2 text-[11px] font-bold tracking-wide text-teal-light uppercase hover:underline"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      New Calendar
+                    </button>
+                  ))}
               </div>
             )}
           </div>
