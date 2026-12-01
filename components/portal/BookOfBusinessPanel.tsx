@@ -650,12 +650,14 @@ const DEFAULT_COLUMN_WIDTH = 288; // px — matches the old fixed w-72
 const MIN_COLUMN_WIDTH = 220;
 const MAX_COLUMN_WIDTH = 520;
 
-/** The draggable strip on a column's right edge — same affordance
- *  GoHighLevel's own board uses ("hover in between stages to resize"):
- *  a thin hit area that turns into a visible divider plus a col-resize
- *  cursor on hover, and drags that column's own width directly (columns
- *  don't share space with each other — the board just scrolls
- *  horizontally — so resizing one never affects its neighbors). */
+/** The draggable strip straddling a column's right border — same
+ *  affordance GoHighLevel's own board uses ("hover in between stages to
+ *  resize"): no visible line or tooltip of its own, just an invisible hit
+ *  area centered on the border between the two columns that swaps in the
+ *  browser's native col-resize (double-headed arrow) cursor on hover, and
+ *  drags that column's own width directly (columns don't share space with
+ *  each other — the board just scrolls horizontally — so resizing one
+ *  never affects its neighbors). */
 function ColumnResizeHandle({
   onResize,
 }: {
@@ -686,13 +688,8 @@ function ColumnResizeHandle({
   return (
     <div
       onPointerDown={handlePointerDown}
-      className="group absolute top-0 -right-[3px] bottom-0 z-10 w-[6px] cursor-col-resize touch-none"
-    >
-      <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-transparent group-hover:bg-copper-dim-gradient" />
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] whitespace-nowrap text-muted opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-        Drag to resize
-      </div>
-    </div>
+      className="absolute top-0 -right-1 bottom-0 z-10 w-2 cursor-col-resize touch-none"
+    />
   );
 }
 
