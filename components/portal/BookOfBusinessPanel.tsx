@@ -38,7 +38,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
-import { LEAD_TYPES, LEAD_TYPE_LABELS, type LeadType } from "@/lib/leadType";
+import { LEAD_TYPES, LEAD_TYPE_LABELS, isLeadType, type LeadType } from "@/lib/leadType";
 import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
 import {
   FIELD_OPTIONS,
@@ -83,6 +83,41 @@ const DEFAULT_LEAD_VALUE = 1200;
 
 type Phase = "LEAD" | "CLIENT";
 type ViewMode = "board" | "list" | "analytics";
+
+// Remembers which pipeline (phase + lead type) was last selected, per
+// browser — without this, reloading the page always snapped back to the
+// first pipeline in the list instead of wherever the viewer actually was.
+const PIPELINE_STORAGE_KEY = "bob-last-pipeline";
+
+function loadStoredPipeline(): { phase: Phase; leadType: LeadType } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PIPELINE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      (parsed?.phase === "LEAD" || parsed?.phase === "CLIENT") &&
+      isLeadType(parsed?.leadType)
+    ) {
+      return { phase: parsed.phase, leadType: parsed.leadType };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredPipeline(phase: Phase, leadType: LeadType) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      PIPELINE_STORAGE_KEY,
+      JSON.stringify({ phase, leadType }),
+    );
+  } catch {
+    // Private browsing / storage blocked — the preference just won't persist.
+  }
+}
 
 type Stage = {
   id: string;
@@ -701,7 +736,6 @@ function BoardColumn({
   onToggleCollapsed,
   width,
   onResize,
-  pipelineHasItems,
   children,
 }: {
   stage: Stage;
@@ -711,12 +745,6 @@ function BoardColumn({
   onToggleCollapsed: () => void;
   width: number;
   onResize: (deltaX: number) => void;
-  // Whether this pipeline has any opportunities at all, in any stage — not
-  // this column's own count. GoHighLevel shades every column the same way
-  // once the pipeline has something in it anywhere, including a stage
-  // that's personally empty; only a completely empty pipeline (every
-  // column at zero) stays flat.
-  pipelineHasItems: boolean;
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
@@ -726,7 +754,7 @@ function BoardColumn({
       <div
         ref={setNodeRef}
         className={cn(
-          "flex w-10 shrink-0 flex-col items-center border-r border-border/60 pt-2.5 transition-colors last:border-r-0",
+          "flex w-10 shrink-0 flex-col items-center pt-2.5 transition-colors",
           isOver && "bg-surface2/50",
         )}
       >
@@ -756,17 +784,12 @@ function BoardColumn({
       ref={setNodeRef}
       style={{ width }}
       className={cn(
-        "relative flex shrink-0 flex-col border-r border-border/60 pr-3 transition-colors last:border-r-0",
+        "relative flex shrink-0 flex-col pr-3 transition-colors",
         isOver && "bg-surface2/50",
       )}
     >
       <ColumnResizeHandle onResize={onResize} />
-      <div
-        className={cn(
-          "flex items-start justify-between gap-2 px-2.5 py-2.5",
-          pipelineHasItems && "mb-2 rounded-lg bg-surface2",
-        )}
-      >
+      <div className="mb-2 flex items-start justify-between gap-2 rounded-lg bg-surface2 px-2.5 py-2.5">
         <div className="min-w-0">
           <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
             <StageTitle name={stage.name} />
@@ -786,12 +809,7 @@ function BoardColumn({
           <ChevronLeft className="h-4 w-4" />
         </button>
       </div>
-      <div
-        className={cn(
-          "flex min-h-[48px] flex-1 flex-col gap-2 px-2.5 pt-1 pb-2.5",
-          pipelineHasItems && "rounded-lg bg-surface2",
-        )}
-      >
+      <div className="flex min-h-[48px] flex-1 flex-col gap-2 rounded-lg bg-surface2 px-2.5 pt-1 pb-2.5">
         {children}
       </div>
     </div>
@@ -841,8 +859,12 @@ function BoardEmptyState({
 }
 
 export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
-  const [phase, setPhase] = useState<Phase>("LEAD");
-  const [leadType, setLeadType] = useState<LeadType>(LEAD_TYPES[0]);
+  const [phase, setPhase] = useState<Phase>(
+    () => loadStoredPipeline()?.phase ?? "LEAD",
+  );
+  const [leadType, setLeadType] = useState<LeadType>(
+    () => loadStoredPipeline()?.leadType ?? LEAD_TYPES[0],
+  );
   const [view, setView] = useState<ViewMode>("board");
   const [collapsedStages, setCollapsedStages] = useState<Set<string>>(new Set());
   // One shared width for every stage column on this board — dragging any
@@ -1387,6 +1409,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     const [nextPhase, nextLeadType] = value.split(":") as [Phase, LeadType];
     setPhase(nextPhase);
     setLeadType(nextLeadType);
+    saveStoredPipeline(nextPhase, nextLeadType);
     setActiveSmartListId(null);
     setFields(loadFieldPrefs(nextPhase as BookOfBusinessPhase));
     setSortKey(nextPhase === "LEAD" ? "createdAt" : "date");
@@ -1808,14 +1831,16 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                 <div
                   key={stage.id}
                   style={{ width: columnWidth }}
-                  className="shrink-0 border-r border-border/60 px-2.5 py-2.5 last:border-r-0"
+                  className="shrink-0 pr-3"
                 >
-                  <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
-                    <StageTitle name={stage.name} />
-                  </h3>
-                  <p className="mt-0.5 text-[11px] font-semibold text-muted">
-                    0 opportunities
-                  </p>
+                  <div className="rounded-lg bg-surface2 px-2.5 py-2.5">
+                    <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
+                      <StageTitle name={stage.name} />
+                    </h3>
+                    <p className="mt-0.5 text-[11px] font-semibold text-muted">
+                      0 opportunities
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1867,7 +1892,6 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                     }
                     width={columnWidth}
                     onResize={resizeColumns}
-                    pipelineHasItems={allItems.length > 0}
                   >
                     {stageItems.map((item) =>
                       phase === "LEAD" ? (
