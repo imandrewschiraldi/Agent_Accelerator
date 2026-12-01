@@ -511,7 +511,7 @@ function LeadCard({
       {...listeners}
       onClick={onOpen}
       className={cn(
-        "cursor-grab touch-none rounded-lg border border-border bg-background p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
+        "cursor-grab touch-none rounded-lg border border-border bg-black/15 p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
         isDragging && "opacity-40",
       )}
     >
@@ -574,7 +574,7 @@ function PolicyCard({
       {...listeners}
       onClick={onOpen}
       className={cn(
-        "cursor-grab touch-none rounded-lg border border-border bg-background p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
+        "cursor-grab touch-none rounded-lg border border-border bg-black/15 p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
         isDragging && "opacity-40",
       )}
     >
@@ -845,18 +845,15 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   const [leadType, setLeadType] = useState<LeadType>(LEAD_TYPES[0]);
   const [view, setView] = useState<ViewMode>("board");
   const [collapsedStages, setCollapsedStages] = useState<Set<string>>(new Set());
-  // Per-stage board column width, in px — only the columns a viewer has
-  // actually dragged get an entry; every other one keeps the default.
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
-  function resizeColumn(stageId: string, deltaX: number) {
-    setColumnWidths((prev) => {
-      const current = prev[stageId] ?? DEFAULT_COLUMN_WIDTH;
-      const next = Math.min(
-        MAX_COLUMN_WIDTH,
-        Math.max(MIN_COLUMN_WIDTH, current + deltaX),
-      );
-      return { ...prev, [stageId]: next };
-    });
+  // One shared width for every stage column on this board — dragging any
+  // one column's resize handle widens or narrows all of them together
+  // (matching GoHighLevel, which doesn't let individual columns drift to
+  // different widths), not just the column being dragged.
+  const [columnWidth, setColumnWidth] = useState(DEFAULT_COLUMN_WIDTH);
+  function resizeColumns(deltaX: number) {
+    setColumnWidth((current) =>
+      Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, current + deltaX)),
+    );
   }
   // Stretches the board's columns (and the empty-state panel) down to the
   // bottom of the page instead of stopping as soon as their content ends —
@@ -1810,7 +1807,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
               {stages.map((stage) => (
                 <div
                   key={stage.id}
-                  style={{ width: columnWidths[stage.id] ?? DEFAULT_COLUMN_WIDTH }}
+                  style={{ width: columnWidth }}
                   className="shrink-0 border-r border-border/60 px-2.5 py-2.5 last:border-r-0"
                 >
                   <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
@@ -1868,8 +1865,8 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                         return next;
                       })
                     }
-                    width={columnWidths[stage.id] ?? DEFAULT_COLUMN_WIDTH}
-                    onResize={(deltaX) => resizeColumn(stage.id, deltaX)}
+                    width={columnWidth}
+                    onResize={resizeColumns}
                     pipelineHasItems={allItems.length > 0}
                   >
                     {stageItems.map((item) =>
