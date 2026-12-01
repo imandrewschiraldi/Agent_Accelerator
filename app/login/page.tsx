@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { TOUR_STORAGE_KEY } from "@/components/tour/TourProvider";
+import { LOADER_FLAG_KEY } from "@/components/loader/AppLoaderGate";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -40,10 +41,16 @@ export default function LoginPage() {
       // Private browsing / storage disabled — harmless to skip.
     }
 
-    // A hard navigation, not router.push — this is a real page load of "/",
-    // which is what makes the boot-animation loader (mounted in the root
-    // layout) play again on the way into the dashboard, the same as it
-    // does on any other full refresh.
+    // Flagged so the boot-animation loader (mounted in the root layout)
+    // plays on the way into the dashboard — but only this once, not on
+    // every later refresh. A hard navigation, not router.push, since the
+    // loader only mounts on a real page load.
+    try {
+      sessionStorage.setItem(LOADER_FLAG_KEY, "1");
+    } catch {
+      // Private browsing / storage disabled — the app still works, it
+      // just won't show the boot animation on the way in.
+    }
     window.location.href = "/";
   }
 

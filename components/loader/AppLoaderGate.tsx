@@ -1,27 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AppLoader } from "./AppLoader";
 
 // How long the CSS opacity transition below runs — the loader unmounts only
 // once it's actually finished fading, so it never just vanishes mid-fade.
 const FADE_MS = 600;
 
-/** Mounted once in the root layout, so it runs on every real page load
- *  (a hard refresh, or the hard navigations login/the sidebar logo now do —
- *  see app/login/page.tsx and Sidebar.tsx) but never replays on an in-app
- *  Link navigation — those don't remount the root layout, only swap
- *  `children`, so `visible`'s initial state only gets computed once per
- *  actual load. Never plays on the bare /login route itself (nothing's
- *  "booting" yet, there's no session) — only once you're actually on your
- *  way into the app. The real page underneath is rendered immediately, not
- *  gated behind the loader — it just sits under this opaque overlay until
- *  `atlas:ready` fires and the overlay fades away to reveal it. */
+// Set by app/login/page.tsx right before its hard navigation into the app,
+// and nowhere else — a one-shot flag rather than a route check, so the
+// loader plays exactly once per actual login (not on every refresh, not on
+// /login itself, not after logging out) regardless of which page a session
+// happens to land back on.
+export const LOADER_FLAG_KEY = "atlas:show-loader";
+
+/** Mounted once in the root layout, so it's present on every page, but only
+ *  ever shows right after a real login — see LOADER_FLAG_KEY above. The
+ *  flag is consumed (removed) the instant it's read, so a later refresh of
+ *  the same tab never replays it. The real page underneath is rendered
+ *  immediately, not gated behind the loader — it just sits under this
+ *  opaque overlay until `atlas:ready` fires and the overlay fades away to
+ *  reveal it. */
 export function AppLoaderGate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const [visible, setVisible] = useState(() => pathname !== "/login");
+  // Starts false on both server and client so hydration always agrees —
+  // sessionStorage doesn't exist on the server, so branching on it inside
+  // the initial render (rather than an effect) would make the client's
+  // first render disagree with the server's, which breaks the whole tree's
+  // hydration instead of just this one div.
+  const [visible, setVisible] = useState(false);
   const [fading, setFading] = useState(false);
+
+  // Layout effect, not a plain effect — runs synchronously before the
+  // browser paints, so flipping `visible` to true here never shows a flash
+  // of the real page underneath first.
+  useLayoutEffect(() => {
+    try {
+      if (sessionStorage.getItem(LOADER_FLAG_KEY) !== "1") return;
+      sessionStorage.removeItem(LOADER_FLAG_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setVisible(true);
+    } catch {
+      // Private browsing / storage disabled — just skip the boot animation.
+    }
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
