@@ -53,7 +53,7 @@ export function HallOfFameCard({ personal, agency, annuity }: HallOfFameProps) {
   const data = { personal, agency, annuity };
 
   return (
-    <Card data-tour="hall-of-fame-card" className="p-5">
+    <Card data-tour="hall-of-fame-card" className="flex h-full flex-col p-5">
       <div className="mb-4 flex items-center gap-2 border-b border-border pb-4">
         <Trophy className="h-[18px] w-[18px]" style={{ color: "var(--copper-metal-hi)" }} />
         <h3 className="font-condensed text-[15.5px] font-extrabold tracking-wide text-white uppercase">Hall of Fame</h3>
@@ -62,6 +62,13 @@ export function HallOfFameCard({ personal, agency, annuity }: HallOfFameProps) {
       {TRACKS.map((t, i) => (
         <TrackRow key={t.key} label={t.label} explain={t.explain} {...data[t.key]} first={i === 0} />
       ))}
+
+      {/* Absorbs whatever extra row height a sibling card's taller layout
+          (Bonus's own projected-payout copy, or Promotion's expanded "View
+          requirements" panel) forces onto this one, so this card's own
+          border/background actually fills the row instead of leaving a gap
+          below it, and the footer still lands flush at the bottom. */}
+      <div className="flex-1" />
 
       <p className="mt-4 border-t border-border pt-3 text-xs text-muted">Calendar YTD &middot; {daysLeftInYear()} days left</p>
     </Card>

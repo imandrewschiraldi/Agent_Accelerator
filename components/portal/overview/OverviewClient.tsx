@@ -32,7 +32,9 @@ import { RoutingNumberButton } from "@/components/portal/RoutingNumberButton";
 import { AnnouncementsCarousel } from "@/components/portal/overview/AnnouncementsCarousel";
 import { HallOfFameCard } from "@/components/portal/overview/HallOfFameCard";
 import { BonusVolumeCard } from "@/components/portal/overview/BonusVolumeCard";
+import { PromotionCard } from "@/components/portal/overview/PromotionCard";
 import { GoalsMiniWidget } from "@/components/portal/overview/GoalsMiniWidget";
+import type { PromotionStatus } from "@/lib/promotionTracker";
 import { CalendarWidget } from "@/components/portal/overview/CalendarWidget";
 import { TeamChatWidget } from "@/components/portal/overview/TeamChatWidget";
 import { MiniLeaderboard } from "@/components/portal/overview/MiniLeaderboard";
@@ -102,6 +104,7 @@ type OverviewData = {
     annuity: { issuedAP: number; targetAP: number };
   };
   bonusVolume: { issuedAP: number };
+  promotion: PromotionStatus;
   layout: LayoutWidget[];
 };
 
@@ -125,6 +128,8 @@ function WidgetContent({
       );
     case "bonusVolume":
       return <BonusVolumeCard issuedAP={data.bonusVolume.issuedAP} />;
+    case "promotion":
+      return <PromotionCard promotion={data.promotion} />;
     case "goals":
       return <GoalsMiniWidget />;
     case "calendar":

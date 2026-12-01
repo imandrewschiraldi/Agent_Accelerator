@@ -7,6 +7,7 @@ import { getAgencySettings } from "@/lib/agencySettings";
 import { resolveOverviewLayout } from "@/lib/overviewWidgets";
 import { getDownlineIds } from "@/lib/hierarchy";
 import { getOverviewTodo } from "@/lib/overviewTodo";
+import { getPromotionStatus } from "@/lib/promotionTracker";
 import {
   generateDemoPolicies,
   generateDemoAgencyPolicies,
@@ -40,6 +41,7 @@ export async function GET() {
     recruitingUser,
     viewer,
     todo,
+    promotion,
   ] = await Promise.all([
     db.chatChannel
       .findMany({
@@ -101,6 +103,7 @@ export async function GET() {
       select: { demoModeEnabled: true },
     }),
     getOverviewTodo(userId),
+    getPromotionStatus(userId),
   ]);
 
   // Recruiting Radar is dropped from the layout entirely (not just left
@@ -260,6 +263,7 @@ export async function GET() {
     bonusVolume: {
       issuedAP: monthlyIssuedAP,
     },
+    promotion,
     layout,
   });
 }

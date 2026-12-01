@@ -8,6 +8,7 @@ export type OverviewWidgetDef = { id: string; label: string; defaultEnabled?: bo
 export const OVERVIEW_WIDGET_REGISTRY: OverviewWidgetDef[] = [
   { id: "hallOfFame", label: "Hall of Fame" },
   { id: "bonusVolume", label: "Bonus Volume" },
+  { id: "promotion", label: "Promotion" },
   { id: "goals", label: "Goals" },
   // Spans the full row width wherever it lands (see OverviewClient's grid),
   // unlike every other tile here — defaults right after the three top
