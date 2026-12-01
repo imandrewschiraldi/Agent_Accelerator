@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpDown,
@@ -861,6 +861,23 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
       return { ...prev, [stageId]: next };
     });
   }
+  // Stretches the board's columns (and the empty-state panel) down to the
+  // bottom of the page instead of stopping as soon as their content ends —
+  // measured rather than a fixed CSS height, since how much vertical space
+  // is actually left depends on the sidebar/toolbar chrome above it, which
+  // itself shifts with view/selection state (e.g. the bulk-action banner).
+  const boardRowRef = useRef<HTMLDivElement>(null);
+  const [boardMinHeight, setBoardMinHeight] = useState<number>();
+  useLayoutEffect(() => {
+    function measure() {
+      if (!boardRowRef.current) return;
+      const top = boardRowRef.current.getBoundingClientRect().top;
+      setBoardMinHeight(Math.max(240, window.innerHeight - top - 24));
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
   const [stages, setStages] = useState<Stage[]>([]);
   const [leads, setLeads] = useState<OpportunityLead[]>([]);
   const [policies, setPolicies] = useState<OpportunityPolicy[]>([]);
@@ -1787,7 +1804,11 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
         <p className="text-sm text-muted">Loading...</p>
       ) : view === "board" ? (
         items.length === 0 ? (
-          <div>
+          <div
+            ref={boardRowRef}
+            style={{ minHeight: boardMinHeight }}
+            className="flex flex-col"
+          >
             <div className="flex overflow-x-auto">
               {stages.map((stage) => (
                 <div
@@ -1804,18 +1825,24 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
                 </div>
               ))}
             </div>
-            <BoardEmptyState
-              onUpdateFilters={() => setShowFilters(true)}
-              onClearFilters={() => {
-                setSearch("");
-                setFilterGroup(EMPTY_BOB_FILTER);
-                loadOpportunities({ filters: EMPTY_BOB_FILTER });
-              }}
-            />
+            <div className="flex flex-1 items-center justify-center">
+              <BoardEmptyState
+                onUpdateFilters={() => setShowFilters(true)}
+                onClearFilters={() => {
+                  setSearch("");
+                  setFilterGroup(EMPTY_BOB_FILTER);
+                  loadOpportunities({ filters: EMPTY_BOB_FILTER });
+                }}
+              />
+            </div>
           </div>
         ) : (
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-            <div className="flex overflow-x-auto pb-2">
+            <div
+              ref={boardRowRef}
+              style={{ minHeight: boardMinHeight }}
+              className="flex overflow-x-auto pb-2"
+            >
               {stages.map((stage) => {
                 const stageItems = columns.get(stage.id) ?? [];
                 const totalValue =
