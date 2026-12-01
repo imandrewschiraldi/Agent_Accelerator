@@ -70,7 +70,7 @@ export function Modal({
           onClick={onClose}
         >
           <motion.div
-            className={`relative max-h-[85vh] w-full ${maxWidthClassName} overflow-y-auto rounded-2xl bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]`}
+            className={`relative max-h-[85vh] w-full ${maxWidthClassName} overflow-hidden rounded-2xl bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]`}
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.97, opacity: 0 }}
@@ -79,20 +79,29 @@ export function Modal({
             role="dialog"
             aria-label={title}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-6 py-4">
-              {titleContent ?? (
-                <h2 className="font-condensed text-lg font-extrabold tracking-wide text-white uppercase">{title}</h2>
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-white"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
+            {/* The scrolling region is this own inner wrapper, not the
+                outer panel itself — the border ring below is a sibling of
+                it, not a child, so scrolling this never drags the ring
+                along with it (it used to: both lived inside the same
+                overflow-y-auto box, so the "static" outer ring would
+                scroll up with the content, ending up cutting across the
+                middle of the dialog instead of framing the whole thing). */}
+            <div className="max-h-[85vh] overflow-y-auto">
+              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-6 py-4">
+                {titleContent ?? (
+                  <h2 className="font-condensed text-lg font-extrabold tracking-wide text-white uppercase">{title}</h2>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-white"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
+              <div className="p-6">{children}</div>
             </div>
-            <div className="p-6">{children}</div>
             {/* The border ring as its own top layer, not applied straight to
                 the panel — that pseudo-element sits below the header's own
                 `z-10` (needed to stay above scrolled content), which hid the
