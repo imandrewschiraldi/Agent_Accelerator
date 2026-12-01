@@ -827,6 +827,11 @@ export function TopBarActions({
   const isVault =
     pathname.startsWith("/agent/vault") ||
     pathname.startsWith("/admin/leads/vault");
+  // Admin pages tend to run longer page titles than agent/manager ones, and
+  // this whole floating cluster (A.T.L.A.S.'s pill, quick links, theme
+  // toggle, notifications, profile picture) sat on top of them. Hidden for
+  // ADMIN only — agents and managers keep everything exactly as before.
+  const isAdmin = role === "ADMIN";
 
   const iconCluster = (
     <div className="flex items-center gap-3">
@@ -849,16 +854,19 @@ export function TopBarActions({
       {/* Desktop: A.T.L.A.S.'s pill (left) and utility icon cluster (right)
           are two independently-anchored containers, not two flex children
           of one "justify-between" row — each keeps its own fixed anchor so
-          neither depends on the other being present. Now shown for every
-          role and every page (the small pill never collides with a page's
-          own heading the way the old wide search input sometimes did). */}
-      <div
-        className="absolute top-0 left-4 z-40 hidden items-center sm:left-6 lg:left-10 lg:flex"
-        style={{ height: HEADER_HEIGHT }}
-      >
-        <AtlasAssistant firstName={name.split(" ")[0] || name} timeZone={profile?.timeZone} />
-      </div>
-      {!isVault && (
+          neither depends on the other being present. Shown for every
+          role and every page except ADMIN (see isAdmin above) — the small
+          pill never collides with a page's own heading the way the old
+          wide search input sometimes did, for the roles that keep it. */}
+      {!isAdmin && (
+        <div
+          className="absolute top-0 left-4 z-40 hidden items-center sm:left-6 lg:left-10 lg:flex"
+          style={{ height: HEADER_HEIGHT }}
+        >
+          <AtlasAssistant firstName={name.split(" ")[0] || name} timeZone={profile?.timeZone} />
+        </div>
+      )}
+      {!isVault && !isAdmin && (
         <div
           className="absolute top-0 right-4 z-40 hidden items-center sm:right-6 lg:right-10 lg:flex"
           style={{ height: HEADER_HEIGHT }}
@@ -868,7 +876,7 @@ export function TopBarActions({
       )}
 
       {/* Mobile/tablet: unchanged from before — just the bell, same spot. */}
-      {!isVault && (
+      {!isVault && !isAdmin && (
         <div
           className="absolute top-0 right-4 z-40 flex items-center gap-2 sm:right-6 lg:hidden"
           style={{ height: HEADER_HEIGHT }}
