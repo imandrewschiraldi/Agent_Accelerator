@@ -22,21 +22,12 @@ function getResendClient(): Resend {
 export async function sendInviteEmail(params: { to: string; agentName: string; inviteUrl: string }) {
   const { to, agentName, inviteUrl } = params;
 
-  // Same base URL lib/invite.ts builds the invite link itself from — email
-  // clients fetch images over the open web, so this has to be an absolute,
-  // publicly reachable URL, never a relative app path. Same logo the
-  // invite-acceptance page (app/invite/[token]/page.tsx) shows next, so the
-  // branding carries through from inbox to that page.
-  const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
-  const logoUrl = `${baseUrl}/agent-accelerator-full-logo.jpg`;
-
   const { error } = await getResendClient().emails.send({
     from: process.env.RESEND_FROM_EMAIL ?? "Agent Accelerator <onboarding@resend.dev>",
     to,
     subject: "You've been added to Agent Accelerator",
     html: `
       <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto;">
-        <img src="${logoUrl}" alt="Agent Accelerator" style="display: block; max-width: 240px; height: auto; margin: 0 auto 24px;" />
         <h1 style="color: #c97c4b;">Welcome, ${agentName}</h1>
         <p>You've been set up as an agent in Agent Accelerator. We're excited to have you joining Tier 1 Financial.</p>
         <p>Click below to set your password and get started.</p>
