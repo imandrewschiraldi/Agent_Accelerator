@@ -1,113 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import {
-  CHAT_PAGE_SIZE,
-  ADMIN_MARK_URL,
-  BOT_MARK_URL,
-  normaliseMessage,
-} from "@/lib/chat";
+import { CHAT_PAGE_SIZE, normaliseMessage } from "@/lib/chat";
 import { openChannelFor, channelRecipientIds } from "@/lib/chatAccess";
 import { sendPushToUser } from "@/lib/push";
 import { syncGroupMePollBridge } from "@/lib/groupmePoll";
 import { pingChannel } from "@/lib/chatRealtime";
+import { MESSAGE_SELECT, shapeMessages } from "@/lib/chatMessages";
 
 export const dynamic = "force-dynamic";
 
-/** Everything the client renders for one message. */
-const MESSAGE_SELECT = {
-  id: true,
-  authorId: true,
-  authorName: true,
-  body: true,
-  imageUrl: true,
-  createdAt: true,
-  editedAt: true,
-  pinnedAt: true,
-  externalAvatarUrl: true,
-  externalId: true,
-  reactions: { select: { emoji: true, userId: true } },
-  // Live-joined rather than denormalised like authorName — an avatar should
-  // follow an agent's current photo everywhere, including their old
-  // messages, not freeze at send time the way the name intentionally does.
-  author: { select: { profileImageUrl: true, role: true } },
-} as const;
-
-type Row = {
-  authorId: string | null;
-  authorName: string;
-  externalAvatarUrl: string | null;
-  externalId: string | null;
-  reactions: { emoji: string; userId: string }[];
-  author: { profileImageUrl: string | null; role: string } | null;
-} & Record<string, unknown>;
-
-/**
- * Collapse per-person reaction rows into one entry per emoji, and flatten
- * the joined author's avatar onto the message itself.
- *
- * The client needs the count and whether *you* are in it — a bare tally can
- * give the first but never the second.
- *
- * Admin-authored messages and system posts (Sales Bot, authorId null) are
- * re-labelled/re-pictured here rather than at send time, so the override
- * also applies to messages sent before this existed.
- */
-function shape(rows: Row[], me: string) {
-  return rows.map(
-    ({
-      reactions,
-      author,
-      authorId,
-      authorName,
-      externalAvatarUrl,
-      externalId,
-      ...rest
-    }) => {
-      const byEmoji = new Map<
-        string,
-        { emoji: string; count: number; mine: boolean }
-      >();
-      for (const r of reactions) {
-        const entry = byEmoji.get(r.emoji) ?? {
-          emoji: r.emoji,
-          count: 0,
-          mine: false,
-        };
-        entry.count += 1;
-        entry.mine ||= r.userId === me;
-        byEmoji.set(r.emoji, entry);
-      }
-      // "Test Agent" is a leftover demo account's denormalised name from
-      // messages sent before it was cleaned up — relabelled the same way an
-      // admin's own name is, rather than shown as if a real agent sent it.
-      const isAdmin = author?.role === "ADMIN" || authorName === "Test Agent";
-      // A bridged post (GroupMe) is authorId-null too, but it's a real
-      // person, not the in-app Sales Bot — externalId is only ever set on
-      // a bridged row, so it's what tells the two apart. A bridged post
-      // with no avatar of its own (the GroupMe member never set a photo)
-      // gets null here, same as any other photo-less sender — the client
-      // already falls back to initials for that, which is what GroupMe's
-      // own UI shows them as too. The Sales Bot mark is reserved for an
-      // actual in-app system post (externalId null).
-      const isBridged = externalId !== null;
-      const isSystem = authorId === null && !isBridged;
-      return {
-        ...rest,
-        authorId,
-        authorName: isAdmin ? "Admin" : authorName,
-        authorProfileImageUrl: isAdmin
-          ? ADMIN_MARK_URL
-          : externalAvatarUrl
-            ? externalAvatarUrl
-            : isSystem
-              ? BOT_MARK_URL
-              : (author?.profileImageUrl ?? null),
-        reactions: [...byEmoji.values()],
-      };
-    },
-  );
-}
+type Row = Parameters<typeof shapeMessages>[0][number];
 
 /**
  * Messages in a channel.
@@ -159,7 +62,7 @@ export async function GET(req: NextRequest) {
       select: MESSAGE_SELECT,
     });
     return NextResponse.json({
-      messages: shape(pins as unknown as Row[], session.user.id),
+      messages: shapeMessages(pins as unknown as Row[], session.user.id),
     });
   }
 
@@ -194,7 +97,7 @@ export async function GET(req: NextRequest) {
       take: CHAT_PAGE_SIZE,
       select: MESSAGE_SELECT,
     });
-    touched = shape(recent as unknown as Row[], session.user.id);
+    touched = shapeMessages(recent as unknown as Row[], session.user.id);
   }
 
   if (!incremental || ordered.length > 0) {
@@ -213,7 +116,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    messages: shape(ordered as unknown as Row[], session.user.id),
+    messages: shapeMessages(ordered as unknown as Row[], session.user.id),
     touched,
     me: session.user.id,
   });
@@ -312,7 +215,7 @@ export async function POST(req: NextRequest) {
   );
 
   return NextResponse.json({
-    message: shape([message as unknown as Row], session.user.id)[0],
+    message: shapeMessages([message as unknown as Row], session.user.id)[0],
   });
 }
 

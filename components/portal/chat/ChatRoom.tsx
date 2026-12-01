@@ -11,6 +11,7 @@ import {
   Pin,
   PinOff,
   Plus,
+  Search,
   Send,
   SmilePlus,
   Trash2,
@@ -392,6 +393,10 @@ export function ChatRoom({
   const [messages, setMessages] = useState<Message[]>([]);
   const [pins, setPins] = useState<Message[]>([]);
   const [showPins, setShowPins] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Message[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -643,6 +648,32 @@ export function ChatRoom({
       setPins(((await res.json()) as { messages: Message[] }).messages);
   }, []);
 
+  const runSearch = useCallback(async (channelId: string, q: string) => {
+    if (!q.trim()) {
+      setSearchResults(null);
+      return;
+    }
+    setSearching(true);
+    const url = new URL(
+      "/api/portal/chat/messages/search",
+      window.location.origin,
+    );
+    url.searchParams.set("channelId", channelId);
+    url.searchParams.set("q", q);
+    const res = await fetch(url);
+    if (res.ok)
+      setSearchResults(
+        ((await res.json()) as { messages: Message[] }).messages,
+      );
+    setSearching(false);
+  }, []);
+
+  useEffect(() => {
+    if (!showSearch || !activeId) return;
+    const t = setTimeout(() => runSearch(activeId, searchQuery), 300);
+    return () => clearTimeout(t);
+  }, [showSearch, activeId, searchQuery, runSearch]);
+
   const loadMessages = useCallback(
     async (channelId: string, incremental: boolean) => {
       const url = new URL("/api/portal/chat/messages", window.location.origin);
@@ -686,6 +717,9 @@ export function ChatRoom({
     cursor.current = null;
     setMessages([]);
     setShowPins(false);
+    setShowSearch(false);
+    setSearchQuery("");
+    setSearchResults(null);
     atBottom.current = true;
     loadMessages(activeId, false);
     loadPins(activeId);
@@ -1400,21 +1434,61 @@ export function ChatRoom({
                   )
                 )}
               </div>
-              {pins.length > 0 && (
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowPins((v) => !v)}
+                  onClick={() => {
+                    setShowSearch((v) => !v);
+                    setShowPins(false);
+                  }}
+                  aria-label="Search this channel"
                   className={cn(
-                    "font-condensed flex shrink-0 items-center gap-1.5 rounded-md border-[1.5px] px-3 py-1.5 text-xs font-bold tracking-[0.08em] uppercase transition-colors",
-                    showPins ? "toggle-pill-active" : "btn-metal-copper",
+                    "font-condensed flex items-center gap-1.5 rounded-md border-[1.5px] px-3 py-1.5 text-xs font-bold tracking-[0.08em] uppercase transition-colors",
+                    showSearch ? "toggle-pill-active" : "btn-metal-copper",
                   )}
                 >
-                  <Pin className="h-3 w-3" />
-                  {pins.length} pinned
+                  <Search className="h-3 w-3" />
+                  Search
                 </button>
-              )}
+                {pins.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPins((v) => !v);
+                      setShowSearch(false);
+                    }}
+                    className={cn(
+                      "font-condensed flex items-center gap-1.5 rounded-md border-[1.5px] px-3 py-1.5 text-xs font-bold tracking-[0.08em] uppercase transition-colors",
+                      showPins ? "toggle-pill-active" : "btn-metal-copper",
+                    )}
+                  >
+                    <Pin className="h-3 w-3" />
+                    {pins.length} pinned
+                  </button>
+                )}
+              </div>
             </div>
           </header>
+        )}
+
+        {showSearch && (
+          <div className="max-h-72 shrink-0 overflow-y-auto border-b border-border bg-surface2/60 px-5 py-3">
+            <input
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={active ? `Search #${active.name}` : "Search"}
+              className="mb-2 w-full rounded-md border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none"
+            />
+            {searching && (
+              <p className="text-sm text-muted">Searching…</p>
+            )}
+            {!searching && searchQuery.trim() && searchResults?.length === 0 && (
+              <p className="text-sm text-muted">No messages found.</p>
+            )}
+            {!searching &&
+              searchResults?.map((m) => messageRow(m, undefined, true))}
+          </div>
         )}
 
         {showPins && (
