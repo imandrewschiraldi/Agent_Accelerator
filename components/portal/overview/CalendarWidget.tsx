@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/Input";
 import { useClickOutside } from "@/lib/useClickOutside";
 import { MonthGrid } from "@/components/portal/overview/calendar/MonthGrid";
 import { TimeGrid } from "@/components/portal/overview/calendar/TimeGrid";
-import { TeamAvailabilityGrid } from "@/components/portal/overview/calendar/TeamAvailabilityGrid";
 import {
   EventDetailsModal,
   type EventActionScope,
@@ -31,7 +30,7 @@ import {
 } from "@/lib/calendarRecurrence";
 import { shiftToZone, wallDateTimeToInstant } from "@/lib/timeZoneMath";
 
-type View = "month" | "week" | "day" | "team";
+type View = "month" | "week" | "day";
 // Which endpoint a create/edit/delete goes to — an agency event is always
 // admin-only; a personal one always belongs to (and is only editable by)
 // whoever owns it. Tracked alongside formTarget/detailsOccurrence rather
@@ -180,10 +179,6 @@ function nearestOccurrence(
 export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
-  // Same scope the free/busy API itself enforces — an admin sees every
-  // agent, a manager their own downline; a plain agent never sees this
-  // view at all.
-  const canSeeTeamAvailability = isAdmin || session?.user.role === "MANAGER";
   const userId = session?.user.id;
 
   const [events, setEvents] = useState<CalendarEventRecord[] | null>(null);
@@ -806,7 +801,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
             )}
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
-            {(canSeeTeamAvailability ? (["month", "week", "day", "team"] as const) : (["month", "week", "day"] as const)).map((v) => (
+            {(["month", "week", "day"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -821,44 +816,38 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
               </button>
             ))}
           </div>
-          {view !== "team" && (
-            <>
-              <button
-                type="button"
-                onClick={() => setAnchor(shiftToZone(new Date(), timeZone))}
-                className="font-condensed rounded-md border border-border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-muted uppercase transition-colors hover:text-foreground"
-              >
-                Today
-              </button>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => step(-1)}
-                  aria-label="Previous"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-foreground"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <p className="font-condensed min-w-[150px] text-center text-[13px] font-bold tracking-wide text-foreground uppercase">
-                  {headerLabel}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => step(1)}
-                  aria-label="Next"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-foreground"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => setAnchor(shiftToZone(new Date(), timeZone))}
+            className="font-condensed rounded-md border border-border px-2.5 py-1 text-[11px] font-bold tracking-[0.06em] text-muted uppercase transition-colors hover:text-foreground"
+          >
+            Today
+          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="Previous"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-foreground"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <p className="font-condensed min-w-[150px] text-center text-[13px] font-bold tracking-wide text-foreground uppercase">
+              {headerLabel}
+            </p>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="Next"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface2 hover:text-foreground"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </CardHeader>
 
-      {view === "team" ? (
-        <TeamAvailabilityGrid />
-      ) : error ? (
+      {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !events ? (
         <p className="text-sm text-muted">Loading...</p>
