@@ -194,6 +194,30 @@ type OpportunityPolicy = SubmittedPolicy & {
   followUpAt?: string | null;
 };
 
+// What "Search Opportunities" actually checks — name plus the other fields
+// someone would realistically type into a quick search bar (a phone number
+// read off a call log, a policy number off a carrier statement, a street
+// address), not just the contact/client name.
+function matchesQuickSearch(
+  item: OpportunityLead | OpportunityPolicy,
+  phase: Phase,
+  query: string,
+): boolean {
+  const haystacks =
+    phase === "LEAD"
+      ? [
+          `${(item as OpportunityLead).firstName} ${(item as OpportunityLead).lastName}`,
+          (item as OpportunityLead).phone,
+          (item as OpportunityLead).address,
+        ]
+      : [
+          (item as OpportunityPolicy).clientName,
+          (item as OpportunityPolicy).clientPhone,
+          (item as OpportunityPolicy).policyNumber,
+        ];
+  return haystacks.some((v) => !!v && v.toLowerCase().includes(query));
+}
+
 function formatCurrency(value: string | number) {
   return Number(value).toLocaleString("en-US", {
     style: "currency",
@@ -684,6 +708,34 @@ function StageTitle({ name }: { name: string }) {
 const DEFAULT_COLUMN_WIDTH = 288; // px — matches the old fixed w-72
 const MIN_COLUMN_WIDTH = 220;
 const MAX_COLUMN_WIDTH = 520;
+// Remembers a resized board column width per browser, the same way
+// PIPELINE_STORAGE_KEY remembers the selected pipeline — without this,
+// every reload snapped back to DEFAULT_COLUMN_WIDTH even though dragging
+// to resize is otherwise fully persisted-feeling.
+const COLUMN_WIDTH_STORAGE_KEY = "bob-column-width";
+
+function loadStoredColumnWidth(): number {
+  if (typeof window === "undefined") return DEFAULT_COLUMN_WIDTH;
+  try {
+    const raw = window.localStorage.getItem(COLUMN_WIDTH_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : NaN;
+    if (Number.isFinite(parsed) && parsed >= MIN_COLUMN_WIDTH && parsed <= MAX_COLUMN_WIDTH) {
+      return parsed;
+    }
+    return DEFAULT_COLUMN_WIDTH;
+  } catch {
+    return DEFAULT_COLUMN_WIDTH;
+  }
+}
+
+function saveStoredColumnWidth(width: number) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(COLUMN_WIDTH_STORAGE_KEY, String(width));
+  } catch {
+    // Private browsing / storage blocked — the preference just won't persist.
+  }
+}
 
 /** The draggable strip straddling a column's right border — same
  *  affordance GoHighLevel's own board uses ("hover in between stages to
@@ -871,11 +923,13 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   // one column's resize handle widens or narrows all of them together
   // (matching GoHighLevel, which doesn't let individual columns drift to
   // different widths), not just the column being dragged.
-  const [columnWidth, setColumnWidth] = useState(DEFAULT_COLUMN_WIDTH);
+  const [columnWidth, setColumnWidth] = useState(loadStoredColumnWidth);
   function resizeColumns(deltaX: number) {
-    setColumnWidth((current) =>
-      Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, current + deltaX)),
-    );
+    setColumnWidth((current) => {
+      const next = Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, current + deltaX));
+      saveStoredColumnWidth(next);
+      return next;
+    });
   }
   // Stretches the board's columns (and the empty-state panel) down to the
   // bottom of the page instead of stopping as soon as their content ends —
@@ -1061,21 +1115,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   function isLostStage(stageId: string) {
     return stagesById.get(stageId)?.isLostStage ?? false;
   }
-  // "Search Opportunities" just matches on contact/client name — opportunity
-  // here means the same thing GoHighLevel means by it: a lead (unsold) or a
-  // client (sold), so this one search box covers both phases.
+  // "Search Opportunities" matches name, phone, and address/policy # —
+  // opportunity here means the same thing GoHighLevel means by it: a lead
+  // (unsold) or a client (sold), so this one search box covers both phases.
   const query = search.trim().toLowerCase();
   const allItems: (OpportunityLead | OpportunityPolicy)[] =
     phase === "LEAD" ? leads : policies;
   const items = query
-    ? allItems.filter((item) =>
-        (phase === "LEAD"
-          ? `${(item as OpportunityLead).firstName} ${(item as OpportunityLead).lastName}`
-          : (item as OpportunityPolicy).clientName
-        )
-          .toLowerCase()
-          .includes(query),
-      )
+    ? allItems.filter((item) => matchesQuickSearch(item, phase, query))
     : allItems;
   const visibleLeads = phase === "LEAD" ? (items as OpportunityLead[]) : [];
   const visiblePolicies =
@@ -1399,6 +1446,8 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     const params = new URLSearchParams({ phase, leadType });
     if (selectedCount > 0) {
       params.set("ids", Array.from(selectedIds).join(","));
+    } else if (query) {
+      params.set("ids", items.map((item) => item.id).join(","));
     } else if (filterGroup.conditions.length > 0) {
       params.set("filters", JSON.stringify(filterGroup));
     }
@@ -1919,7 +1968,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </DndContext>
         )
       ) : view === "analytics" ? (
-        <PipelineAnalyticsPanel phase={phase} leadType={leadType} />
+        <PipelineAnalyticsPanel phase={phase} leadType={leadType} filterGroup={filterGroup} />
       ) : phase === "LEAD" ? (
         <div>
           <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">

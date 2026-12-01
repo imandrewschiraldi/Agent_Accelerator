@@ -2,8 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { isLeadType } from "@/lib/leadType";
+import {
+  leadFilterGroupToWhere,
+  policyFilterGroupToWhere,
+  type BobFilterGroup,
+  type BobLeadFilterField,
+  type BobPolicyFilterField,
+} from "@/lib/bobFilters";
+import { Prisma } from "@prisma/client";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+function mergeFilterWhere<W extends object>(base: W, extra: W | null): W {
+  return extra ? ({ AND: [base, extra] } as unknown as W) : base;
+}
 
 // Mirrors /api/portal/opportunities' own scoping comment — Book of Business
 // is always the viewing agent's own book, admin/manager roles included, so
@@ -34,6 +46,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "A valid leadType is required." }, { status: 400 });
   }
 
+  // Same Advanced Filters / Smart List conditions as
+  // /api/portal/opportunities — analytics should reflect the same subset of
+  // records the board/list view is actually showing, not the whole pipeline.
+  const filtersParam = searchParams.get("filters");
+  let filterGroup: BobFilterGroup<BobLeadFilterField | BobPolicyFilterField> | null = null;
+  if (filtersParam) {
+    try {
+      filterGroup = JSON.parse(filtersParam);
+    } catch {
+      return NextResponse.json({ error: "Invalid filters" }, { status: 400 });
+    }
+  }
+
   const stages = await db.pipelineStage.findMany({
     where: { phase },
     orderBy: { order: "asc" },
@@ -44,11 +69,17 @@ export async function GET(req: NextRequest) {
   const records =
     phase === "LEAD"
       ? await db.lead.findMany({
-          where: { leadType, assignedAgentId: agentId },
+          where: mergeFilterWhere<Prisma.LeadWhereInput>(
+            { leadType, assignedAgentId: agentId },
+            leadFilterGroupToWhere(filterGroup as BobFilterGroup<BobLeadFilterField> | null),
+          ),
           select: { id: true, createdAt: true, pipelineStageId: true },
         })
       : await db.policy.findMany({
-          where: { leadType, agentId },
+          where: mergeFilterWhere<Prisma.PolicyWhereInput>(
+            { leadType, agentId },
+            policyFilterGroupToWhere(filterGroup as BobFilterGroup<BobPolicyFilterField> | null),
+          ),
           select: { id: true, createdAt: true, pipelineStageId: true },
         });
   const recordIds = records.map((r) => r.id);

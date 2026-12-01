@@ -170,12 +170,16 @@ function StageForm({
 
 function StageRow({
   stage,
+  otherStages,
   onEdit,
   onDeleted,
+  onNeedsReassignment,
 }: {
   stage: Stage;
+  otherStages: Stage[];
   onEdit: () => void;
   onDeleted: () => void;
+  onNeedsReassignment: (affectedCount: number) => void;
 }) {
   const isSystem = stage.systemKey !== null;
 
@@ -184,7 +188,24 @@ function StageRow({
     const res = await fetch(`/api/admin/pipeline/stages/${stage.id}`, {
       method: "DELETE",
     });
-    if (res.ok) onDeleted();
+    if (res.ok) {
+      onDeleted();
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    if (res.status === 409 && data?.requiresReassignment) {
+      if (otherStages.length === 0) {
+        alert(
+          `${data.affectedCount} record${data.affectedCount === 1 ? "" : "s"} ` +
+            `${data.affectedCount === 1 ? "is" : "are"} still on this stage, and there's no other ` +
+            `stage to move ${data.affectedCount === 1 ? "it" : "them"} to. Add another stage first.`,
+        );
+        return;
+      }
+      onNeedsReassignment(data.affectedCount);
+      return;
+    }
+    alert(data?.error ?? "Failed to delete stage.");
   }
 
   const {
@@ -264,6 +285,73 @@ function StageRow({
   );
 }
 
+function ReassignModal({
+  stage,
+  affectedCount,
+  otherStages,
+  onClose,
+  onDone,
+}: {
+  stage: Stage;
+  affectedCount: number;
+  otherStages: Stage[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [targetId, setTargetId] = useState(otherStages[0]?.id ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirmAndDelete() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/pipeline/stages/${stage.id}?reassignTo=${targetId}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error ?? "Failed to delete stage.");
+        return;
+      }
+      onDone();
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Move Records Before Deleting" maxWidthClassName="max-w-md">
+      <div className="space-y-3">
+        <p className="text-sm text-foreground">
+          {affectedCount} {affectedCount === 1 ? "record is" : "records are"} still on the{" "}
+          <span className="font-semibold">{stage.name}</span> stage. Pick a stage to move{" "}
+          {affectedCount === 1 ? "it" : "them"} to before deleting — otherwise{" "}
+          {affectedCount === 1 ? "it" : "they"}&apos;d disappear from every board column with no
+          record of where {affectedCount === 1 ? "it" : "they"} went.
+        </p>
+        <select
+          value={targetId}
+          onChange={(e) => setTargetId(e.target.value)}
+          className="w-full rounded-md border border-border bg-surface2 px-3 py-2 text-sm text-foreground"
+        >
+          {otherStages.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        {error && <p className="text-sm text-red-light">{error}</p>}
+        <Button onClick={confirmAndDelete} disabled={saving || !targetId} className="w-full">
+          {saving ? "Moving..." : `Move & Delete "${stage.name}"`}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 function PhaseColumn({
   phase,
   title,
@@ -276,6 +364,9 @@ function PhaseColumn({
   const [stages, setStages] = useState<Stage[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Stage | "new" | null>(null);
+  const [reassigning, setReassigning] = useState<{ stage: Stage; affectedCount: number } | null>(
+    null,
+  );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor),
@@ -342,8 +433,10 @@ function PhaseColumn({
                 <StageRow
                   key={stage.id}
                   stage={stage}
+                  otherStages={stages.filter((s) => s.id !== stage.id)}
                   onEdit={() => setEditing(stage)}
                   onDeleted={load}
+                  onNeedsReassignment={(affectedCount) => setReassigning({ stage, affectedCount })}
                 />
               ))}
             </div>
@@ -357,6 +450,16 @@ function PhaseColumn({
           stage={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={load}
+        />
+      )}
+
+      {reassigning && (
+        <ReassignModal
+          stage={reassigning.stage}
+          affectedCount={reassigning.affectedCount}
+          otherStages={stages.filter((s) => s.id !== reassigning.stage.id)}
+          onClose={() => setReassigning(null)}
+          onDone={load}
         />
       )}
     </div>

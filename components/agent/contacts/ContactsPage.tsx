@@ -21,6 +21,7 @@ import {
   Globe,
   Lock,
   X,
+  Loader2,
 } from "lucide-react";
 import {
   DndContext,
@@ -317,6 +318,17 @@ export function ContactsPage({
       .then((data) => setCustomFields(data.fields ?? []))
       .catch(() => {});
   }, []);
+
+  // The same universal Lead-phase stage list Book of Business's own bulk
+  // "Move to Stage" action offers — fetched once for the bulk action bar's
+  // stage picker.
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    fetch("/api/portal/pipeline-stages?phase=LEAD")
+      .then((res) => res.json())
+      .then((data) => setPipelineStages(data.stages ?? []))
+      .catch(() => {});
+  }, []);
   const allColumns = useMemo(
     () => [
       ...ALL_COLUMNS,
@@ -393,12 +405,14 @@ export function ContactsPage({
   }, [buildQuery]);
 
   function reload() {
+    setLoading(true);
     fetch(`/api/agent/leads?${buildQuery()}`)
       .then((res) => res.json())
       .then((data) => {
         setContacts(data.leads);
         setTotal(data.total ?? data.leads.length);
-      });
+      })
+      .finally(() => setLoading(false));
   }
 
   function clearSelection() {
@@ -764,6 +778,26 @@ export function ContactsPage({
           <Button variant="ghost" className="text-xs" onClick={() => setBulkTaskPrompt(true)}>
             Create Bulk Task
           </Button>
+          {pipelineStages.length > 0 && (
+            <select
+              defaultValue=""
+              onChange={(e) => {
+                const pipelineStageId = e.target.value;
+                e.target.value = "";
+                if (pipelineStageId) bulkAction({ action: "setStage", pipelineStageId });
+              }}
+              className="rounded-md border border-border bg-surface2 px-2 py-1.5 text-xs text-foreground"
+            >
+              <option value="" disabled>
+                Move to Stage...
+              </option>
+              {pipelineStages.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
           <Button
             variant="ghost"
             className="!text-red-light text-xs"
@@ -811,7 +845,12 @@ export function ContactsPage({
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-[10px] border border-border bg-surface">
+        {loading && contacts.length > 0 && (
+          <div className="absolute inset-0 z-20 flex items-start justify-center bg-surface/60 pt-10">
+            <Loader2 className="h-5 w-5 animate-spin text-muted" />
+          </div>
+        )}
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
@@ -849,6 +888,13 @@ export function ContactsPage({
             </tr>
           </thead>
           <tbody>
+            {loading && contacts.length === 0 && (
+              <tr>
+                <td colSpan={visibleColumns.length + 2} className="px-4 py-10 text-center text-muted">
+                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                </td>
+              </tr>
+            )}
             {!loading && contacts.length === 0 && (
               <tr>
                 <td colSpan={visibleColumns.length + 2} className="px-4 py-6 text-center text-muted">

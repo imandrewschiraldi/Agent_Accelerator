@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer } from "recharts";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import type { LeadType } from "@/lib/leadType";
+import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
 
 type StageStat = { name: string; everReached: number; avgDaysInStage: number | null };
 type LostReasonStat = { reason: string; count: number };
@@ -34,9 +35,14 @@ function tooltipStyle() {
 export function PipelineAnalyticsPanel({
   phase,
   leadType,
+  filterGroup,
 }: {
   phase: "LEAD" | "CLIENT";
   leadType: LeadType;
+  // The board/list view's own active Advanced Filters / Smart List
+  // selection — passed through unchanged so analytics reflects the same
+  // subset of records those views are showing, not the whole pipeline.
+  filterGroup?: BobFilterGroup<BobLeadFilterField | BobPolicyFilterField> | null;
 }) {
   const [data, setData] = useState<Analytics | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,13 +51,17 @@ export function PipelineAnalyticsPanel({
     function load() {
       setData(null);
       setError(null);
-      fetch(`/api/portal/pipeline-analytics?phase=${phase}&leadType=${leadType}`)
+      const params = new URLSearchParams({ phase, leadType });
+      if (filterGroup && filterGroup.conditions.length > 0) {
+        params.set("filters", JSON.stringify(filterGroup));
+      }
+      fetch(`/api/portal/pipeline-analytics?${params.toString()}`)
         .then((res) => (res.ok ? res.json() : Promise.reject(res)))
         .then((d) => setData(d))
         .catch(() => setError("Failed to load analytics."));
     }
     load();
-  }, [phase, leadType]);
+  }, [phase, leadType, filterGroup]);
 
   if (error) return <p className="text-sm text-red-light">{error}</p>;
   if (!data) return <p className="text-sm text-muted">Loading...</p>;

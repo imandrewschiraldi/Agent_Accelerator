@@ -4,12 +4,16 @@ import { requireAgent } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { buildAgentLeadsWhere } from "@/lib/agentLeads";
 import { filterGroupToWhere, type FilterGroup } from "@/lib/contactFilters";
+import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
+import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
+import type { LeadStatus } from "@/lib/leadStatus";
 
 type BulkAction =
   | { action: "addTag"; tag: string }
   | { action: "removeTag"; tag: string }
   | { action: "delete" }
-  | { action: "createTask"; title: string; dueAt: string | null; description: string };
+  | { action: "createTask"; title: string; dueAt: string | null; description: string }
+  | { action: "setStage"; pipelineStageId: string };
 
 // Either an explicit set of ids (the normal "N selected" case), or
 // "every contact matching the current Contacts page filters" (the
@@ -125,6 +129,47 @@ export async function POST(req: NextRequest) {
         create: { name: tag, color: colorForTagName(tag) },
       });
     }
+    return NextResponse.json({ updated: leads.length });
+  }
+
+  // Move to Stage — same universal Lead-phase stage list, and the same
+  // legacy-status sync (and vault-exit guard) as Book of Business's own
+  // bulk "Move to Stage" action, see opportunities/bulk/route.ts.
+  if (action.action === "setStage") {
+    const target = await getStageTarget(action.pipelineStageId);
+    if (!target || target.phase !== "LEAD") {
+      return NextResponse.json({ error: "Invalid stage" }, { status: 400 });
+    }
+    const effectiveStatus = target.systemKey as LeadStatus | null;
+
+    const leads = await db.lead.findMany({ where, select: { id: true, pipelineStageId: true } });
+
+    await db.$transaction(
+      leads.map((lead) =>
+        db.lead.update({
+          where: { id: lead.id },
+          data: {
+            pipelineStageId: action.pipelineStageId,
+            ...(effectiveStatus
+              ? computeVaultAwareStatusUpdate(effectiveStatus, { isVaulted: false }, agentId)
+              : {}),
+          },
+        }),
+      ),
+    );
+
+    if (effectiveStatus && shouldLogContact(effectiveStatus)) {
+      await db.contactLogEntry.createMany({
+        data: leads.map((lead) => ({ leadId: lead.id, agentId, status: effectiveStatus })),
+      });
+    }
+
+    await logStageChanges(
+      action.pipelineStageId,
+      agentId,
+      leads.map((lead) => ({ leadId: lead.id, fromStageId: lead.pipelineStageId })),
+    );
+
     return NextResponse.json({ updated: leads.length });
   }
 
