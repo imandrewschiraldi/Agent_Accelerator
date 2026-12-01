@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isReaction } from "@/lib/chat";
 import { openChannelFor } from "@/lib/chatAccess";
+import { pingChannel } from "@/lib/chatRealtime";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,11 @@ export async function POST(req: NextRequest) {
 
   if (existing) {
     await db.chatReaction.delete({ where: key });
+    await pingChannel(message.channelId);
     return NextResponse.json({ reacted: false });
   }
 
   await db.chatReaction.create({ data: { messageId, userId: session.user.id, emoji } });
+  await pingChannel(message.channelId);
   return NextResponse.json({ reacted: true });
 }

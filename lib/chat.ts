@@ -3,20 +3,30 @@ import { Role } from "@prisma/client";
 /**
  * Team chat, in one place.
  *
- * The transport is polling, not sockets. A Vercel function cannot hold a
- * long-lived connection open, and every other live surface here — dashboard,
- * leaderboard, notification bell — already polls. Adding a socket service
- * would mean a second account and a second bill per agency deployment, which
- * is the thing this platform's architecture exists to avoid.
+ * Delivery is real-time via Supabase Realtime (see lib/chatRealtimeClient.ts
+ * + components/portal/chat/ChatRoom.tsx) — this app's production database
+ * already runs on Supabase, so this rides the existing project's own
+ * infrastructure rather than standing up a second socket service with its
+ * own account and bill. A client subscribes to a channel's content-free
+ * ChatChannelPing row (see that model's doc comment) and refetches the
+ * instant it changes.
+ *
+ * The constants below are the FALLBACK poll cadence, not the normal path —
+ * they only actually run when a client has no realtime connection: local
+ * dev (that Postgres instance isn't the real Supabase project, so there's
+ * nothing for Realtime to connect to) or a dropped websocket in production,
+ * until it reconnects.
  */
 
-/** How often an open, focused tab asks for new messages. */
+/** How often an open, focused tab without a realtime connection falls back
+ *  to asking for new messages on a timer. */
 export const CHAT_POLL_ACTIVE_MS = 3_000;
 
 /**
- * ...and how often a backgrounded tab does. A room left open on a second
- * monitor all day is the common case, so the hidden interval is what actually
- * determines the load an agency puts on its own database.
+ * ...and how often a backgrounded tab without one does. A room left open on
+ * a second monitor all day is the common case, so the hidden interval is
+ * what actually determines the load an agency puts on its own database
+ * whenever a client falls back to this path.
  */
 export const CHAT_POLL_HIDDEN_MS = 30_000;
 

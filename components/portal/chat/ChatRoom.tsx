@@ -36,6 +36,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/cn";
 import { GroupMeBridgeButton } from "@/components/portal/chat/GroupMeBridgeButton";
 import { linkifyText } from "@/lib/linkify";
+import { getChatRealtimeClient } from "@/lib/chatRealtimeClient";
 import {
   CHAT_IMAGE_MAX_BYTES,
   CHAT_IMAGE_TYPES,
@@ -602,6 +603,13 @@ export function ChatRoom({
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const cursor = useRef<string | null>(null);
+  // True once the active channel's Supabase Realtime subscription is live
+  // (see the effect below) — the poll loop right after this one only
+  // actually schedules itself while this is false, so realtime is the
+  // primary delivery path and polling is purely the fallback for whenever
+  // it isn't connected (local dev with no Supabase env configured, or a
+  // dropped websocket).
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   const loadRail = useCallback(async () => {
     const res = await fetch("/api/portal/chat/channels");
@@ -688,8 +696,52 @@ export function ChatRoom({
     );
   }, [activeId, loadMessages, loadPins]);
 
+  // Primary delivery path: subscribe to this channel's content-free "ping"
+  // row (see the ChatChannelPing model's own doc comment) over Supabase
+  // Realtime — every write that changes the channel's messages touches it,
+  // so a new message, edit, delete, reaction or pin lands here the instant
+  // it happens instead of waiting on the poll loop below. The ping carries
+  // no content of its own; this just triggers the same authenticated
+  // refetch the poll loop already does, so restricted/role-gated channel
+  // access is enforced exactly the same way either path.
   useEffect(() => {
     if (!activeId) return;
+    const client = getChatRealtimeClient();
+    if (!client) return; // No Supabase env configured — poll loop handles delivery instead.
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRealtimeConnected(false);
+    const channel = client
+      .channel(`chat-ping:${activeId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "chat_channel_pings",
+          filter: `channelId=eq.${activeId}`,
+        },
+        () => {
+          loadMessages(activeId, true);
+          loadRail();
+        },
+      )
+      .subscribe((status) => {
+        setRealtimeConnected(status === "SUBSCRIBED");
+      });
+
+    return () => {
+      setRealtimeConnected(false);
+      client.removeChannel(channel);
+    };
+  }, [activeId, loadMessages, loadRail]);
+
+  // Fallback delivery path — only actually schedules itself while the
+  // realtime subscription above isn't connected, so it never double-fires
+  // against it. Covers local dev (no Supabase env there) and the brief
+  // window around a dropped/reconnecting websocket.
+  useEffect(() => {
+    if (!activeId || realtimeConnected) return;
     let timer: ReturnType<typeof setTimeout>;
 
     const tick = () => {
@@ -719,7 +771,7 @@ export function ChatRoom({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [activeId, loadMessages, loadRail]);
+  }, [activeId, realtimeConnected, loadMessages, loadRail]);
 
   // Follow new messages only if you were already at the bottom — yanking the
   // view while somebody reads back is the classic chat annoyance.

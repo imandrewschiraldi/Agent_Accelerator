@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { parseGroupMeCallback, type GroupMeCallback } from "@/lib/chat";
 import { channelRecipientIds } from "@/lib/chatAccess";
 import { sendPushToUser } from "@/lib/push";
+import { pingChannel } from "@/lib/chatRealtime";
 
 /**
  * POLL-mode GroupMe bridge — reads a group's messages with a member's own
@@ -198,6 +199,7 @@ export async function syncGroupMePollBridge(bridge: PollBridge): Promise<void> {
 
     if (created) {
       relayedAny = true;
+      await pingChannel(bridge.channelId);
       const channel = await db.chatChannel.findUnique({
         where: { id: bridge.channelId },
         select: { id: true, name: true, restricted: true, minRole: true },

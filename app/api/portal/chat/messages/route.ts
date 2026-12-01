@@ -10,6 +10,7 @@ import {
 import { openChannelFor, channelRecipientIds } from "@/lib/chatAccess";
 import { sendPushToUser } from "@/lib/push";
 import { syncGroupMePollBridge } from "@/lib/groupmePoll";
+import { pingChannel } from "@/lib/chatRealtime";
 
 export const dynamic = "force-dynamic";
 
@@ -290,6 +291,8 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  await pingChannel(channel.id);
+
   const recipients = (await channelRecipientIds(channel)).filter(
     (id) => id !== session.user.id,
   );
@@ -325,7 +328,7 @@ export async function DELETE(req: NextRequest) {
 
   const message = await db.chatMessage.findUnique({
     where: { id },
-    select: { authorId: true },
+    select: { authorId: true, channelId: true },
   });
   if (!message)
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -339,5 +342,6 @@ export async function DELETE(req: NextRequest) {
     where: { id },
     data: { deletedAt: new Date(), pinnedAt: null, pinnedById: null },
   });
+  await pingChannel(message.channelId);
   return NextResponse.json({ ok: true });
 }

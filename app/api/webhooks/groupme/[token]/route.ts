@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { parseGroupMeCallback, type GroupMeCallback } from "@/lib/chat";
 import { channelRecipientIds } from "@/lib/chatAccess";
 import { sendPushToUser } from "@/lib/push";
+import { pingChannel } from "@/lib/chatRealtime";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export async function POST(
   });
 
   if (message) {
+    await pingChannel(bridge.channelId);
     const channel = await db.chatChannel.findUnique({
       where: { id: bridge.channelId },
       select: { id: true, name: true, restricted: true, minRole: true },

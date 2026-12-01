@@ -1079,10 +1079,12 @@ model Goal {
 
 /// Team chat — channels, messages, and where each person left off.
 ///
-/// Deliberately polled rather than socketed: a Vercel function cannot hold a
-/// long-lived connection, and every other live surface in this app (dashboard,
-/// leaderboard, notifications) already polls. One more poll on an indexed
-/// table costs nothing and adds no service to a deployment.
+/// Delivery is real-time via Supabase Realtime (this app's production
+/// database already runs on Supabase, so this is the existing project's
+/// own infrastructure, not a second service/bill), with polling kept only
+/// as a fallback for whenever a client has no realtime connection (local
+/// dev against a non-Supabase Postgres, or a dropped websocket) — see
+/// lib/chat.ts and ChatChannelPing below for how.
 model ChatChannel {
   id         String        @id @default(cuid())
   slug       String        @unique
@@ -1107,10 +1109,29 @@ model ChatChannel {
   reads         ChatRead[]
   members       ChatChannelMember[]
   groupMeBridge ChatGroupMeBridge?
+  ping          ChatChannelPing?
 
   @@index([archived, order])
   @@index([categoryId])
   @@map("chat_channels")
+}
+
+/// A content-free "something changed" signal for one channel, touched by
+/// every write that changes what its messages look like (a new message, an
+/// edit, a delete, a reaction, a pin, a bridged message landing). Carries
+/// no message content — only which channel and when — which is what makes
+/// it safe to expose over Supabase Realtime's public (unauthenticated)
+/// broadcast: a channel's actual content still only ever reaches a client
+/// through the normal authenticated REST endpoint (which enforces
+/// minRole/restricted membership), this table just tells an already-open
+/// client the instant it's worth calling that endpoint again, instead of
+/// waiting on a timer. See lib/chat.ts for the full picture.
+model ChatChannelPing {
+  channelId String      @id
+  channel   ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  updatedAt DateTime    @default(now())
+
+  @@map("chat_channel_pings")
 }
 
 model ChatMessage {

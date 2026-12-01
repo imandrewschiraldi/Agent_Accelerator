@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canManageChannels } from "@/lib/chat";
+import { pingChannel } from "@/lib/chatRealtime";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,12 @@ export async function POST(_req: NextRequest, { params }: Params) {
   }
 
   const { id } = await params;
-  await db.chatMessage.update({
+  const message = await db.chatMessage.update({
     where: { id },
     data: { pinnedAt: new Date(), pinnedById: session.user.id },
+    select: { channelId: true },
   });
+  await pingChannel(message.channelId);
   return NextResponse.json({ ok: true });
 }
 
@@ -37,6 +40,11 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   }
 
   const { id } = await params;
-  await db.chatMessage.update({ where: { id }, data: { pinnedAt: null, pinnedById: null } });
+  const message = await db.chatMessage.update({
+    where: { id },
+    data: { pinnedAt: null, pinnedById: null },
+    select: { channelId: true },
+  });
+  await pingChannel(message.channelId);
   return NextResponse.json({ ok: true });
 }

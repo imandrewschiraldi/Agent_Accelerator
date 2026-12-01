@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { channelSlug } from "@/lib/chat";
+import { pingChannel } from "@/lib/chatRealtime";
 
 /**
  * System-posted Team Chat messages — currently just the Daily Sales feed.
@@ -67,6 +68,7 @@ export async function postDailySaleAnnouncement({
         body: `🎉 ${agentName} closed a $${amount} AP policy with ${carrier}!`,
       },
     });
+    await pingChannel(channel.id);
   } catch (err) {
     console.error("Failed to post Daily Sales announcement", err);
   }
