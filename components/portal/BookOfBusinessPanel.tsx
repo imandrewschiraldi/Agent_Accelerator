@@ -511,7 +511,7 @@ function LeadCard({
       {...listeners}
       onClick={onOpen}
       className={cn(
-        "cursor-grab touch-none rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
+        "cursor-grab touch-none rounded-lg border border-border bg-background p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
         isDragging && "opacity-40",
       )}
     >
@@ -574,7 +574,7 @@ function PolicyCard({
       {...listeners}
       onClick={onOpen}
       className={cn(
-        "cursor-grab touch-none rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
+        "cursor-grab touch-none rounded-lg border border-border bg-background p-3 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing",
         isDragging && "opacity-40",
       )}
     >
