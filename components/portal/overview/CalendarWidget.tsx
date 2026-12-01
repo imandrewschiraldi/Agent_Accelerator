@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { CalendarDays, ChevronLeft, ChevronRight, Layers, Plus, Search } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Layers, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -199,6 +199,46 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
     }
     setAddingCalendar(false);
     setNewCalendarName("");
+  }
+
+  async function renameCalendar(id: string, currentName: string) {
+    const name = window.prompt("Rename calendar:", currentName)?.trim();
+    if (!name || name === currentName) return;
+    const res = await fetch(`/api/admin/calendars/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setCalendars((prev) => prev.map((c) => (c.id === id ? data.calendar : c)));
+    } else {
+      const data = await res.json().catch(() => null);
+      window.alert(data?.error ?? "Failed to rename calendar.");
+    }
+  }
+
+  // Deleting a named Calendar never deletes its events — they fall back to
+  // the built-in Agency calendar (see CalendarEvent.calendarId's own doc
+  // comment) — so this never needs a "move events first" confirmation step.
+  async function deleteCalendar(id: string, name: string) {
+    if (!window.confirm(`Delete the "${name}" calendar? Its events move to the main Agency calendar.`))
+      return;
+    const res = await fetch(`/api/admin/calendars/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setCalendars((prev) => prev.filter((c) => c.id !== id));
+      setHiddenLayers((prev) => {
+        if (!prev.has(`cal:${id}`)) return prev;
+        const next = new Set(prev);
+        next.delete(`cal:${id}`);
+        saveLocal("calendar.hiddenLayers", [...next]);
+        return next;
+      });
+      loadEvents();
+    } else {
+      const data = await res.json().catch(() => null);
+      window.alert(data?.error ?? "Failed to delete calendar.");
+    }
   }
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -628,19 +668,43 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
             </button>
             {showCalendarsMenu && (
               <div className="absolute top-full left-0 z-20 mt-1 w-56 space-y-2 rounded-lg border border-border bg-surface p-3 shadow-xl">
-                {layers.map((layer) => (
-                  <label
-                    key={layer.key}
-                    className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!hiddenLayers.has(layer.key)}
-                      onChange={() => toggleLayer(layer.key)}
-                    />
-                    <span className="truncate">{layer.label}</span>
-                  </label>
-                ))}
+                {layers.map((layer) => {
+                  const calendarId = layer.key.startsWith("cal:") ? layer.key.slice(4) : null;
+                  return (
+                    <div key={layer.key} className="flex items-center gap-2">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="checkbox"
+                          checked={!hiddenLayers.has(layer.key)}
+                          onChange={() => toggleLayer(layer.key)}
+                        />
+                        <span className="truncate">{layer.label}</span>
+                      </label>
+                      {isAdmin && calendarId && (
+                        <div className="flex shrink-0 items-center gap-1 text-muted">
+                          <button
+                            type="button"
+                            onClick={() => renameCalendar(calendarId, layer.label)}
+                            aria-label={`Rename ${layer.label}`}
+                            title="Rename"
+                            className="hover:text-foreground"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteCalendar(calendarId, layer.label)}
+                            aria-label={`Delete ${layer.label}`}
+                            title="Delete"
+                            className="hover:text-red-light"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
                 {isAdmin &&
                   (addingCalendar ? (
                     <div className="flex items-center gap-1.5 border-t border-border pt-2">
