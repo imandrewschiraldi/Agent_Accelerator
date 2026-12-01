@@ -30,6 +30,27 @@ export const RECURRENCE_RULE_LABELS: Record<RecurrenceRule, string> = {
   YEARLY: "Annually",
 };
 
+// A single-occurrence override of a recurring event — see the
+// CalendarEventException model's own doc comment. `originalStartAt` is the
+// occurrence's un-overridden series-math startAt (what expandOccurrences
+// would have produced with no exception at all), which is how every
+// exception is matched up to the occurrence it overrides even after
+// startAt itself has been overridden. `cancelled` means this occurrence
+// never renders at all; otherwise every non-null field here replaces the
+// series' own for this occurrence only.
+export type CalendarEventExceptionRecord = {
+  originalStartAt: Date;
+  cancelled: boolean;
+  title: string | null;
+  description: string | null;
+  link: string | null;
+  phoneNumber: string | null;
+  location: string | null;
+  startAt: Date | null;
+  endAt: Date | null;
+  color: string | null;
+};
+
 export type CalendarEventRecord = {
   id: string;
   title: string;
@@ -57,6 +78,9 @@ export type CalendarEventRecord = {
   createdByName: string | null;
   recurrenceRule: RecurrenceRule | null;
   recurrenceEndAt: Date | null;
+  // Only ever non-empty for a recurring event — see
+  // CalendarEventExceptionRecord above.
+  exceptions: CalendarEventExceptionRecord[];
 };
 
 export type CalendarOccurrence = CalendarEventRecord & {
@@ -66,6 +90,16 @@ export type CalendarOccurrence = CalendarEventRecord & {
   // what's actually unique per rendered block (React keys, "which block did
   // they click").
   occurrenceKey: string;
+  // This occurrence's own series-math startAt, ignoring any override —
+  // always equal to occurrenceStart unless this occurrence has been
+  // individually edited. Editing or skipping a single occurrence is always
+  // keyed off THIS value (see CalendarEventExceptionRecord), never
+  // occurrenceStart, so re-editing an already-overridden occurrence finds
+  // the same exception row instead of creating a second one.
+  originalOccurrenceStart: Date;
+  // Whether a per-occurrence override (not a skip — those never reach this
+  // far) is currently applied to this specific occurrence.
+  isOverridden: boolean;
 };
 
 /** One step forward along `rule` from `date`, keeping its time-of-day.
@@ -144,10 +178,19 @@ export function expandOccurrences(
           occurrenceStart: event.startAt,
           occurrenceEnd: event.endAt,
           occurrenceKey: event.id,
+          originalOccurrenceStart: event.startAt,
+          isOverridden: false,
         });
       }
       continue;
     }
+
+    // Keyed by the series-math startAt each exception overrides (its own
+    // ms timestamp) — exactly what this loop computes for `occurrenceStart`
+    // below before any override is applied.
+    const exceptionsByOriginalStart = new Map(
+      event.exceptions.map((ex) => [ex.originalStartAt.getTime(), ex]),
+    );
 
     const anchorDay = event.startAt.getDate();
     const seriesEndMs = event.recurrenceEndAt?.getTime() ?? Infinity;
@@ -174,13 +217,36 @@ export function expandOccurrences(
       occurrenceStart.getTime() < rangeEnd.getTime() &&
       occurrenceStart.getTime() <= seriesEndMs
     ) {
-      const occurrenceEnd = new Date(occurrenceStart.getTime() + duration);
-      if (occurrenceStart < rangeEnd && occurrenceEnd > rangeStart) {
+      const originalOccurrenceStart = occurrenceStart;
+      const exception = exceptionsByOriginalStart.get(occurrenceStart.getTime());
+
+      if (exception?.cancelled) {
+        occurrenceStart = stepDate(occurrenceStart, event.recurrenceRule, anchorDay);
+        continue;
+      }
+
+      const effectiveStart = exception?.startAt ?? occurrenceStart;
+      const effectiveEnd =
+        exception?.endAt ?? new Date(effectiveStart.getTime() + duration);
+
+      if (effectiveStart < rangeEnd && effectiveEnd > rangeStart) {
         result.push({
           ...event,
-          occurrenceStart,
-          occurrenceEnd,
-          occurrenceKey: `${event.id}:${occurrenceStart.toISOString()}`,
+          ...(exception
+            ? {
+                title: exception.title ?? event.title,
+                description: exception.description ?? event.description,
+                link: exception.link ?? event.link,
+                phoneNumber: exception.phoneNumber ?? event.phoneNumber,
+                location: exception.location ?? event.location,
+                color: exception.color ?? event.color,
+              }
+            : null),
+          occurrenceStart: effectiveStart,
+          occurrenceEnd: effectiveEnd,
+          occurrenceKey: `${event.id}:${originalOccurrenceStart.toISOString()}`,
+          originalOccurrenceStart,
+          isOverridden: !!exception,
         });
       }
       occurrenceStart = stepDate(

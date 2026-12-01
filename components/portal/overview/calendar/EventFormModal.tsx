@@ -14,6 +14,7 @@ import {
   RECURRENCE_RULES,
   RECURRENCE_RULE_LABELS,
   type CalendarEventRecord,
+  type CalendarOccurrence,
   type RecurrenceRule,
 } from "@/lib/calendarRecurrence";
 
@@ -53,7 +54,32 @@ type FormFields = {
 function fieldsFor(
   event: CalendarEventRecord | null,
   initialDate: Date,
+  editingOccurrence: CalendarOccurrence | null,
 ): FormFields {
+  // A single-occurrence edit starts from that occurrence's own effective
+  // values (title/time/etc as currently displayed — already reflecting any
+  // earlier override) rather than the series' own, since that's what's
+  // actually being changed here. Repeats/Calendar aren't part of a single
+  // occurrence (see CalendarEventException), so they're left at the
+  // series' own values but never shown as editable below.
+  if (editingOccurrence) {
+    const o = editingOccurrence;
+    return {
+      title: o.title,
+      date: toDateInputValue(o.occurrenceStart),
+      startTime: toTimeInputValue(o.occurrenceStart),
+      endTime: toTimeInputValue(o.occurrenceEnd),
+      allDay: o.allDay,
+      color: o.color as PipelineStageColorToken,
+      description: o.description ?? "",
+      link: o.link ?? "",
+      phoneNumber: o.phoneNumber ?? "",
+      location: o.location ?? "",
+      recurrenceRule: "NONE",
+      recurrenceEndDate: "",
+      calendarId: o.calendarId,
+    };
+  }
   if (event) {
     return {
       title: event.title,
@@ -106,16 +132,18 @@ export type CalendarEventFormValues = {
   recurrenceEndAt: string | null; // ISO or null
 };
 
-/** Create/edit form for one event "series" at a time, shared by an admin's
- *  agency-wide events and an agent's own personal ones (the caller decides
- *  which endpoint `onSubmit` actually posts to). Editing a recurring event
- *  edits the whole series (its anchor date/time and everything else), not
- *  just the occurrence that was clicked through to get here — there's no
- *  per-occurrence override in this schema. */
+/** Create/edit form, shared by an admin's agency-wide events and an
+ *  agent's own personal ones (the caller decides which endpoint `onSubmit`
+ *  actually posts to). Editing a recurring event normally edits the whole
+ *  series (its anchor date/time and everything else) — unless
+ *  `editingOccurrence` is passed, in which case changes apply to just that
+ *  one date via a CalendarEventException instead, and the fields that only
+ *  make sense for a whole series (Repeats, Calendar) are hidden. */
 export function EventFormModal({
   open,
   onClose,
   event,
+  editingOccurrence = null,
   initialDate,
   scope,
   onSubmit,
@@ -126,6 +154,10 @@ export function EventFormModal({
   onClose: () => void;
   // Null = creating a new event. Present = editing this one.
   event: CalendarEventRecord | null;
+  // Present = editing just this one occurrence of a recurring `event`
+  // (see CalendarEventException) rather than the whole series. Hides the
+  // Repeats/Calendar fields, since neither applies to a single occurrence.
+  editingOccurrence?: CalendarOccurrence | null;
   // Only used when creating — the date the form should default to (e.g.
   // whatever day was in view when "Add Event" was clicked).
   initialDate: Date;
@@ -138,7 +170,7 @@ export function EventFormModal({
   error: string | null;
 }) {
   const [fields, setFields] = useState<FormFields>(() =>
-    fieldsFor(event, initialDate),
+    fieldsFor(event, initialDate, editingOccurrence),
   );
 
   // Reset to the right starting values every time the form opens, rather
@@ -150,8 +182,8 @@ export function EventFormModal({
   useEffect(() => {
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFields(fieldsFor(event, initialDate));
-  }, [open, event, initialDate]);
+    setFields(fieldsFor(event, initialDate, editingOccurrence));
+  }, [open, event, editingOccurrence, initialDate]);
 
   function update<K extends keyof FormFields>(key: K, value: FormFields[K]) {
     setFields((f) => ({ ...f, [key]: value }));
@@ -194,10 +226,17 @@ export function EventFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={event ? "Edit Event" : "Add Event"}
+      title={editingOccurrence ? "Edit This Event" : event ? "Edit Event" : "Add Event"}
       maxWidthClassName="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {editingOccurrence && (
+          <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
+            Part of a repeating series — changes here apply to this date
+            only. The series itself, and every other date, stays the same.
+          </p>
+        )}
+
         <div>
           <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
             Title
@@ -264,7 +303,7 @@ export function EventFormModal({
           )}
         </div>
 
-        {scope === "AGENCY" && (
+        {scope === "AGENCY" && !editingOccurrence && (
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
               Calendar
@@ -276,28 +315,34 @@ export function EventFormModal({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-              Repeats
-            </label>
-            <Select
-              value={fields.recurrenceRule}
-              onChange={(e) =>
-                update(
-                  "recurrenceRule",
-                  e.target.value as RecurrenceRule | "NONE",
-                )
-              }
-            >
-              <option value="NONE">Does not repeat</option>
-              {RECURRENCE_RULES.map((rule) => (
-                <option key={rule} value={rule}>
-                  {RECURRENCE_RULE_LABELS[rule]}
-                </option>
-              ))}
-            </Select>
-          </div>
+        <div
+          className={
+            editingOccurrence ? "grid grid-cols-1" : "grid grid-cols-2 gap-3"
+          }
+        >
+          {!editingOccurrence && (
+            <div>
+              <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                Repeats
+              </label>
+              <Select
+                value={fields.recurrenceRule}
+                onChange={(e) =>
+                  update(
+                    "recurrenceRule",
+                    e.target.value as RecurrenceRule | "NONE",
+                  )
+                }
+              >
+                <option value="NONE">Does not repeat</option>
+                {RECURRENCE_RULES.map((rule) => (
+                  <option key={rule} value={rule}>
+                    {RECURRENCE_RULE_LABELS[rule]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <div>
             <label className="font-condensed mb-1 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
               <span
@@ -320,7 +365,7 @@ export function EventFormModal({
           </div>
         </div>
 
-        {fields.recurrenceRule !== "NONE" && (
+        {!editingOccurrence && fields.recurrenceRule !== "NONE" && (
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
               Ends on (optional)
@@ -392,7 +437,13 @@ export function EventFormModal({
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : event ? "Save Changes" : "Add Event"}
+            {saving
+              ? "Saving..."
+              : editingOccurrence
+                ? "Save This Event"
+                : event
+                  ? "Save Changes"
+                  : "Add Event"}
           </Button>
         </div>
       </form>

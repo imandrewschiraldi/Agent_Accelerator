@@ -1,25 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
-import { db } from "@/lib/db";
 import {
   deleteCalendarEvent,
   parseCalendarEventInput,
+  requireOwnPersonalCalendarEvent,
   updateCalendarEvent,
 } from "@/lib/calendarEvents";
-
-/** An agent can only edit/delete their own PERSONAL event here — never an
- *  AGENCY one (those stay admin-only, see /api/admin/calendar-events) and
- *  never another agent's personal event. */
-async function requireOwnPersonalEvent(id: string, userId: string) {
-  const event = await db.calendarEvent.findUnique({
-    where: { id },
-    select: { scope: true, ownerId: true },
-  });
-  if (!event || event.scope !== "PERSONAL" || event.ownerId !== userId) {
-    return null;
-  }
-  return event;
-}
 
 export async function PATCH(
   req: NextRequest,
@@ -29,7 +15,7 @@ export async function PATCH(
   if ("error" in guard) return guard.error;
 
   const { id } = await params;
-  const owned = await requireOwnPersonalEvent(id, guard.session.user.id);
+  const owned = await requireOwnPersonalCalendarEvent(id, guard.session.user.id);
   if (!owned) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
@@ -56,7 +42,7 @@ export async function DELETE(
   if ("error" in guard) return guard.error;
 
   const { id } = await params;
-  const owned = await requireOwnPersonalEvent(id, guard.session.user.id);
+  const owned = await requireOwnPersonalCalendarEvent(id, guard.session.user.id);
   if (!owned) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }

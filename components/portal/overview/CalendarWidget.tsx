@@ -10,7 +10,10 @@ import { useClickOutside } from "@/lib/useClickOutside";
 import { MonthGrid } from "@/components/portal/overview/calendar/MonthGrid";
 import { TimeGrid } from "@/components/portal/overview/calendar/TimeGrid";
 import { TeamAvailabilityGrid } from "@/components/portal/overview/calendar/TeamAvailabilityGrid";
-import { EventDetailsModal } from "@/components/portal/overview/calendar/EventDetailsModal";
+import {
+  EventDetailsModal,
+  type EventActionScope,
+} from "@/components/portal/overview/calendar/EventDetailsModal";
 import {
   EventFormModal,
   type CalendarEventFormValues,
@@ -62,12 +65,30 @@ function parseEvent(raw: {
   createdByName: string | null;
   recurrenceRule: CalendarEventRecord["recurrenceRule"];
   recurrenceEndAt: string | null;
+  exceptions: {
+    originalStartAt: string;
+    cancelled: boolean;
+    title: string | null;
+    description: string | null;
+    link: string | null;
+    phoneNumber: string | null;
+    location: string | null;
+    startAt: string | null;
+    endAt: string | null;
+    color: string | null;
+  }[];
 }): CalendarEventRecord {
   return {
     ...raw,
     startAt: new Date(raw.startAt),
     endAt: new Date(raw.endAt),
     recurrenceEndAt: raw.recurrenceEndAt ? new Date(raw.recurrenceEndAt) : null,
+    exceptions: raw.exceptions.map((ex) => ({
+      ...ex,
+      originalStartAt: new Date(ex.originalStartAt),
+      startAt: ex.startAt ? new Date(ex.startAt) : null,
+      endAt: ex.endAt ? new Date(ex.endAt) : null,
+    })),
   };
 }
 
@@ -90,6 +111,16 @@ function shiftEventToZone(
     recurrenceEndAt: event.recurrenceEndAt
       ? shiftToZone(event.recurrenceEndAt, timeZone)
       : null,
+    // originalStartAt has to shift the same way startAt/endAt do — it's
+    // what expandOccurrences matches each exception against while
+    // stepping through THIS (shifted) record's own series math, not the
+    // server's original instant.
+    exceptions: event.exceptions.map((ex) => ({
+      ...ex,
+      originalStartAt: shiftToZone(ex.originalStartAt, timeZone),
+      startAt: ex.startAt ? shiftToZone(ex.startAt, timeZone) : null,
+      endAt: ex.endAt ? shiftToZone(ex.endAt, timeZone) : null,
+    })),
   };
 }
 
@@ -277,6 +308,11 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   const [formTarget, setFormTarget] = useState<CalendarEventRecord | null>(
     null,
   );
+  // Non-null = the form is editing just this one occurrence of formTarget
+  // (a single-occurrence override, see CalendarEventException) rather than
+  // the whole series. Always null when creating a brand new event.
+  const [formOccurrence, setFormOccurrence] =
+    useState<CalendarOccurrence | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -430,27 +466,32 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   function openCreateForm(scope: EventScope) {
     setFormScope(scope);
     setFormTarget(null);
+    setFormOccurrence(null);
     setFormError(null);
     setFormOpen(true);
   }
 
-  function openEditForm() {
+  function openEditForm(actionScope: EventActionScope) {
     if (!detailsOccurrence || !canManageOccurrence(detailsOccurrence)) return;
     setFormScope(detailsOccurrence.scope);
     // The raw (un-shifted) record, not detailsOccurrence itself — editing
-    // always works in the browser's own local time (same as creating
-    // always has), independent of the viewing-zone preference that
-    // detailsOccurrence's times have already been shifted through.
+    // the whole series always works in the browser's own local time (same
+    // as creating always has), independent of the viewing-zone preference
+    // that detailsOccurrence's times have already been shifted through.
+    // Still needed even for a single-occurrence edit, as the thing
+    // formOccurrence is an override OF.
     const raw = events?.find((e) => e.id === detailsOccurrence.id);
     setFormTarget(raw ?? detailsOccurrence);
+    setFormOccurrence(actionScope === "occurrence" ? detailsOccurrence : null);
     setDetailsOccurrence(null);
     setFormError(null);
     setFormOpen(true);
   }
 
-  async function handleDelete() {
+  async function handleDelete(actionScope: EventActionScope) {
     if (!detailsOccurrence || !canManageOccurrence(detailsOccurrence)) return;
     if (
+      actionScope === "series" &&
       !window.confirm(
         `Delete "${detailsOccurrence.title}"? This removes every upcoming occurrence.`,
       )
@@ -458,10 +499,11 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
       return;
     }
     setDeleting(true);
-    const res = await fetch(
-      eventUrl(detailsOccurrence.scope, detailsOccurrence.id),
-      { method: "DELETE" },
-    );
+    const url =
+      actionScope === "occurrence"
+        ? `${eventUrl(detailsOccurrence.scope, detailsOccurrence.id)}/occurrences?originalStartAt=${encodeURIComponent(detailsOccurrence.originalOccurrenceStart.toISOString())}`
+        : eventUrl(detailsOccurrence.scope, detailsOccurrence.id);
+    const res = await fetch(url, { method: "DELETE" });
     setDeleting(false);
     if (res.ok) {
       setDetailsOccurrence(null);
@@ -472,10 +514,30 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
   async function handleSubmit(values: CalendarEventFormValues) {
     setSaving(true);
     setFormError(null);
-    const res = await fetch(eventUrl(formScope, formTarget?.id), {
-      method: formTarget ? "PATCH" : "POST",
+
+    // `values.startAt`/`endAt` come straight out of the form, which always
+    // shows/accepts times in this component's "shifted" display space
+    // (same as detailsOccurrence.occurrenceStart/End, which is what the
+    // form was pre-filled from for a single-occurrence edit) — convert
+    // back to a real instant the same way handleReschedule does, since a
+    // whole-series edit skips this (it's seeded from the raw, unshifted
+    // record instead, so its own ISO strings are already real instants).
+    const url = formOccurrence
+      ? `${eventUrl(formScope, formTarget?.id)}/occurrences`
+      : eventUrl(formScope, formTarget?.id);
+    const body = formOccurrence
+      ? {
+          ...values,
+          startAt: toRealInstant(new Date(values.startAt)).toISOString(),
+          endAt: toRealInstant(new Date(values.endAt)).toISOString(),
+          originalStartAt: formOccurrence.originalOccurrenceStart.toISOString(),
+        }
+      : values;
+
+    const res = await fetch(url, {
+      method: formOccurrence ? "PATCH" : formTarget ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
+      body: JSON.stringify(body),
     });
     setSaving(false);
     if (res.ok) {
@@ -837,6 +899,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         event={formTarget}
+        editingOccurrence={formOccurrence}
         initialDate={anchor}
         scope={formScope}
         onSubmit={handleSubmit}

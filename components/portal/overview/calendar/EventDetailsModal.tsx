@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Bell, CalendarDays, Link as LinkIcon, MapPin, Phone, Pencil, Trash2, User } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -10,13 +11,19 @@ import {
   type CalendarOccurrence,
 } from "@/lib/calendarRecurrence";
 
+// What an Edit/Delete click actually acts on — "occurrence" means just the
+// one date the viewer clicked through to get here (via a
+// CalendarEventException), "series" means the whole recurring event, same
+// as editing/deleting ever did before single-occurrence overrides existed.
+export type EventActionScope = "occurrence" | "series";
+
 /** Read-only view of one occurrence — opened by clicking an event pill/block
- *  in either the month grid or the week/day time grid. Editing or deleting
- *  always acts on the whole series, not just this occurrence — there's no
- *  per-occurrence override in this schema. `canManage` is true for an admin
- *  looking at an agency-wide event, or anyone looking at their own personal
- *  one — never another agent's personal event, and never an agency event
- *  for a non-admin. */
+ *  in either the month grid or the week/day time grid. For a one-off event,
+ *  Edit/Delete act on it directly, same as always. For a recurring one,
+ *  they first ask whether to act on just this date or the whole series.
+ *  `canManage` is true for an admin looking at an agency-wide event, or
+ *  anyone looking at their own personal one — never another agent's
+ *  personal event, and never an agency event for a non-admin. */
 export function EventDetailsModal({
   occurrence,
   onClose,
@@ -28,10 +35,41 @@ export function EventDetailsModal({
   occurrence: CalendarOccurrence | null;
   onClose: () => void;
   canManage: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit: (scope: EventActionScope) => void;
+  onDelete: (scope: EventActionScope) => void;
   deleting: boolean;
 }) {
+  const [choosing, setChoosing] = useState<"edit" | "delete" | null>(null);
+
+  // A fresh occurrence (or the modal closing) always starts back at the
+  // plain Edit/Delete buttons, never mid-choice from whatever was open
+  // last time.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChoosing(null);
+  }, [occurrence?.occurrenceKey]);
+
+  function clickEdit() {
+    if (occurrence?.recurrenceRule) {
+      setChoosing("edit");
+      return;
+    }
+    onEdit("series");
+  }
+
+  function clickDelete() {
+    if (occurrence?.recurrenceRule) {
+      setChoosing("delete");
+      return;
+    }
+    if (
+      !window.confirm(`Delete "${occurrence?.title}"?`)
+    ) {
+      return;
+    }
+    onDelete("series");
+  }
+
   return (
     <Modal
       open={!!occurrence}
@@ -135,17 +173,50 @@ export function EventDetailsModal({
                 Join
               </Button>
             )}
-            {canManage && (
+            {canManage && !choosing && (
               <>
-                <Button variant="ghost" onClick={onEdit}>
+                <Button variant="ghost" onClick={clickEdit}>
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
                 </Button>
-                <Button variant="danger" onClick={onDelete} disabled={deleting}>
+                <Button variant="danger" onClick={clickDelete} disabled={deleting}>
                   <Trash2 className="h-3.5 w-3.5" />
                   {deleting ? "Deleting..." : "Delete"}
                 </Button>
               </>
+            )}
+
+            {canManage && choosing && (
+              <div className="flex w-full flex-col gap-2">
+                <p className="text-sm text-muted">
+                  This is a repeating event — {choosing === "edit" ? "edit" : "delete"}:
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant={choosing === "edit" ? "ghost" : "danger"}
+                    onClick={() => {
+                      if (choosing === "edit") onEdit("occurrence");
+                      else onDelete("occurrence");
+                    }}
+                    disabled={deleting}
+                  >
+                    Just this event
+                  </Button>
+                  <Button
+                    variant={choosing === "edit" ? "ghost" : "danger"}
+                    onClick={() => {
+                      if (choosing === "edit") onEdit("series");
+                      else onDelete("series");
+                    }}
+                    disabled={deleting}
+                  >
+                    All events
+                  </Button>
+                  <Button variant="ghost" onClick={() => setChoosing(null)}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
             )}
           </div>
         </div>

@@ -24,6 +24,20 @@ const SELECT = {
   recurrenceRule: true,
   recurrenceEndAt: true,
   lastReminderSentAt: true,
+  exceptions: {
+    select: {
+      originalStartAt: true,
+      cancelled: true,
+      title: true,
+      description: true,
+      link: true,
+      phoneNumber: true,
+      location: true,
+      startAt: true,
+      endAt: true,
+      color: true,
+    },
+  },
 } as const;
 
 /** Finds every event occurrence starting in the next `LOOKAHEAD_MS` and

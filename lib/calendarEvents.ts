@@ -25,6 +25,20 @@ const SELECT = {
   createdBy: { select: { name: true } },
   recurrenceRule: true,
   recurrenceEndAt: true,
+  exceptions: {
+    select: {
+      originalStartAt: true,
+      cancelled: true,
+      title: true,
+      description: true,
+      link: true,
+      phoneNumber: true,
+      location: true,
+      startAt: true,
+      endAt: true,
+      color: true,
+    },
+  },
 } satisfies Prisma.CalendarEventSelect;
 
 type RawCalendarEvent = Prisma.CalendarEventGetPayload<{ select: typeof SELECT }>;
@@ -134,6 +148,76 @@ export async function updateCalendarEvent(
 
 export async function deleteCalendarEvent(id: string) {
   return db.calendarEvent.delete({ where: { id } });
+}
+
+/** An agent's own PERSONAL event (and never an AGENCY one, nor another
+ *  agent's) — the ownership check shared by every agent-facing calendar
+ *  route that acts on a specific event, including a single occurrence of
+ *  one. Returns null (treat as 404, not 403 — don't reveal whether an id
+ *  that isn't the caller's exists) for anything else. */
+export async function requireOwnPersonalCalendarEvent(id: string, userId: string) {
+  const event = await db.calendarEvent.findUnique({
+    where: { id },
+    select: { scope: true, ownerId: true },
+  });
+  if (!event || event.scope !== "PERSONAL" || event.ownerId !== userId) {
+    return null;
+  }
+  return event;
+}
+
+export type CalendarEventExceptionInput = {
+  title: string | null;
+  description: string | null;
+  link: string | null;
+  phoneNumber: string | null;
+  location: string | null;
+  startAt: Date | null;
+  endAt: Date | null;
+  color: string | null;
+};
+
+/** Overrides one occurrence of a recurring series — title/time/etc differ
+ *  from the series for this date only. Replaces any earlier override
+ *  (including a previous skip) for the same occurrence, keyed by its own
+ *  original (un-overridden) startAt — see CalendarEventException's own
+ *  doc comment. */
+export async function overrideCalendarEventOccurrence(
+  eventId: string,
+  originalStartAt: Date,
+  data: CalendarEventExceptionInput,
+) {
+  return db.calendarEventException.upsert({
+    where: { eventId_originalStartAt: { eventId, originalStartAt } },
+    create: { eventId, originalStartAt, cancelled: false, ...data },
+    update: { cancelled: false, ...data },
+  });
+}
+
+const CLEARED_EXCEPTION_FIELDS = {
+  title: null,
+  description: null,
+  link: null,
+  phoneNumber: null,
+  location: null,
+  startAt: null,
+  endAt: null,
+  color: null,
+} satisfies CalendarEventExceptionInput;
+
+/** Skips one occurrence of a recurring series entirely — every other
+ *  occurrence (past or future) and the series itself is untouched.
+ *  Replaces any earlier per-occurrence edit for the same occurrence, since
+ *  a skip supersedes whatever this one used to look like. */
+export async function cancelCalendarEventOccurrence(
+  eventId: string,
+  originalStartAt: Date,
+) {
+  return db.calendarEventException.upsert({
+    where: { eventId_originalStartAt: { eventId, originalStartAt } },
+    create: { eventId, originalStartAt, cancelled: true, ...CLEARED_EXCEPTION_FIELDS },
+    update: { cancelled: true, ...CLEARED_EXCEPTION_FIELDS },
+  });
 }
 
 /** Upserts the one calendar event linked to a given Lead/Policy by a given

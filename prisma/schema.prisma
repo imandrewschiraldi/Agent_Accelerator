@@ -1582,6 +1582,7 @@ model CalendarEvent {
   createdBy       User?              @relation("CalendarEventsCreated", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
+  exceptions      CalendarEventException[]
 
   @@index([startAt])
   @@index([ownerId])
@@ -1589,6 +1590,38 @@ model CalendarEvent {
   @@index([policyId])
   @@index([calendarId])
   @@map("calendar_events")
+}
+
+/// A single-occurrence override of a recurring CalendarEvent — lets one
+/// date in a series be edited or skipped without touching any other
+/// occurrence (past or future) or the series itself. Keyed by the
+/// occurrence's own ORIGINAL startAt — the instant lib/calendarRecurrence's
+/// expandOccurrences would have produced before any exception existed —
+/// never the overridden time, so re-editing the same occurrence a second
+/// time still finds the same row instead of creating a duplicate.
+model CalendarEventException {
+  id              String        @id @default(cuid())
+  eventId         String
+  event           CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  originalStartAt DateTime
+  /// True = this occurrence is skipped entirely (never rendered). False =
+  /// it renders with whichever fields below are non-null in place of the
+  /// series' own, and the series' own value for anything left null.
+  cancelled       Boolean       @default(false)
+  title           String?
+  description     String?
+  link            String?
+  phoneNumber     String?
+  location        String?
+  startAt         DateTime?
+  endAt           DateTime?
+  color           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([eventId, originalStartAt])
+  @@index([eventId])
+  @@map("calendar_event_exceptions")
 }
 
 /// A card on the agent-facing "Buy Leads" page (app/agent/buy-leads) —

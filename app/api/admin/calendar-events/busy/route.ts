@@ -58,6 +58,20 @@ export async function GET(req: NextRequest) {
         scope: true,
         recurrenceRule: true,
         recurrenceEndAt: true,
+        exceptions: {
+          select: {
+            originalStartAt: true,
+            cancelled: true,
+            title: true,
+            description: true,
+            link: true,
+            phoneNumber: true,
+            location: true,
+            startAt: true,
+            endAt: true,
+            color: true,
+          },
+        },
       },
     }),
     db.calendarEvent.findMany({
@@ -76,6 +90,20 @@ export async function GET(req: NextRequest) {
         scope: true,
         recurrenceRule: true,
         recurrenceEndAt: true,
+        exceptions: {
+          select: {
+            originalStartAt: true,
+            cancelled: true,
+            title: true,
+            description: true,
+            link: true,
+            phoneNumber: true,
+            location: true,
+            startAt: true,
+            endAt: true,
+            color: true,
+          },
+        },
       },
     }),
   ]);
