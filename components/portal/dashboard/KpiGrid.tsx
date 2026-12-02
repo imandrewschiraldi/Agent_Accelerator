@@ -18,7 +18,7 @@ import { cn } from "@/lib/cn";
 import { PremiumPanel } from "@/components/portal/dashboard/PremiumPanel";
 import { useCountUp } from "@/lib/useCountUp";
 import { PERSONAL_KPI_KEYS, PERSONAL_KPI_META, PersonalKpiData, PersonalKpiKey } from "@/lib/personalDashboardShared";
-import { KPI_ACCENT_SURFACE_CLASS, KPI_ACCENT_GLOW, KpiAccentColor } from "@/lib/kpiAccent";
+import { KPI_ACCENT_GLOW, KpiAccentColor } from "@/lib/kpiAccent";
 
 const KPI_ICONS: Record<PersonalKpiKey, LucideIcon> = {
   annualPremium: Wallet,
@@ -85,11 +85,11 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
     >
       <PremiumPanel className="h-full p-4 transition-colors duration-200 hover:border-copper-dim-gradient">
         <div
-          className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full opacity-20 blur-2xl"
-          style={{ background: KPI_ACCENT_GLOW[accent] }}
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `radial-gradient(130% 130% at 100% 0%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 65%)`, opacity: 0.3 }}
         />
         <div className="flex items-center justify-between">
-          <div className={cn(KPI_ACCENT_SURFACE_CLASS[accent], "flex h-9 w-9 items-center justify-center rounded-lg")}>
+          <div className="metal-copper-surface flex h-9 w-9 items-center justify-center rounded-lg">
             <Icon className="h-4.5 w-4.5 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]" />
           </div>
           <DeltaBadge value={entry?.value} previousValue={entry?.previousValue} />
