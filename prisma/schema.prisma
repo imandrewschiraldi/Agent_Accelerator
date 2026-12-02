@@ -1161,6 +1161,10 @@ model ChatMessage {
   /// an in-app system post (Sales Bot), which has no avatar of its own to
   /// show.
   externalAvatarUrl String?
+  /// Resolved from the composer's @mention picker at send time, not
+  /// re-parsed from text — avoids guessing which "@Dana" of two was meant.
+  /// Always a subset of who could already see the channel.
+  mentionedUserIds  String[]    @default([])
 
   reactions ChatReaction[]
 

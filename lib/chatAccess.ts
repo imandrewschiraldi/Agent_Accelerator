@@ -52,3 +52,22 @@ export async function channelRecipientIds(channel: { id: string; restricted: boo
   const users = await db.user.findMany({ where: { role: { in: qualifyingRoles } }, select: { id: true } });
   return users.map((u) => u.id);
 }
+
+/**
+ * Who can be @mentioned in this channel — exactly who could already see it,
+ * so the composer's picker never offers someone the message would then be
+ * invisible to.
+ */
+export async function channelMentionCandidates(channel: {
+  id: string;
+  restricted: boolean;
+  minRole: Role;
+}) {
+  const ids = await channelRecipientIds(channel);
+  if (ids.length === 0) return [];
+  return db.user.findMany({
+    where: { id: { in: ids }, active: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}

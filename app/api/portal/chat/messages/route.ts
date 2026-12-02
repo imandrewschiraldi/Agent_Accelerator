@@ -131,6 +131,7 @@ export async function POST(req: NextRequest) {
     channelId?: string;
     body?: string;
     imageUrl?: string;
+    mentionedUserIds?: unknown;
   };
   const channel = await openChannelFor(
     body.channelId ?? null,
@@ -171,6 +172,23 @@ export async function POST(req: NextRequest) {
   if (!text && !imageUrl)
     return NextResponse.json({ error: "Message is empty" }, { status: 400 });
 
+  // The picker only ever offers who could already see the channel, but
+  // re-check here too — never trust ids the client sent straight into a
+  // notification fan-out.
+  const allRecipients = await channelRecipientIds(channel);
+  const mentionedUserIds = Array.isArray(body.mentionedUserIds)
+    ? [
+        ...new Set(
+          body.mentionedUserIds.filter(
+            (id): id is string =>
+              typeof id === "string" &&
+              id !== session.user.id &&
+              allRecipients.includes(id),
+          ),
+        ),
+      ]
+    : [];
+
   const message = await db.chatMessage.create({
     data: {
       channelId: channel.id,
@@ -178,6 +196,7 @@ export async function POST(req: NextRequest) {
       authorName: session.user.name ?? session.user.email ?? "Agent",
       body: text,
       imageUrl,
+      mentionedUserIds,
     },
     select: MESSAGE_SELECT,
   });
@@ -196,9 +215,7 @@ export async function POST(req: NextRequest) {
 
   await pingChannel(channel.id);
 
-  const recipients = (await channelRecipientIds(channel)).filter(
-    (id) => id !== session.user.id,
-  );
+  const recipients = allRecipients.filter((id) => id !== session.user.id);
   const preview = text
     ? text.length > 120
       ? `${text.slice(0, 117)}...`
@@ -206,11 +223,18 @@ export async function POST(req: NextRequest) {
     : "Sent a photo";
   await Promise.all(
     recipients.map((userId) =>
-      sendPushToUser(userId, {
-        title: `#${channel.name}`,
-        body: `${message.authorName}: ${preview}`,
-        url: "/chat",
-      }),
+      sendPushToUser(userId, mentionedUserIds.includes(userId)
+        ? {
+            title: `${message.authorName} mentioned you in #${channel.name}`,
+            body: preview,
+            url: "/chat",
+          }
+        : {
+            title: `#${channel.name}`,
+            body: `${message.authorName}: ${preview}`,
+            url: "/chat",
+          },
+      ),
     ),
   );
 

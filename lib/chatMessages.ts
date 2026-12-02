@@ -14,6 +14,7 @@ export const MESSAGE_SELECT = {
   pinnedAt: true,
   externalAvatarUrl: true,
   externalId: true,
+  mentionedUserIds: true,
   reactions: { select: { emoji: true, userId: true } },
   // Live-joined rather than denormalised like authorName — an avatar should
   // follow an agent's current photo everywhere, including their old

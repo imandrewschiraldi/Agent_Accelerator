@@ -116,7 +116,10 @@ type Message = {
   editedAt: string | null;
   pinnedAt: string | null;
   reactions: Reaction[];
+  mentionedUserIds: string[];
 };
+
+type Mentionable = { id: string; name: string };
 
 function MessageAvatar({ url, name }: { url: string | null; name: string }) {
   const markBg = markBackground(url);
@@ -399,6 +402,16 @@ export function ChatRoom({
   const [searching, setSearching] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  // Who the @mention autocomplete may offer in the active channel — loaded
+  // once per channel switch, and reused to recognise "@Name" when rendering
+  // sent messages too, so both only ever need the one request.
+  const [mentionable, setMentionable] = useState<Mentionable[] | null>(null);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionActive, setMentionActive] = useState(0);
+  // Name -> id for everyone picked from the dropdown into the CURRENT draft.
+  // A ref, not state: it only needs reading at send time, never drives a
+  // render on its own.
+  const mentionPicks = useRef<Map<string, string>>(new Map());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingImage, setPendingImage] = useState<{
@@ -648,6 +661,16 @@ export function ChatRoom({
       setPins(((await res.json()) as { messages: Message[] }).messages);
   }, []);
 
+  const loadMentionable = useCallback(async (channelId: string) => {
+    const res = await fetch(
+      `/api/portal/chat/channels/${channelId}/mentionable`,
+    );
+    if (res.ok)
+      setMentionable(
+        ((await res.json()) as { users: Mentionable[] }).users,
+      );
+  }, []);
+
   const runSearch = useCallback(async (channelId: string, q: string) => {
     if (!q.trim()) {
       setSearchResults(null);
@@ -720,15 +743,19 @@ export function ChatRoom({
     setShowSearch(false);
     setSearchQuery("");
     setSearchResults(null);
+    setMentionable(null);
+    setMentionQuery(null);
+    mentionPicks.current = new Map();
     atBottom.current = true;
     loadMessages(activeId, false);
     loadPins(activeId);
+    loadMentionable(activeId);
     setChannels((prev) =>
       prev.map((c) =>
         c.id === activeId ? { ...c, unread: false, unreadCount: 0 } : c,
       ),
     );
-  }, [activeId, loadMessages, loadPins]);
+  }, [activeId, loadMessages, loadPins, loadMentionable]);
 
   // Primary delivery path: subscribe to this channel's content-free "ping"
   // row (see the ChatChannelPing model's own doc comment) over Supabase
@@ -840,12 +867,49 @@ export function ChatRoom({
     });
   }
 
+  // Matches the "@partial-name" the viewer is currently mid-typing, if any —
+  // only when it's a fresh token (start of string or after whitespace), so
+  // an email address or a mid-word "@" never triggers the picker.
+  const MENTION_TRIGGER = /(?:^|\s)@([^\s@]*)$/;
+
+  const mentionCandidates = useMemo(() => {
+    if (mentionQuery === null || !mentionable) return [];
+    const q = mentionQuery.toLowerCase();
+    return mentionable
+      .filter((m) => m.name.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [mentionQuery, mentionable]);
+
+  function pickMention(person: Mentionable) {
+    const el = draftInput.current;
+    const pos = el?.selectionStart ?? draft.length;
+    const match = MENTION_TRIGGER.exec(draft.slice(0, pos));
+    if (!match) return;
+    const start = pos - match[1].length - 1;
+    const before = draft.slice(0, start);
+    const after = draft.slice(pos);
+    const inserted = `@${person.name} `;
+    mentionPicks.current.set(person.name, person.id);
+    setDraft(`${before}${inserted}${after}`.slice(0, CHAT_MESSAGE_MAX));
+    setMentionQuery(null);
+    requestAnimationFrame(() => {
+      el?.focus();
+      const caret = before.length + inserted.length;
+      el?.setSelectionRange(caret, caret);
+    });
+  }
+
   async function send() {
     const body = draft.trim();
     if ((!body && !pendingImage) || !activeId || sending) return;
     setSending(true);
     setError(null);
     const image = pendingImage;
+    // Only a pick whose "@Name" text is still actually in the draft counts —
+    // covers someone backspacing over an inserted mention after picking it.
+    const mentionedUserIds = [...mentionPicks.current.entries()]
+      .filter(([name]) => body.includes(`@${name}`))
+      .map(([, id]) => id);
     setDraft("");
     // Cleared without revoking yet — a failed send below restores this same
     // object (and its still-valid preview URL) rather than re-picking.
@@ -873,11 +937,17 @@ export function ChatRoom({
     const res = await fetch("/api/portal/chat/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channelId: activeId, body, imageUrl }),
+      body: JSON.stringify({
+        channelId: activeId,
+        body,
+        imageUrl,
+        mentionedUserIds,
+      }),
     });
 
     if (res.ok) {
       if (image) URL.revokeObjectURL(image.previewUrl);
+      mentionPicks.current = new Map();
       const { message } = (await res.json()) as { message: Message };
       cursor.current = message.createdAt;
       setMessages((prev) => [...prev, message]);
@@ -1120,11 +1190,42 @@ export function ChatRoom({
   // admins, since nothing typed here would ever reach GroupMe anyway.
   const readOnly = Boolean(active?.groupMeLinked) && !canManage;
 
+  // Highlights "@Name" for every name in the channel's own mention roster —
+  // not just whoever this particular message actually tagged, so a plain
+  // "@Dana, can you..." still reads clearly even if the sender typed it by
+  // hand instead of picking it from the dropdown.
+  function renderMessageBody(body: string) {
+    if (!mentionable || mentionable.length === 0) return linkifyText(body);
+    const names = [...mentionable]
+      .sort((a, b) => b.name.length - a.name.length)
+      .map((m) => m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const re = new RegExp(`@(?:${names.join("|")})\\b`, "g");
+    const parts: React.ReactNode[] = [];
+    let last = 0;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(body))) {
+      if (match.index > last)
+        parts.push(linkifyText(body.slice(last, match.index)));
+      parts.push(
+        <strong
+          key={match.index}
+          className="font-bold text-[var(--copper-metal)]"
+        >
+          {match[0]}
+        </strong>,
+      );
+      last = match.index + match[0].length;
+    }
+    if (last < body.length) parts.push(linkifyText(body.slice(last)));
+    return parts;
+  }
+
   function messageRow(
     message: Message,
     prev: Message | undefined,
     inPinList: boolean,
   ) {
+    const mentionsMe = message.mentionedUserIds?.includes(me);
     const newDay =
       !inPinList &&
       (!prev || dayLabel(prev.createdAt) !== dayLabel(message.createdAt));
@@ -1154,8 +1255,9 @@ export function ChatRoom({
         )}
         <div
           className={cn(
-            "group relative flex items-start gap-2.5",
+            "group relative flex items-start gap-2.5 rounded-md",
             isGrouped ? "mt-0.5" : "mt-3",
+            mentionsMe && "-mx-2 bg-copper/10 px-2 py-1",
           )}
         >
           <div className="w-8 shrink-0">
@@ -1183,7 +1285,7 @@ export function ChatRoom({
 
             {message.body && (
               <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
-                {linkifyText(message.body)}
+                {renderMessageBody(message.body)}
               </p>
             )}
 
@@ -1567,28 +1669,86 @@ export function ChatRoom({
                 >
                   <ImagePlus className="h-4 w-4" />
                 </button>
-                <textarea
-                  ref={draftInput}
-                  data-tour="chat-composer"
-                  value={draft}
-                  onChange={(e) =>
-                    setDraft(e.target.value.slice(0, CHAT_MESSAGE_MAX))
-                  }
-                  onKeyDown={(e) => {
-                    // Enter sends, Shift+Enter is a new line — the same as every
-                    // chat anyone on the team has already used.
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      send();
+                <div className="relative flex-1">
+                  {mentionQuery !== null && mentionCandidates.length > 0 && (
+                    <div className="absolute bottom-full left-0 mb-1 w-56 overflow-hidden rounded-lg border border-border bg-surface2 shadow-lg">
+                      {mentionCandidates.map((person, i) => (
+                        <button
+                          key={person.id}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            pickMention(person);
+                          }}
+                          className={cn(
+                            "block w-full px-3 py-2 text-left text-sm",
+                            i === mentionActive
+                              ? "bg-copper/20 text-white"
+                              : "text-foreground hover:bg-surface3",
+                          )}
+                        >
+                          {person.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <textarea
+                    ref={draftInput}
+                    data-tour="chat-composer"
+                    value={draft}
+                    onChange={(e) => {
+                      const value = e.target.value.slice(0, CHAT_MESSAGE_MAX);
+                      setDraft(value);
+                      const pos = e.target.selectionStart ?? value.length;
+                      const match = MENTION_TRIGGER.exec(
+                        value.slice(0, pos),
+                      );
+                      setMentionQuery(match ? match[1] : null);
+                      setMentionActive(0);
+                    }}
+                    onKeyDown={(e) => {
+                      if (mentionQuery !== null && mentionCandidates.length > 0) {
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setMentionActive(
+                            (i) => (i + 1) % mentionCandidates.length,
+                          );
+                          return;
+                        }
+                        if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setMentionActive(
+                            (i) =>
+                              (i - 1 + mentionCandidates.length) %
+                              mentionCandidates.length,
+                          );
+                          return;
+                        }
+                        if (e.key === "Enter" || e.key === "Tab") {
+                          e.preventDefault();
+                          pickMention(mentionCandidates[mentionActive]);
+                          return;
+                        }
+                        if (e.key === "Escape") {
+                          setMentionQuery(null);
+                          return;
+                        }
+                      }
+                      // Enter sends, Shift+Enter is a new line — the same as every
+                      // chat anyone on the team has already used.
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        send();
+                      }
+                    }}
+                    rows={1}
+                    placeholder={
+                      active ? `Message ${active.name}` : "Pick a channel"
                     }
-                  }}
-                  rows={1}
-                  placeholder={
-                    active ? `Message ${active.name}` : "Pick a channel"
-                  }
-                  disabled={!active}
-                  className="max-h-40 min-h-[42px] flex-1 resize-none overflow-y-auto rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-[15px] text-foreground placeholder:text-muted focus:outline-none"
-                />
+                    disabled={!active}
+                    className="max-h-40 min-h-[42px] w-full resize-none overflow-y-auto rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2.5 text-[15px] text-foreground placeholder:text-muted focus:outline-none"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={send}
