@@ -49,6 +49,34 @@ export const CHAT_IMAGE_TYPES = [
   "image/webp",
 ] as const;
 
+/** Largest non-image file a message may attach — a document, not a photo
+ *  from a phone, so a bigger budget than CHAT_IMAGE_MAX_BYTES is fine. */
+export const CHAT_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+/** Accepted attachment types — the documents a sales floor actually shares:
+ *  policy paperwork, spreadsheets, a flyer. Not images (those go through the
+ *  image picker instead) and not anything executable. */
+export const CHAT_ATTACHMENT_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+  "application/zip",
+] as const;
+
+/** "482 KB" / "3.1 MB" — rounded to the precision that's actually useful at
+ *  each size, never more than one decimal place. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /**
  * Admin and system (Sales Bot) posts speak for the agency, not a person —
  * shown with a fixed company mark instead of whichever personal photo the

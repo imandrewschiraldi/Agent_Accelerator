@@ -131,6 +131,10 @@ export async function POST(req: NextRequest) {
     channelId?: string;
     body?: string;
     imageUrl?: string;
+    attachmentUrl?: string;
+    attachmentName?: string;
+    attachmentType?: string;
+    attachmentSize?: number;
     mentionedUserIds?: unknown;
   };
   const channel = await openChannelFor(
@@ -162,14 +166,22 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // An image-only message is valid (body ends up ""); text-only is the
-  // common case; empty-and-imageless is the only thing rejected.
+  // An image- or attachment-only message is valid (body ends up ""); text
+  // alone is the common case; nothing at all is the only thing rejected.
   const text = normaliseMessage(body.body) ?? "";
   const imageUrl =
     typeof body.imageUrl === "string" && body.imageUrl.startsWith("https://")
       ? body.imageUrl
       : null;
-  if (!text && !imageUrl)
+  const attachmentUrl =
+    typeof body.attachmentUrl === "string" &&
+    body.attachmentUrl.startsWith("https://") &&
+    typeof body.attachmentName === "string" &&
+    typeof body.attachmentType === "string" &&
+    typeof body.attachmentSize === "number"
+      ? body.attachmentUrl
+      : null;
+  if (!text && !imageUrl && !attachmentUrl)
     return NextResponse.json({ error: "Message is empty" }, { status: 400 });
 
   // The picker only ever offers who could already see the channel, but
@@ -196,6 +208,10 @@ export async function POST(req: NextRequest) {
       authorName: session.user.name ?? session.user.email ?? "Agent",
       body: text,
       imageUrl,
+      attachmentUrl,
+      attachmentName: attachmentUrl ? (body.attachmentName ?? null) : null,
+      attachmentType: attachmentUrl ? (body.attachmentType ?? null) : null,
+      attachmentSize: attachmentUrl ? (body.attachmentSize ?? null) : null,
       mentionedUserIds,
     },
     select: MESSAGE_SELECT,
@@ -220,7 +236,9 @@ export async function POST(req: NextRequest) {
     ? text.length > 120
       ? `${text.slice(0, 117)}...`
       : text
-    : "Sent a photo";
+    : attachmentUrl
+      ? `Sent a file: ${body.attachmentName}`
+      : "Sent a photo";
   await Promise.all(
     recipients.map((userId) =>
       sendPushToUser(userId, mentionedUserIds.includes(userId)

@@ -1146,6 +1146,13 @@ model ChatMessage {
   /// A message may be image-only (body empty) or text-only (this null) —
   /// never both empty.
   imageUrl          String?
+  /// A non-image file attached instead of (or alongside) an image — a
+  /// policy PDF, a spreadsheet, etc. Rendered as a download card, never
+  /// inlined like imageUrl is. All three are set together or not at all.
+  attachmentUrl     String?
+  attachmentName    String?
+  attachmentType    String?
+  attachmentSize    Int?
   editedAt          DateTime?
   deletedAt         DateTime?
   pinnedAt          DateTime?

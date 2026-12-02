@@ -4,10 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ChevronDown,
+  Download,
+  FileText,
   GripVertical,
   Hash,
   ImagePlus,
   Lock,
+  Paperclip,
   Pencil,
   Pin,
   PinOff,
@@ -40,6 +43,8 @@ import { GroupMeBridgeButton } from "@/components/portal/chat/GroupMeBridgeButto
 import { linkifyText } from "@/lib/linkify";
 import { getChatRealtimeClient } from "@/lib/chatRealtimeClient";
 import {
+  CHAT_ATTACHMENT_MAX_BYTES,
+  CHAT_ATTACHMENT_TYPES,
   CHAT_IMAGE_MAX_BYTES,
   CHAT_IMAGE_TYPES,
   CHAT_MESSAGE_MAX,
@@ -47,6 +52,7 @@ import {
   CHAT_POLL_HIDDEN_MS,
   CHAT_REACTIONS,
   chatInitials,
+  formatFileSize,
   markBackground,
 } from "@/lib/chat";
 
@@ -118,6 +124,10 @@ type Message = {
   pinnedAt: string | null;
   reactions: Reaction[];
   mentionedUserIds: string[];
+  attachmentUrl: string | null;
+  attachmentName: string | null;
+  attachmentType: string | null;
+  attachmentSize: number | null;
 };
 
 type Mentionable = { id: string; name: string };
@@ -419,10 +429,14 @@ export function ChatRoom({
     file: File;
     previewUrl: string;
   } | null>(null);
+  // Mutually exclusive with pendingImage — one attachment per message, same
+  // as GroupMe and Slack's own composers.
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const imageInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const draftInput = useRef<HTMLTextAreaElement>(null);
 
   // Grows the composer with what's typed instead of scrolling the typed
@@ -858,6 +872,7 @@ export function ChatRoom({
       setError("That image is too large (8MB max).");
       return;
     }
+    setPendingFile(null);
     setPendingImage((prev) => {
       if (prev) URL.revokeObjectURL(prev.previewUrl);
       return { file, previewUrl: URL.createObjectURL(file) };
@@ -869,6 +884,29 @@ export function ChatRoom({
       if (prev) URL.revokeObjectURL(prev.previewUrl);
       return null;
     });
+  }
+
+  function pickFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    if (
+      !CHAT_ATTACHMENT_TYPES.includes(
+        file.type as (typeof CHAT_ATTACHMENT_TYPES)[number],
+      )
+    ) {
+      setError("That file type isn't supported here.");
+      return;
+    }
+    if (file.size > CHAT_ATTACHMENT_MAX_BYTES) {
+      setError("That file is too large (20MB max).");
+      return;
+    }
+    clearPendingImage();
+    setPendingFile(file);
+  }
+
+  function clearPendingFile() {
+    setPendingFile(null);
   }
 
   // Matches the "@partial-name" the viewer is currently mid-typing, if any —
@@ -905,10 +943,12 @@ export function ChatRoom({
 
   async function send() {
     const body = draft.trim();
-    if ((!body && !pendingImage) || !activeId || sending) return;
+    if ((!body && !pendingImage && !pendingFile) || !activeId || sending)
+      return;
     setSending(true);
     setError(null);
     const image = pendingImage;
+    const file = pendingFile;
     // Only a pick whose "@Name" text is still actually in the draft counts —
     // covers someone backspacing over an inserted mention after picking it.
     const mentionedUserIds = [...mentionPicks.current.entries()]
@@ -918,6 +958,7 @@ export function ChatRoom({
     // Cleared without revoking yet — a failed send below restores this same
     // object (and its still-valid preview URL) rather than re-picking.
     setPendingImage(null);
+    setPendingFile(null);
     atBottom.current = true;
 
     let imageUrl: string | undefined;
@@ -938,6 +979,26 @@ export function ChatRoom({
       imageUrl = ((await uploadRes.json()) as { url: string }).url;
     }
 
+    let attachment:
+      | { url: string; name: string; type: string; size: number }
+      | undefined;
+    if (file) {
+      const form = new FormData();
+      form.append("file", file);
+      const uploadRes = await fetch("/api/portal/chat/upload-file", {
+        method: "POST",
+        body: form,
+      });
+      if (!uploadRes.ok) {
+        setDraft(body);
+        setPendingFile(file);
+        setError(await errorFrom(uploadRes, "That file didn't upload."));
+        setSending(false);
+        return;
+      }
+      attachment = (await uploadRes.json()) as typeof attachment;
+    }
+
     const res = await fetch("/api/portal/chat/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -945,6 +1006,10 @@ export function ChatRoom({
         channelId: activeId,
         body,
         imageUrl,
+        attachmentUrl: attachment?.url,
+        attachmentName: attachment?.name,
+        attachmentType: attachment?.type,
+        attachmentSize: attachment?.size,
         mentionedUserIds,
       }),
     });
@@ -958,6 +1023,7 @@ export function ChatRoom({
     } else {
       setDraft(body);
       setPendingImage(image);
+      setPendingFile(file);
       setError(await errorFrom(res, "That didn't send."));
     }
     setSending(false);
@@ -1387,6 +1453,29 @@ export function ChatRoom({
               />
             )}
 
+            {message.attachmentUrl && (
+              <a
+                href={message.attachmentUrl}
+                target="_blank"
+                rel="noreferrer"
+                download={message.attachmentName ?? undefined}
+                className="mt-1.5 flex max-w-xs items-center gap-2.5 rounded-lg border border-border bg-surface2 px-3 py-2.5 transition-colors hover:border-copper-gradient"
+              >
+                <FileText className="h-5 w-5 shrink-0 text-[var(--copper-metal)]" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {message.attachmentName}
+                  </p>
+                  {message.attachmentSize !== null && (
+                    <p className="text-xs text-muted">
+                      {formatFileSize(message.attachmentSize)}
+                    </p>
+                  )}
+                </div>
+                <Download className="h-4 w-4 shrink-0 text-muted" />
+              </a>
+            )}
+
             {message.reactions.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {message.reactions.map((r) => (
@@ -1747,6 +1836,25 @@ export function ChatRoom({
                   </button>
                 </div>
               )}
+              {pendingFile && (
+                <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface2 px-3 py-2">
+                  <FileText className="h-4 w-4 shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                    {pendingFile.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {formatFileSize(pendingFile.size)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearPendingFile}
+                    aria-label="Remove file"
+                    className="shrink-0 text-muted hover:text-red-light"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               <div className="flex items-end gap-2">
                 <input
                   ref={imageInput}
@@ -1766,6 +1874,25 @@ export function ChatRoom({
                   className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-border text-muted transition-colors hover:border-copper-gradient hover:text-[var(--copper-metal)] disabled:opacity-40"
                 >
                   <ImagePlus className="h-4 w-4" />
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept={CHAT_ATTACHMENT_TYPES.join(",")}
+                  onChange={(e) => {
+                    pickFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInput.current?.click()}
+                  disabled={!active}
+                  aria-label="Attach file"
+                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-border text-muted transition-colors hover:border-copper-gradient hover:text-[var(--copper-metal)] disabled:opacity-40"
+                >
+                  <Paperclip className="h-4 w-4" />
                 </button>
                 <div className="relative flex-1">
                   {mentionQuery !== null && mentionCandidates.length > 0 && (
@@ -1851,7 +1978,9 @@ export function ChatRoom({
                   type="button"
                   onClick={send}
                   disabled={
-                    (!draft.trim() && !pendingImage) || sending || !active
+                    (!draft.trim() && !pendingImage && !pendingFile) ||
+                    sending ||
+                    !active
                   }
                   aria-label="Send"
                   className="btn-metal-copper flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40"
