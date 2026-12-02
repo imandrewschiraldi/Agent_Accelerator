@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
-import { notificationMessage, type NotificationRecord } from "@/lib/notifications";
+import { notificationMessage, notificationHref, type NotificationRecord } from "@/lib/notifications";
 
 export function NotificationsPanel() {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
@@ -69,14 +70,24 @@ export function NotificationsPanel() {
         <p className="text-sm text-muted">No notifications yet.</p>
       ) : (
         <div className="divide-y divide-border">
-          {notifications.map((n) => (
-            <div key={n.id} className={cn("flex items-center justify-between gap-4 py-3", !n.read && "bg-teal/5")}>
-              <p className="text-sm text-white">{notificationMessage(n)}</p>
-              <p className="shrink-0 text-xs text-muted">
-                {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
-              </p>
-            </div>
-          ))}
+          {notifications.map((n) => {
+            const href = notificationHref(n);
+            const message = <p className="text-sm text-white">{notificationMessage(n)}</p>;
+            return (
+              <div key={n.id} className={cn("flex items-center justify-between gap-4 py-3", !n.read && "bg-teal/5")}>
+                {href ? (
+                  <Link href={href} className="min-w-0 flex-1 hover:underline">
+                    {message}
+                  </Link>
+                ) : (
+                  message
+                )}
+                <p className="shrink-0 text-xs text-muted">
+                  {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
+                </p>
+              </div>
+            );
+          })}
         </div>
       )}
       {nextCursor && (

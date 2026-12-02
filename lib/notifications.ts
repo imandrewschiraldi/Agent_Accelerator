@@ -9,6 +9,7 @@ export type NotificationRecord = {
     agentName?: string;
     clientName?: string;
     annualPremium?: number;
+    leadId?: string;
   };
   read: boolean;
   createdAt: string;
@@ -39,4 +40,15 @@ export function notificationMessage(n: NotificationRecord) {
     return `${n.payload?.clientName ?? "A client"} submitted their secure info — check their Client Suitability Sheet`;
   }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
+}
+
+/** Where clicking a notification should go, or null for one with nowhere
+ *  to send the agent (e.g. a goal/leaderboard milestone). Only
+ *  CLIENT_INFO_SUBMITTED carries a leadId today — see
+ *  app/api/secure-info/[token]/route.ts, the only place that sets it. */
+export function notificationHref(n: NotificationRecord): string | null {
+  if (n.type === "CLIENT_INFO_SUBMITTED" && n.payload?.leadId) {
+    return `/agent/leads/${n.payload.leadId}`;
+  }
+  return null;
 }

@@ -100,7 +100,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       data: {
         userId: link.lead.assignedAgentId,
         type: "CLIENT_INFO_SUBMITTED",
-        payload: { clientName },
+        payload: { clientName, leadId: link.leadId },
       },
     });
     await sendPushToUser(link.lead.assignedAgentId, {

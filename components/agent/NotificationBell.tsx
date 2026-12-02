@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/cn";
-import { notificationMessage, type NotificationRecord } from "@/lib/notifications";
+import { notificationMessage, notificationHref, type NotificationRecord } from "@/lib/notifications";
 
 type Notification = NotificationRecord;
 
@@ -80,15 +80,29 @@ export function NotificationBell() {
       {open && (
         <div className="absolute top-full right-0 z-10 mt-2 max-h-96 w-72 overflow-y-auto rounded-[10px] border border-border bg-surface p-2 shadow-lg">
           {notifications.length === 0 && <p className="p-2 text-sm text-muted">No notifications yet.</p>}
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              className={cn("rounded-lg p-2 text-sm", !n.read && "bg-teal/10")}
-            >
-              <p className="text-white">{notificationMessage(n)}</p>
-              <p className="text-xs text-muted">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
-            </div>
-          ))}
+          {notifications.map((n) => {
+            const href = notificationHref(n);
+            const body = (
+              <>
+                <p className="text-white">{notificationMessage(n)}</p>
+                <p className="text-xs text-muted">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
+              </>
+            );
+            return href ? (
+              <Link
+                key={n.id}
+                href={href}
+                onClick={() => setOpen(false)}
+                className={cn("block rounded-lg p-2 text-sm hover:bg-copper-gradient-10", !n.read && "bg-teal/10")}
+              >
+                {body}
+              </Link>
+            ) : (
+              <div key={n.id} className={cn("rounded-lg p-2 text-sm", !n.read && "bg-teal/10")}>
+                {body}
+              </div>
+            );
+          })}
           <div className="mt-1 flex items-center gap-1">
             <Link
               href="/notifications"
