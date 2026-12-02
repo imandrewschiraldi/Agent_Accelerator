@@ -40,7 +40,7 @@ function CarrierLogoTile({ entry }: { entry: RoutingEntry }) {
 
   return (
     <div className="group relative">
-      <div className="flex h-14 w-20 items-center justify-center rounded-md border border-border/60 bg-surface2 px-2 py-2 transition-colors group-hover:border-copper-focus-gradient">
+      <div className="flex h-14 w-20 items-center justify-center rounded-md px-2 py-2 opacity-90 transition-opacity group-hover:opacity-100">
         {logoFile ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
