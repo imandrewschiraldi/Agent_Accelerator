@@ -86,7 +86,7 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
       <PremiumPanel className="h-full p-4 transition-colors duration-200 hover:border-copper-dim-gradient">
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: `radial-gradient(130% 130% at 100% 0%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 65%)`, opacity: 0.3 }}
+          style={{ background: `radial-gradient(circle at 78% 55%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 72%)`, opacity: 0.4 }}
         />
         <div className="flex items-center justify-between">
           <div className="metal-copper-surface flex h-9 w-9 items-center justify-center rounded-lg">
