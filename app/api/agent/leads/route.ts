@@ -90,10 +90,14 @@ export async function GET(req: NextRequest) {
     age: "age",
   };
   const sortField = sortKey ? SORTABLE_FIELDS[sortKey] : undefined;
-  // Nulls always sort last regardless of direction — matters for the
-  // nullable columns above (email, age); harmless no-op on the rest.
+  // The { sort, nulls } object form is only valid for columns that can
+  // actually be null — Prisma rejects it outright on a required column
+  // (firstName/createdAt/updatedAt/status/phone all are), so only email
+  // and age — the two nullable columns above — get it; everything else
+  // sorts with a plain direction string.
+  const NULLABLE_SORT_FIELDS = new Set(["email", "age"]);
   const orderBy: Prisma.LeadOrderByWithRelationInput = sortField
-    ? { [sortField]: { sort: sortDir, nulls: "last" } }
+    ? { [sortField]: NULLABLE_SORT_FIELDS.has(sortField) ? { sort: sortDir, nulls: "last" } : sortDir }
     : AGENT_LEADS_ORDER_BY;
 
   if (!paginate) {
