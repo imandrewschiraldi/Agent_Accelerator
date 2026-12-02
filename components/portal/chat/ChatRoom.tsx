@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ChevronDown,
+  CornerUpLeft,
   Download,
   FileText,
   GripVertical,
@@ -15,12 +16,14 @@ import {
   Pin,
   PinOff,
   Plus,
+  Reply,
   Search,
   Send,
   SmilePlus,
   Trash2,
   X,
 } from "lucide-react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   DndContext,
   PointerSensor,
@@ -128,6 +131,9 @@ type Message = {
   attachmentName: string | null;
   attachmentType: string | null;
   attachmentSize: number | null;
+  replyToId: string | null;
+  replyToAuthorName: string | null;
+  replyToPreview: string | null;
 };
 
 type Mentionable = { id: string; name: string };
@@ -383,9 +389,11 @@ function SortableCategoryGroup({
 
 export function ChatRoom({
   me,
+  myName,
   canManage,
 }: {
   me: string;
+  myName: string;
   canManage: boolean;
 }) {
   // The Overview Team Chat widget's "View All" links here with the slug of
@@ -435,6 +443,30 @@ export function ChatRoom({
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+
+  // Jumps to a replied-to message if it's still in the currently-loaded
+  // window — a no-op otherwise, since there's no pagination to fetch an
+  // older one into view with (the same reason /messages/search shows full
+  // content inline rather than a "jump to it" link).
+  function scrollToMessage(id: string) {
+    const el = document.querySelector(`[data-message-id="${id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightId(id);
+    setTimeout(() => setHighlightId((h) => (h === id ? null : h)), 1500);
+  }
+  // Typing indicator — purely a Supabase Realtime broadcast, never
+  // persisted and never polled: there's no sane fallback for something this
+  // transient, so it simply doesn't appear when realtime isn't connected
+  // (local dev, or a dropped websocket), same as every other chat app.
+  const realtimeChannelRef = useRef<RealtimeChannel | null>(null);
+  const lastTypingSentAt = useRef(0);
+  const typingRef = useRef<Map<string, { name: string; expires: number }>>(
+    new Map(),
+  );
+  const [typingNames, setTypingNames] = useState<string[]>([]);
   const imageInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const draftInput = useRef<HTMLTextAreaElement>(null);
@@ -764,6 +796,9 @@ export function ChatRoom({
     setMentionQuery(null);
     mentionPicks.current = new Map();
     setEditingId(null);
+    setReplyingTo(null);
+    typingRef.current = new Map();
+    setTypingNames([]);
     atBottom.current = true;
     loadMessages(activeId, false);
     loadPins(activeId);
@@ -790,6 +825,8 @@ export function ChatRoom({
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRealtimeConnected(false);
+    typingRef.current = new Map();
+    setTypingNames([]);
     const channel = client
       .channel(`chat-ping:${activeId}`)
       .on(
@@ -805,15 +842,48 @@ export function ChatRoom({
           loadRail();
         },
       )
+      // Typing indicator — a broadcast, not a DB row: nothing to persist for
+      // something that's stale the instant it's sent. Piggybacks on this
+      // same channel subscription rather than opening a second socket.
+      .on(
+        "broadcast",
+        { event: "typing" },
+        ({ payload }: { payload: { userId: string; name: string } }) => {
+          if (payload.userId === me) return;
+          typingRef.current.set(payload.userId, {
+            name: payload.name,
+            expires: Date.now() + 4_000,
+          });
+          setTypingNames([...typingRef.current.values()].map((v) => v.name));
+        },
+      )
       .subscribe((status) => {
         setRealtimeConnected(status === "SUBSCRIBED");
       });
+    realtimeChannelRef.current = channel;
+
+    // Prunes stale typers even when no new broadcast arrives — otherwise
+    // "Dana is typing..." would stick around forever once she actually stops.
+    const prune = setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const [id, v] of typingRef.current) {
+        if (v.expires <= now) {
+          typingRef.current.delete(id);
+          changed = true;
+        }
+      }
+      if (changed)
+        setTypingNames([...typingRef.current.values()].map((v) => v.name));
+    }, 1_000);
 
     return () => {
       setRealtimeConnected(false);
+      realtimeChannelRef.current = null;
+      clearInterval(prune);
       client.removeChannel(channel);
     };
-  }, [activeId, loadMessages, loadRail]);
+  }, [activeId, me, loadMessages, loadRail]);
 
   // Fallback delivery path — only actually schedules itself while the
   // realtime subscription above isn't connected, so it never double-fires
@@ -954,11 +1024,13 @@ export function ChatRoom({
     const mentionedUserIds = [...mentionPicks.current.entries()]
       .filter(([name]) => body.includes(`@${name}`))
       .map(([, id]) => id);
+    const replyTarget = replyingTo;
     setDraft("");
     // Cleared without revoking yet — a failed send below restores this same
     // object (and its still-valid preview URL) rather than re-picking.
     setPendingImage(null);
     setPendingFile(null);
+    setReplyingTo(null);
     atBottom.current = true;
 
     let imageUrl: string | undefined;
@@ -1011,6 +1083,7 @@ export function ChatRoom({
         attachmentType: attachment?.type,
         attachmentSize: attachment?.size,
         mentionedUserIds,
+        replyToId: replyTarget?.id,
       }),
     });
 
@@ -1024,6 +1097,7 @@ export function ChatRoom({
       setDraft(body);
       setPendingImage(image);
       setPendingFile(file);
+      setReplyingTo(replyTarget);
       setError(await errorFrom(res, "That didn't send."));
     }
     setSending(false);
@@ -1354,10 +1428,12 @@ export function ChatRoom({
           </div>
         )}
         <div
+          data-message-id={message.id}
           className={cn(
-            "group relative flex items-start gap-2.5 rounded-md",
+            "group relative flex items-start gap-2.5 rounded-md transition-colors",
             isGrouped ? "mt-0.5" : "mt-3",
             mentionsMe && "-mx-2 bg-copper/10 px-2 py-1",
+            highlightId === message.id && "-mx-2 bg-copper/20 px-2 py-1",
           )}
         >
           <div className="w-8 shrink-0">
@@ -1381,6 +1457,22 @@ export function ChatRoom({
                   <Pin className="h-3 w-3 text-[var(--copper-metal)]" />
                 )}
               </div>
+            )}
+
+            {message.replyToId && (
+              <button
+                type="button"
+                onClick={() => scrollToMessage(message.replyToId!)}
+                className="mb-0.5 flex max-w-full items-center gap-1 text-left text-xs text-muted hover:text-[var(--copper-metal)]"
+              >
+                <CornerUpLeft className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  <span className="font-semibold">
+                    {message.replyToAuthorName}
+                  </span>
+                  {message.replyToPreview ? `: ${message.replyToPreview}` : ""}
+                </span>
+              </button>
             )}
 
             {editingId === message.id ? (
@@ -1500,6 +1592,19 @@ export function ChatRoom({
 
           {/* Hover actions, pinned to the right of the row. */}
           <div className="absolute -top-2 right-0 hidden items-center gap-1 rounded-md border border-border bg-surface2 px-1.5 py-1 group-hover:flex">
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyingTo(message);
+                  draftInput.current?.focus();
+                }}
+                aria-label="Reply"
+                className="text-muted hover:text-[var(--copper-metal)]"
+              >
+                <Reply className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -1808,6 +1913,16 @@ export function ChatRoom({
           {messages.map((m, i) => messageRow(m, messages[i - 1], false))}
         </div>
 
+        {typingNames.length > 0 && (
+          <p className="shrink-0 px-5 pb-1 text-xs text-muted italic">
+            {typingNames.length === 1
+              ? `${typingNames[0]} is typing...`
+              : typingNames.length === 2
+                ? `${typingNames[0]} and ${typingNames[1]} are typing...`
+                : `${typingNames.slice(0, -1).join(", ")}, and ${typingNames.at(-1)} are typing...`}
+          </p>
+        )}
+
         <div className="shrink-0 border-t-2 border-copper/25 p-3">
           {readOnly ? (
             <p className="font-condensed px-1 py-2.5 text-center text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
@@ -1815,6 +1930,26 @@ export function ChatRoom({
             </p>
           ) : (
             <>
+              {replyingTo && (
+                <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface2 px-3 py-1.5">
+                  <CornerUpLeft className="h-3.5 w-3.5 shrink-0 text-muted" />
+                  <p className="min-w-0 flex-1 truncate text-xs text-muted">
+                    Replying to{" "}
+                    <span className="font-semibold text-foreground">
+                      {replyingTo.authorName}
+                    </span>
+                    {replyingTo.body && `: ${replyingTo.body}`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setReplyingTo(null)}
+                    aria-label="Cancel reply"
+                    className="shrink-0 text-muted hover:text-red-light"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               {error && (
                 <p className="mb-2 px-1 text-sm text-red-light">{error}</p>
               )}
@@ -1930,6 +2065,19 @@ export function ChatRoom({
                       );
                       setMentionQuery(match ? match[1] : null);
                       setMentionActive(0);
+
+                      const now = Date.now();
+                      if (
+                        value.trim() &&
+                        now - lastTypingSentAt.current > 2_500
+                      ) {
+                        lastTypingSentAt.current = now;
+                        realtimeChannelRef.current?.send({
+                          type: "broadcast",
+                          event: "typing",
+                          payload: { userId: me, name: myName },
+                        });
+                      }
                     }}
                     onKeyDown={(e) => {
                       if (mentionQuery !== null && mentionCandidates.length > 0) {

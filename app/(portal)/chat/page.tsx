@@ -20,6 +20,7 @@ export default async function ChatPage() {
       <Suspense>
         <ChatRoom
           me={session.user.id}
+          myName={session.user.name ?? session.user.email ?? "Agent"}
           canManage={canManageChannels(session.user.role)}
         />
       </Suspense>

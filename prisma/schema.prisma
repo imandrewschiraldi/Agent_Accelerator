@@ -1172,6 +1172,15 @@ model ChatMessage {
   /// re-parsed from text — avoids guessing which "@Dana" of two was meant.
   /// Always a subset of who could already see the channel.
   mentionedUserIds  String[]    @default([])
+  /// The message this one replies to, plus a snapshot of its author/body at
+  /// reply time (same denormalisation reasoning as authorName) — a reply
+  /// still reads sensibly after its parent is edited, deleted, or has
+  /// scrolled out of the most-recent-60 window this app ever loads.
+  replyToId         String?
+  replyTo           ChatMessage?  @relation("ChatMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies           ChatMessage[] @relation("ChatMessageReplies")
+  replyToAuthorName String?
+  replyToPreview    String?
 
   reactions ChatReaction[]
 

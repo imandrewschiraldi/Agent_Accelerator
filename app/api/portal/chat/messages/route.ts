@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
     attachmentType?: string;
     attachmentSize?: number;
     mentionedUserIds?: unknown;
+    replyToId?: string;
   };
   const channel = await openChannelFor(
     body.channelId ?? null,
@@ -201,6 +202,27 @@ export async function POST(req: NextRequest) {
       ]
     : [];
 
+  // A snapshot, not a live join — a reply still reads sensibly even if the
+  // parent later gets edited, deleted, or ages out of the most-recent-60
+  // window this app ever loads. Silently dropped (not rejected) if the
+  // given id isn't actually a message in this same channel, since reply
+  // context is a nicety, not something worth failing the whole send over.
+  let replyToId: string | null = null;
+  let replyToAuthorName: string | null = null;
+  let replyToPreview: string | null = null;
+  if (typeof body.replyToId === "string") {
+    const parent = await db.chatMessage.findUnique({
+      where: { id: body.replyToId },
+      select: { channelId: true, authorName: true, body: true, deletedAt: true },
+    });
+    if (parent && !parent.deletedAt && parent.channelId === channel.id) {
+      replyToId = body.replyToId;
+      replyToAuthorName = parent.authorName;
+      replyToPreview =
+        parent.body.length > 140 ? `${parent.body.slice(0, 137)}...` : parent.body;
+    }
+  }
+
   const message = await db.chatMessage.create({
     data: {
       channelId: channel.id,
@@ -213,6 +235,9 @@ export async function POST(req: NextRequest) {
       attachmentType: attachmentUrl ? (body.attachmentType ?? null) : null,
       attachmentSize: attachmentUrl ? (body.attachmentSize ?? null) : null,
       mentionedUserIds,
+      replyToId,
+      replyToAuthorName,
+      replyToPreview,
     },
     select: MESSAGE_SELECT,
   });
