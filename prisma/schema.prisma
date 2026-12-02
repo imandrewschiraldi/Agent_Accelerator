@@ -194,6 +194,7 @@ model User {
   leadTasksCreated       LeadTask[]                    @relation("LeadTasksCreated")
   smartLists             SmartList[]                   @relation("SmartListsOwned")
   agencyOptions          AgencyOption[]                @relation("AgencyOptionsOwned")
+  clientIntakeLinksSent  ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
 
   @@map("users")
 }
@@ -495,6 +496,7 @@ model Lead {
   /// of that needed to change to support multiple values.
   secondaryEmails   LeadEmail[]
   secondaryPhones   LeadPhone[]
+  intakeLinks       ClientIntakeLink[]
 
   @@index([state])
   @@index([status])
@@ -559,6 +561,30 @@ model LeadPhone {
 
   @@index([leadId])
   @@map("lead_phones")
+}
+
+/// A single-use, expiring public link an agent sends a client so the
+/// client can type their own SSN/bank/driver's-license info directly into
+/// the Golden Info section of their own Client Suitability Sheet, rather
+/// than reading it aloud over the phone — see app/secure-info/[token] and
+/// lib/clientIntakeLink.ts. Only a sha256 of the real token is ever stored
+/// (same convention as User.inviteTokenHash), so the usable link itself
+/// exists only in the URL an agent actually sends, never at rest here.
+/// `usedAt` set marks the link permanently spent — exactly one submission
+/// per link, same reasoning as an invite link accepted once.
+model ClientIntakeLink {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  leadId      String
+  lead        Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User      @relation("ClientIntakeLinksSent", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+
+  @@index([leadId])
+  @@map("client_intake_links")
 }
 
 /// A display color for a tag name used in Lead.tags (still a plain string

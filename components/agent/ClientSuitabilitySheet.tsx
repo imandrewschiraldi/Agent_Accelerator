@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Lock, Check, Copy } from "lucide-react";
 import { Input, Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import {
@@ -106,6 +106,10 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
   const [form, setForm] = useState<SuitabilityLead>(lead);
   const [saving, setSaving] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [intakeLink, setIntakeLink] = useState<string | null>(null);
+  const [intakeLinkError, setIntakeLinkError] = useState<string | null>(null);
+  const [sendingIntakeLink, setSendingIntakeLink] = useState(false);
+  const [copied, setCopied] = useState(false);
   // Starts open if a spouse has already been filled in (so existing data
   // is never hidden behind a click), collapsed otherwise — most leads
   // don't have a second applicant, so showing a full blank field grid for
@@ -129,6 +133,28 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
 
   function set<K extends keyof SuitabilityLead>(key: K, value: SuitabilityLead[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function sendIntakeLink() {
+    setSendingIntakeLink(true);
+    setIntakeLinkError(null);
+    setCopied(false);
+    try {
+      const res = await fetch(`/api/agent/leads/${lead.id}/intake-link`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error ?? "Couldn't create the secure link.");
+      setIntakeLink(data.url);
+    } catch (err) {
+      setIntakeLinkError(err instanceof Error ? err.message : "Couldn't create the secure link.");
+    } finally {
+      setSendingIntakeLink(false);
+    }
+  }
+
+  async function copyIntakeLink() {
+    if (!intakeLink) return;
+    await navigator.clipboard.writeText(intakeLink);
+    setCopied(true);
   }
 
   async function commit(key: keyof SuitabilityLead, value: FormValue) {
@@ -493,6 +519,38 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
           <p className="mb-3 text-xs text-amber">
             Sensitive — banking and identity details. Only fill this in during the e-app, with the client on the line.
           </p>
+
+          <div className="mb-4 rounded-lg border border-border bg-surface2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs text-foreground">
+                <Lock className="h-3.5 w-3.5 text-copper" />
+                Prefer the client type this in themselves?
+              </p>
+              <button
+                type="button"
+                onClick={sendIntakeLink}
+                disabled={sendingIntakeLink}
+                className="font-condensed rounded-full border border-copper-dim-gradient px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-foreground uppercase transition-colors hover:text-white disabled:opacity-50"
+              >
+                {sendingIntakeLink ? "Creating…" : intakeLink ? "Create New Link" : "Send Secure Info Link"}
+              </button>
+            </div>
+            {intakeLinkError && <p className="mt-2 text-xs text-red-light">{intakeLinkError}</p>}
+            {intakeLink && (
+              <div className="mt-2.5 flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-2">
+                <code className="min-w-0 flex-1 truncate text-xs text-muted">{intakeLink}</code>
+                <button
+                  type="button"
+                  onClick={copyIntakeLink}
+                  className="font-condensed flex shrink-0 items-center gap-1 text-[11px] font-bold tracking-[0.05em] text-teal-light uppercase hover:underline"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {textField("bankName", "Bank")}
             {textField("bankRoutingNumber", "Routing #")}
