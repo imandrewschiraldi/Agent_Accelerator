@@ -170,8 +170,8 @@ export function SecureIntakeForm({
         <ShieldCheck className="mx-auto mb-3 h-10 w-10 text-white" />
         <p className="font-condensed text-lg font-extrabold tracking-wide text-white uppercase">Information Received</p>
         <p className="mt-2 text-sm text-white/60">
-          Thanks, {contactValues.firstName} — your information has been submitted directly to the application as
-          encrypted input. You can close this page.
+          Thank you, {contactValues.firstName}. Your information has been submitted directly to the application as
+          encrypted input, in compliance with industry security and privacy standards. You may now close this page.
         </p>
       </div>
     );
@@ -229,7 +229,8 @@ export function SecureIntakeForm({
         <p className={stepLabelClass}>Step 1 of 3</p>
         <p className="font-condensed mb-1 text-lg font-extrabold tracking-wide text-white uppercase">Confirm Your Info</p>
         <p className="mb-6 text-sm text-white/60">
-          {agentName} sent you this link. Make sure your contact info below is correct before continuing.
+          This secure request was issued by {agentName} as part of your policy&apos;s verification process. Please
+          confirm your contact information is accurate before proceeding.
         </p>
 
         <div className="mb-5">
@@ -279,8 +280,9 @@ export function SecureIntakeForm({
         Hi {contactValues.firstName}
       </p>
       <p className="mb-6 text-sm text-white/60">
-        Fill this in yourself, rather than read it aloud — it&apos;s submitted directly to the application as
-        encrypted input.
+        For your security and to meet carrier verification standards, this information must be entered by you
+        directly rather than provided verbally. Your submission is transmitted directly to the application as
+        encrypted input, in accordance with industry data protection and privacy standards.
       </p>
 
       <div className="mb-5">

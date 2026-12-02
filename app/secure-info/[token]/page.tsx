@@ -69,7 +69,8 @@ export default async function SecureInfoPage({
       </div>
 
       <p className="mt-6 max-w-md text-center text-[11px] text-white/40">
-        Submitted directly to the application as encrypted input.
+        All information is submitted directly to the application as encrypted input, in compliance with industry
+        security and privacy standards.
       </p>
     </div>
   );
