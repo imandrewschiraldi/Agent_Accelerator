@@ -17,9 +17,9 @@ export const OVERVIEW_WIDGET_REGISTRY: OverviewWidgetDef[] = [
   { id: "calendar", label: "Training Calendar" },
   // Also full-width (see OverviewClient's grid) — defaults right after the
   // calendar it was built to sit under, but stays reorderable. Hides
-  // itself once no carrier has a routing number entered (see the widget's
+  // itself once no carrier has a writing number entered (see the widget's
   // own self-fetch), same as every other optional tile here.
-  { id: "carrierRoutingNumbers", label: "Carrier Routing Numbers" },
+  { id: "carrierWritingNumbers", label: "Carrier Writing Numbers" },
   { id: "teamChat", label: "Team Chat" },
   { id: "leaderboard", label: "Leaderboard" },
   { id: "newTraining", label: "New Training" },

@@ -63,13 +63,13 @@ export function ProfilePanel() {
   const [pinMessage, setPinMessage] = useState<string | null>(null);
 
   const [carriers, setCarriers] = useState<{ id: string; name: string }[]>([]);
-  const [routingEntries, setRoutingEntries] = useState<
-    { id: string; routingNumber: string; carrier: { id: string; name: string } }[]
+  const [writingEntries, setWritingEntries] = useState<
+    { id: string; writingNumber: string; carrier: { id: string; name: string } }[]
   >([]);
   const [selectedCarrierId, setSelectedCarrierId] = useState("");
-  const [routingNumberInput, setRoutingNumberInput] = useState("");
-  const [savingRouting, setSavingRouting] = useState(false);
-  const [routingError, setRoutingError] = useState<string | null>(null);
+  const [writingNumberInput, setWritingNumberInput] = useState("");
+  const [savingWritingNumber, setSavingWritingNumber] = useState(false);
+  const [writingNumberError, setWritingNumberError] = useState<string | null>(null);
 
   const [togglingDemoMode, setTogglingDemoMode] = useState(false);
   // Agency-wide now (see lib/actions/pageLayoutBeta.ts), not part of this
@@ -92,10 +92,10 @@ export function ProfilePanel() {
       });
   }, []);
 
-  function loadRoutingEntries() {
-    fetch("/api/profile/carrier-routing-numbers")
+  function loadWritingEntries() {
+    fetch("/api/profile/carrier-writing-numbers")
       .then((res) => res.json())
-      .then((data) => setRoutingEntries(data.entries ?? []));
+      .then((data) => setWritingEntries(data.entries ?? []));
   }
 
   useEffect(() => {
@@ -106,34 +106,34 @@ export function ProfilePanel() {
         setCarriers(list);
         setSelectedCarrierId((current) => current || list[0]?.id || "");
       });
-    loadRoutingEntries();
+    loadWritingEntries();
   }, []);
 
-  async function saveCarrierRoutingNumber(e: React.FormEvent) {
+  async function saveCarrierWritingNumber(e: React.FormEvent) {
     e.preventDefault();
-    setRoutingError(null);
-    if (!selectedCarrierId) return setRoutingError("Pick a carrier.");
-    if (!routingNumberInput.trim()) return setRoutingError("Enter a routing number.");
+    setWritingNumberError(null);
+    if (!selectedCarrierId) return setWritingNumberError("Pick a carrier.");
+    if (!writingNumberInput.trim()) return setWritingNumberError("Enter a writing number.");
 
-    setSavingRouting(true);
-    const res = await fetch("/api/profile/carrier-routing-numbers", {
+    setSavingWritingNumber(true);
+    const res = await fetch("/api/profile/carrier-writing-numbers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ carrierId: selectedCarrierId, routingNumber: routingNumberInput.trim() }),
+      body: JSON.stringify({ carrierId: selectedCarrierId, writingNumber: writingNumberInput.trim() }),
     });
     const data = await res.json().catch(() => null);
-    setSavingRouting(false);
+    setSavingWritingNumber(false);
     if (res.ok) {
-      setRoutingNumberInput("");
-      loadRoutingEntries();
+      setWritingNumberInput("");
+      loadWritingEntries();
     } else {
-      setRoutingError(data?.error ?? "Failed to save routing number.");
+      setWritingNumberError(data?.error ?? "Failed to save writing number.");
     }
   }
 
-  async function deleteCarrierRoutingNumber(id: string) {
-    await fetch(`/api/profile/carrier-routing-numbers/${id}`, { method: "DELETE" });
-    loadRoutingEntries();
+  async function deleteCarrierWritingNumber(id: string) {
+    await fetch(`/api/profile/carrier-writing-numbers/${id}`, { method: "DELETE" });
+    loadWritingEntries();
   }
 
   async function saveGoldenInfoPin(e: React.FormEvent) {
@@ -731,13 +731,13 @@ export function ProfilePanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Carrier Routing Numbers</CardTitle>
+          <CardTitle>Carrier Writing Numbers</CardTitle>
         </CardHeader>
         <p className="mb-4 max-w-sm text-sm text-muted">
-          Since carriers pay you directly, keep your own bank routing number on file per carrier
-          here — it shows on your Overview page (hover a carrier logo) as a quick reference.
+          Keep your producer/writing number on file per carrier here — it shows on your Overview
+          page (hover a carrier logo) as a quick reference when filling out applications.
         </p>
-        <form onSubmit={saveCarrierRoutingNumber} className="mb-5 flex max-w-sm flex-col gap-3">
+        <form onSubmit={saveCarrierWritingNumber} className="mb-5 flex max-w-sm flex-col gap-3">
           <Select value={selectedCarrierId} onChange={(e) => setSelectedCarrierId(e.target.value)}>
             {carriers.map((c) => (
               <option key={c.id} value={c.id}>
@@ -746,30 +746,30 @@ export function ProfilePanel() {
             ))}
           </Select>
           <Input
-            placeholder="Routing number"
-            value={routingNumberInput}
-            onChange={(e) => setRoutingNumberInput(e.target.value)}
+            placeholder="Writing number"
+            value={writingNumberInput}
+            onChange={(e) => setWritingNumberInput(e.target.value)}
           />
-          <Button type="submit" disabled={savingRouting || !selectedCarrierId}>
-            {savingRouting ? "Saving..." : "Save"}
+          <Button type="submit" disabled={savingWritingNumber || !selectedCarrierId}>
+            {savingWritingNumber ? "Saving..." : "Save"}
           </Button>
-          {routingError && <p className="text-sm text-red-light">{routingError}</p>}
+          {writingNumberError && <p className="text-sm text-red-light">{writingNumberError}</p>}
         </form>
 
-        {routingEntries.length > 0 && (
+        {writingEntries.length > 0 && (
           <div className="max-w-sm space-y-1.5">
-            {routingEntries.map((entry) => (
+            {writingEntries.map((entry) => (
               <div
                 key={entry.id}
                 className="flex items-center gap-2 rounded-md border border-border/60 px-3 py-1.5 text-sm"
               >
                 <span className="flex-1 text-white">
-                  {entry.carrier.name} <span className="text-muted">— {entry.routingNumber}</span>
+                  {entry.carrier.name} <span className="text-muted">— {entry.writingNumber}</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => deleteCarrierRoutingNumber(entry.id)}
-                  aria-label={`Remove ${entry.carrier.name} routing number`}
+                  onClick={() => deleteCarrierWritingNumber(entry.id)}
+                  aria-label={`Remove ${entry.carrier.name} writing number`}
                   className="text-muted hover:text-red-light"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

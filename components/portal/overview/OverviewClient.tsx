@@ -36,7 +36,7 @@ import { PromotionCard } from "@/components/portal/overview/PromotionCard";
 import { GoalsMiniWidget } from "@/components/portal/overview/GoalsMiniWidget";
 import type { PromotionStatus } from "@/lib/promotionTracker";
 import { CalendarWidget } from "@/components/portal/overview/CalendarWidget";
-import { CarrierRoutingNumbersWidget } from "@/components/portal/overview/CarrierRoutingNumbersWidget";
+import { CarrierWritingNumbersWidget } from "@/components/portal/overview/CarrierWritingNumbersWidget";
 import { TeamChatWidget } from "@/components/portal/overview/TeamChatWidget";
 import { MiniLeaderboard } from "@/components/portal/overview/MiniLeaderboard";
 import { NewTrainingWidget } from "@/components/portal/overview/NewTrainingWidget";
@@ -62,7 +62,7 @@ type LayoutWidget = {
 // rather than sharing a row with others — currently both full-width tiles
 // default next to each other (calendar, then this one right under it) but
 // each stays independently reorderable like every other tile.
-const FULL_WIDTH_WIDGET_IDS = new Set(["calendar", "carrierRoutingNumbers"]);
+const FULL_WIDTH_WIDGET_IDS = new Set(["calendar", "carrierWritingNumbers"]);
 
 const DEFAULT_SUBTITLE: Subtitle = {
   text: DEFAULT_OVERVIEW_SUBTITLE_TEXT,
@@ -153,8 +153,8 @@ function WidgetContent({
       return <GoalsMiniWidget />;
     case "calendar":
       return <CalendarWidget />;
-    case "carrierRoutingNumbers":
-      return <CarrierRoutingNumbersWidget />;
+    case "carrierWritingNumbers":
+      return <CarrierWritingNumbersWidget />;
     case "teamChat":
       return <TeamChatWidget messages={data.messages} />;
     case "leaderboard":
