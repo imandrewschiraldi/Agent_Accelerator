@@ -8,6 +8,7 @@ import {
   Hash,
   ImagePlus,
   Lock,
+  Pencil,
   Pin,
   PinOff,
   Plus,
@@ -419,6 +420,8 @@ export function ChatRoom({
     previewUrl: string;
   } | null>(null);
   const [lightbox, setLightbox] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
   const imageInput = useRef<HTMLInputElement>(null);
   const draftInput = useRef<HTMLTextAreaElement>(null);
 
@@ -746,6 +749,7 @@ export function ChatRoom({
     setMentionable(null);
     setMentionQuery(null);
     mentionPicks.current = new Map();
+    setEditingId(null);
     atBottom.current = true;
     loadMessages(activeId, false);
     loadPins(activeId);
@@ -1029,6 +1033,36 @@ export function ChatRoom({
     setModalError(null);
   }
 
+  function startEdit(message: Message) {
+    setEditingId(message.id);
+    setEditDraft(message.body);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditDraft("");
+  }
+
+  async function saveEdit(message: Message) {
+    const text = editDraft.trim();
+    if (!text && !message.imageUrl) return;
+    const res = await fetch("/api/portal/chat/messages", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: message.id, body: text }),
+    });
+    if (res.ok) {
+      const { message: updated } = (await res.json()) as { message: Message };
+      setMessages((prev) =>
+        prev.map((m) => (m.id === updated.id ? updated : m)),
+      );
+      setEditingId(null);
+      setEditDraft("");
+    } else {
+      setError(await errorFrom(res, "That edit didn't save."));
+    }
+  }
+
   function openCategoryModal() {
     setModal({ kind: "category" });
     setModalInput("");
@@ -1283,10 +1317,64 @@ export function ChatRoom({
               </div>
             )}
 
-            {message.body && (
-              <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
-                {renderMessageBody(message.body)}
-              </p>
+            {editingId === message.id ? (
+              <div className="mt-0.5">
+                <textarea
+                  autoFocus
+                  value={editDraft}
+                  onChange={(e) =>
+                    setEditDraft(e.target.value.slice(0, CHAT_MESSAGE_MAX))
+                  }
+                  onFocus={(e) =>
+                    e.currentTarget.setSelectionRange(
+                      e.currentTarget.value.length,
+                      e.currentTarget.value.length,
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      saveEdit(message);
+                    }
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      cancelEdit();
+                    }
+                  }}
+                  rows={2}
+                  className="max-h-40 w-full resize-none overflow-y-auto rounded-lg border-copper-focus-gradient bg-surface2 px-3 py-2 text-[15px] text-foreground focus:outline-none"
+                />
+                <div className="mt-1 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => saveEdit(message)}
+                    className="font-condensed text-xs font-bold tracking-[0.08em] text-[var(--copper-metal)] uppercase"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelEdit}
+                    className="font-condensed text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                  >
+                    Cancel
+                  </button>
+                  <span className="text-xs text-muted">
+                    Enter to save, Esc to cancel
+                  </span>
+                </div>
+              </div>
+            ) : (
+              message.body && (
+                <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground">
+                  {renderMessageBody(message.body)}
+                  {message.editedAt && (
+                    <span className="ml-1.5 text-xs text-muted">
+                      (edited)
+                    </span>
+                  )}
+                </p>
+              )
             )}
 
             {message.imageUrl && (
@@ -1350,6 +1438,16 @@ export function ChatRoom({
                 ) : (
                   <Pin className="h-3.5 w-3.5" />
                 )}
+              </button>
+            )}
+            {message.authorId === me && (
+              <button
+                type="button"
+                onClick={() => startEdit(message)}
+                aria-label="Edit message"
+                className="text-muted hover:text-[var(--copper-metal)]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
               </button>
             )}
             {(message.authorId === me || canManage) && (

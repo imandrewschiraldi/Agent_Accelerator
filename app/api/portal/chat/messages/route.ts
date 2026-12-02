@@ -243,6 +243,45 @@ export async function POST(req: NextRequest) {
   });
 }
 
+/**
+ * Edit a message's own text — author-only, no admin override. Deleting
+ * someone else's message is moderation; rewriting their words in place is a
+ * different thing and isn't offered even to admins.
+ */
+export async function PATCH(req: NextRequest) {
+  const session = await auth();
+  if (!session)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const patchBody = (await req.json()) as { id?: string; body?: string };
+  if (!patchBody.id)
+    return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+  const existing = await db.chatMessage.findUnique({
+    where: { id: patchBody.id },
+    select: { authorId: true, channelId: true, deletedAt: true, imageUrl: true },
+  });
+  if (!existing || existing.deletedAt)
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (existing.authorId !== session.user.id)
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  const text = normaliseMessage(patchBody.body) ?? "";
+  if (!text && !existing.imageUrl)
+    return NextResponse.json({ error: "Message is empty" }, { status: 400 });
+
+  const message = await db.chatMessage.update({
+    where: { id: patchBody.id },
+    data: { body: text, editedAt: new Date() },
+    select: MESSAGE_SELECT,
+  });
+  await pingChannel(existing.channelId);
+
+  return NextResponse.json({
+    message: shapeMessages([message as unknown as Row], session.user.id)[0],
+  });
+}
+
 /** Authors retract their own; admins can retract anyone's. */
 export async function DELETE(req: NextRequest) {
   const session = await auth();
