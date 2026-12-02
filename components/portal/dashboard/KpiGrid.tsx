@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { PremiumPanel } from "@/components/portal/dashboard/PremiumPanel";
 import { useCountUp } from "@/lib/useCountUp";
 import { PERSONAL_KPI_KEYS, PERSONAL_KPI_META, PersonalKpiData, PersonalKpiKey } from "@/lib/personalDashboardShared";
+import { KPI_ACCENT_SURFACE_CLASS, KPI_ACCENT_GLOW, KpiAccentColor } from "@/lib/kpiAccent";
 
 const KPI_ICONS: Record<PersonalKpiKey, LucideIcon> = {
   annualPremium: Wallet,
@@ -28,6 +29,17 @@ const KPI_ICONS: Record<PersonalKpiKey, LucideIcon> = {
   avgCaseSize: DollarSign,
   goalCompletionPercentage: Target,
   goalRemaining: Flag,
+};
+
+const KPI_ACCENT: Record<PersonalKpiKey, KpiAccentColor> = {
+  annualPremium: "copper",
+  issuedPremium: "green",
+  chargebackPremium: "red",
+  policiesSubmitted: "blue",
+  activePolicies: "teal",
+  avgCaseSize: "gold",
+  goalCompletionPercentage: "amber",
+  goalRemaining: "gray",
 };
 
 function formatKpiValue(format: "currency" | "count" | "percent", value: number | undefined) {
@@ -61,6 +73,7 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
   const meta = PERSONAL_KPI_META[kpiKey];
   const label = entry?.label ?? meta.label;
   const format = entry?.format ?? meta.format;
+  const accent = KPI_ACCENT[kpiKey];
 
   return (
     <motion.div
@@ -71,8 +84,12 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
       title={meta.explain}
     >
       <PremiumPanel className="h-full p-4 transition-colors duration-200 hover:border-copper-dim-gradient">
+        <div
+          className="pointer-events-none absolute -top-8 -right-8 h-24 w-24 rounded-full opacity-20 blur-2xl"
+          style={{ background: KPI_ACCENT_GLOW[accent] }}
+        />
         <div className="flex items-center justify-between">
-          <div className="metal-copper-surface flex h-9 w-9 items-center justify-center rounded-lg">
+          <div className={cn(KPI_ACCENT_SURFACE_CLASS[accent], "flex h-9 w-9 items-center justify-center rounded-lg")}>
             <Icon className="h-4.5 w-4.5 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]" />
           </div>
           <DeltaBadge value={entry?.value} previousValue={entry?.previousValue} />
