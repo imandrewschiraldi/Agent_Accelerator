@@ -9,6 +9,7 @@ import { metricsForWindow, activeGoalsFor } from "@/lib/personalDashboard";
 import { GOAL_CATEGORY_LABELS, GOAL_CATEGORY_FORMAT } from "@/lib/personalDashboardShared";
 import { rangeSince } from "@/lib/dashboardRange";
 import { F90_TOTAL_STEPS } from "@/lib/f90Content";
+import { computeNextBestActions } from "@/lib/nextBestAction";
 
 // "-latest" alias instead of a pinned version (gemini-2.5-flash/2.0-flash
 // both now 404 — Google retires pinned versions) so this keeps working as
@@ -267,6 +268,48 @@ const F90_PROGRESS_TOOL = {
   parameters: { type: "OBJECT", properties: {}, required: [] },
 };
 
+// Read-only visibility added on top of the tools above — ATLAS can look up
+// more of the agent's own book (their open tasks, a contact's note history,
+// a policy's full detail, and a ranked "who to work today" list), but still
+// takes no actions of its own: no tool here creates, updates, or moves
+// anything. See lib/nextBestAction.ts for the priority-queue scoring this
+// one surfaces.
+const NEXT_BEST_ACTION_TOOL = {
+  name: "get_next_best_action",
+  description:
+    "Gets a ranked list of who the signed-in agent should work next, merging their overdue tasks, overdue policy follow-ups, annual-review-ready policies, and leads stuck in the same stage too long. Use this for questions like \"who should I call today\", \"what's most urgent\", \"what should I work on next\".",
+  parameters: { type: "OBJECT", properties: {}, required: [] },
+};
+
+const MY_OPEN_TASKS_TOOL = {
+  name: "get_my_open_tasks",
+  description:
+    "Gets the signed-in agent's own open (not yet completed) tasks, each with its title, due date, and which contact it's for. Use this for questions like \"what tasks do I have\", \"what's on my to-do list\", \"what do I have due this week\".",
+  parameters: { type: "OBJECT", properties: {}, required: [] },
+};
+
+const CONTACT_NOTES_TOOL = {
+  name: "get_contact_notes",
+  description:
+    "Gets the note history logged on one of the signed-in agent's own leads/contacts — what's been written about past calls/interactions with them. Use this when the question is about what's been noted about a specific person (\"what notes do I have on John\", \"what happened last time I talked to Sarah\"), not for general contact info (use search_crm for that).",
+  parameters: {
+    type: "OBJECT",
+    properties: { query: { type: "STRING", description: "The contact's name, phone number, or email." } },
+    required: ["query"],
+  },
+};
+
+const POLICY_DETAIL_TOOL = {
+  name: "get_policy_detail",
+  description:
+    "Gets the full detail of one of the signed-in agent's own client policies by the client's name — carrier, product, status, premium, coverage amount, policy number, effective/submitted/issued dates, and any working notes. Use this when the question needs more than search_crm's summary, e.g. \"what's the policy number for John's policy\", \"when does Sarah's coverage take effect\", \"what notes do I have on that policy\".",
+  parameters: {
+    type: "OBJECT",
+    properties: { query: { type: "STRING", description: "The client's name." } },
+    required: ["query"],
+  },
+};
+
 const SCHEDULE_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 async function getSchedule(userId: string, period: string) {
@@ -326,6 +369,9 @@ async function getSchedule(userId: string, period: string) {
       // model can actually say which day each item falls on.
       date: o.occurrenceStart.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }),
       time: o.allDay ? "All day" : `${formatTime(o.occurrenceStart)}–${formatTime(o.occurrenceEnd)}`,
+      description: o.description ?? undefined,
+      location: o.location ?? undefined,
+      joinLink: o.link ?? undefined,
     })),
   };
 }
@@ -440,6 +486,109 @@ async function getMyF90Progress(userId: string) {
   };
 }
 
+async function getNextBestAction(agentId: string) {
+  const items = await computeNextBestActions(agentId);
+  if (items.length === 0) return { items: [], note: "Nothing urgent — the book is caught up." };
+  return { items: items.map((i) => ({ name: i.name, reason: i.reason })) };
+}
+
+async function getMyOpenTasks(agentId: string) {
+  const tasks = await db.leadTask.findMany({
+    where: { assignedToId: agentId, completed: false },
+    orderBy: [{ dueAt: "asc" }],
+    take: 20,
+    select: { title: true, dueAt: true, lead: { select: { firstName: true, lastName: true } } },
+  });
+  if (tasks.length === 0) return { tasks: [], note: "No open tasks." };
+  return {
+    tasks: tasks.map((t) => ({
+      title: t.title,
+      dueAt: t.dueAt ? t.dueAt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "No due date",
+      contact: `${t.lead.firstName} ${t.lead.lastName}`.trim(),
+    })),
+  };
+}
+
+async function getContactNotes(agentId: string, query: string) {
+  const q = query.trim();
+  const digits = q.replace(/\D/g, "");
+  if (!q) return { note: "No contact name/phone/email given." };
+
+  const lead = await db.lead.findFirst({
+    where: {
+      assignedAgentId: agentId,
+      OR: [
+        { firstName: { contains: q, mode: "insensitive" } },
+        { lastName: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+        ...(digits.length >= 4 ? [{ phone: { contains: digits } }] : []),
+      ],
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  if (!lead) return { note: `No contact found matching "${query}".` };
+
+  const notes = await db.leadNote.findMany({
+    where: { leadId: lead.id },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { body: true, createdAt: true, author: { select: { name: true } } },
+  });
+  if (notes.length === 0) return { contact: `${lead.firstName} ${lead.lastName}`, notes: [], note: "No notes logged yet." };
+  return {
+    contact: `${lead.firstName} ${lead.lastName}`,
+    notes: notes.map((n) => ({
+      date: n.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      author: n.author?.name ?? "Unknown",
+      body: n.body,
+    })),
+  };
+}
+
+async function getPolicyDetail(agentId: string, query: string) {
+  const q = query.trim();
+  if (!q) return { note: "No client name given." };
+
+  const policy = await db.policy.findFirst({
+    where: { agentId, clientName: { contains: q, mode: "insensitive" } },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      clientName: true,
+      carrier: true,
+      product: true,
+      status: true,
+      annualPremium: true,
+      monthlyPremium: true,
+      coverageAmount: true,
+      policyNumber: true,
+      effectiveDate: true,
+      submittedAt: true,
+      issuedAt: true,
+      notes: true,
+      followUpAt: true,
+    },
+  });
+  if (!policy) return { note: `No policy found for a client matching "${query}".` };
+
+  const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null);
+  return {
+    clientName: policy.clientName,
+    carrier: policy.carrier,
+    product: policy.product,
+    status: policy.status,
+    annualPremium: Number(policy.annualPremium),
+    monthlyPremium: policy.monthlyPremium ? Number(policy.monthlyPremium) : null,
+    coverageAmount: policy.coverageAmount ? Number(policy.coverageAmount) : null,
+    policyNumber: policy.policyNumber,
+    effectiveDate: fmtDate(policy.effectiveDate),
+    submittedAt: fmtDate(policy.submittedAt),
+    issuedAt: fmtDate(policy.issuedAt),
+    followUpDue: fmtDate(policy.followUpAt),
+    notes: policy.notes,
+  };
+}
+
 async function searchCrm(
   agentId: string,
   query: string,
@@ -537,6 +686,10 @@ const TOOL_STATUS_LABELS: Record<string, string> = {
   get_my_leaderboard_rank: "Checking the leaderboard…",
   get_my_pipeline_summary: "Checking your pipeline…",
   get_my_f90_progress: "Checking your First 90 Days progress…",
+  get_next_best_action: "Checking what's most urgent…",
+  get_my_open_tasks: "Checking your tasks…",
+  get_contact_notes: "Checking your notes…",
+  get_policy_detail: "Checking that policy…",
 };
 
 const SYSTEM_INSTRUCTION =
@@ -547,7 +700,7 @@ const SYSTEM_INSTRUCTION =
   "You have a web_search tool for current, external information (see its own description for when to call it and when not to bother) — call it yourself when a question needs it, rather than assuming you already have current data. When you do call it, treat the results as your primary source for that answer, rather than from memory alone, for everything except the eligibility/carrier-matching case above, where the agency's own guide excerpts take priority instead. " +
   "Don't cite sources or append links as backup for an answer — just give the straight, accurate answer itself. The one exception: when the answer IS a place to go do something — buy or renew a license, apply/sign up/register for something, a specific tool or site to use — include that one link right in the answer, since the link itself is what's being asked for, not a citation for it. " +
   "You have a search_crm tool that looks up the signed-in agent's own leads and client policies by name, phone, or email. Call it whenever the question is about a specific person who might be one of the agent's own contacts (pulling someone up by name, checking a phone number, whether someone's in their book, what policy/carrier someone has) — don't guess or make up CRM data yourself. If it returns no matches, say so plainly rather than inventing a result. When it does find someone, name them in your answer (e.g. \"Found her — Sarah Jenkins, ...\") since that name is how the app turns it into a clickable link for the agent; you don't need to include a path or URL yourself for this case. " +
-  "You also have tools over the app's own real data covering most of what this platform tracks for the signed-in user — never say you don't have access to something one of these covers, call the right tool instead: get_schedule (their calendar/schedule/meetings for today, tomorrow, this week, next week, or a specific day of the week — call it for ANY schedule question regardless of time frame, and never answer one without calling it first), get_my_production_today (their own sales/production count and premium for today), get_team_headcount (how many agents they have — their downline if a manager, the whole agency if an admin, none if a plain agent), get_my_goals (their active goals and live progress/pace), get_my_leaderboard_rank (their current leaderboard standing and gap to the rank above), get_my_pipeline_summary (their lead counts by status and policy counts by status), get_my_f90_progress (their First 90 Days onboarding step count and enrollment status). Prefer one of these tools over search_crm/web_search whenever the question matches what it covers. If a question is about platform data none of these tools cover, say plainly that you can't look that up yet rather than guessing a number. " +
+  "You also have tools over the app's own real data covering most of what this platform tracks for the signed-in user — never say you don't have access to something one of these covers, call the right tool instead: get_schedule (their calendar/schedule/meetings for today, tomorrow, this week, next week, or a specific day of the week — call it for ANY schedule question regardless of time frame, and never answer one without calling it first), get_my_production_today (their own sales/production count and premium for today), get_team_headcount (how many agents they have — their downline if a manager, the whole agency if an admin, none if a plain agent), get_my_goals (their active goals and live progress/pace), get_my_leaderboard_rank (their current leaderboard standing and gap to the rank above), get_my_pipeline_summary (their lead counts by status and policy counts by status), get_my_f90_progress (their First 90 Days onboarding step count and enrollment status), get_next_best_action (a ranked \"who to work today\" list across their whole book — overdue tasks, overdue follow-ups, annual reviews ready, stale leads), get_my_open_tasks (their own open task list with due dates), get_contact_notes (the note history logged on a specific contact by name/phone/email), get_policy_detail (full detail — carrier, product, policy number, dates, notes — for a specific client's policy by name). Prefer one of these tools over search_crm/web_search whenever the question matches what it covers. If a question is about platform data none of these tools cover, say plainly that you can't look that up yet rather than guessing a number. " +
   "Scope is broad, not insurance-only — treat any reasonable work topic as answerable rather than redirecting on subject matter. The only thing to decline or redirect for is content that's inappropriate for a work setting (profanity, weapons/violence, drugs, partying, or similar) — never redirect just because a question isn't about insurance. " +
   "Every message starts with a \"Today is [weekday], [month] [day], [year].\" line — that is the actual real-world current date, in the signed-in user's own time zone. Always use it (and compute forward/backward from it) for anything involving today, a day of the week, or a relative date (\"next Monday\", \"in two weeks\", \"what's the date\") — never answer a date question from your own assumption of what the current date is, since that line is always right and your own assumption about the current date is not.";
 
@@ -690,6 +843,10 @@ export async function POST(req: NextRequest) {
                       LEADERBOARD_RANK_TOOL,
                       PIPELINE_SUMMARY_TOOL,
                       F90_PROGRESS_TOOL,
+                      NEXT_BEST_ACTION_TOOL,
+                      MY_OPEN_TASKS_TOOL,
+                      CONTACT_NOTES_TOOL,
+                      POLICY_DETAIL_TOOL,
                     ],
                   },
                 ],
@@ -809,6 +966,18 @@ export async function POST(req: NextRequest) {
             contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
           } else if (name === "get_my_f90_progress") {
             const result = await getMyF90Progress(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_next_best_action") {
+            const result = await getNextBestAction(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_my_open_tasks") {
+            const result = await getMyOpenTasks(agentId);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_contact_notes") {
+            const result = await getContactNotes(agentId, query);
+            contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
+          } else if (name === "get_policy_detail") {
+            const result = await getPolicyDetail(agentId, query);
             contents.push({ role: "user", parts: [{ functionResponse: { name, response: result } }] });
           } else {
             contents.push({ role: "user", parts: [{ functionResponse: { name, response: { error: "Unknown tool" } } }] });

@@ -42,6 +42,7 @@ import { NewTrainingWidget } from "@/components/portal/overview/NewTrainingWidge
 import { RecruitingRadarWidget } from "@/components/portal/overview/RecruitingRadarWidget";
 import { UnderwritingGenieMini } from "@/components/portal/overview/UnderwritingGenieMini";
 import { AtlasHudWidget } from "@/components/portal/overview/AtlasHudWidget";
+import { NextBestActionWidget } from "@/components/portal/overview/NextBestActionWidget";
 import {
   SubtitleEditor,
   subtitleClassName,
@@ -118,6 +119,8 @@ function WidgetContent({
   trainingHref: string;
 }) {
   switch (id) {
+    case "nextBestAction":
+      return <NextBestActionWidget />;
     case "hallOfFame":
       return (
         <HallOfFameCard
