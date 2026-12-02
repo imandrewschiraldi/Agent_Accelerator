@@ -23,6 +23,9 @@ type ProductRow = {
   avgCaseSize: number;
 };
 type TimelinePoint = { label: string; ap: number; count: number };
+type RetentionGroup = { inForce: number; lapsed: number; chargeback: number; total: number; persistencyPercent: number };
+type RetentionCarrierRow = RetentionGroup & { carrier: string };
+type Retention = { overall: RetentionGroup; byCarrier: RetentionCarrierRow[] };
 
 type Scope = "personal" | "org";
 
@@ -40,6 +43,7 @@ export function ReportsPanel() {
   const [carriers, setCarriers] = useState<CarrierRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [timeline, setTimeline] = useState<TimelinePoint[]>([]);
+  const [retention, setRetention] = useState<Retention | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -49,6 +53,7 @@ export function ReportsPanel() {
         setCarriers(data.carriers ?? []);
         setProducts(data.products ?? []);
         setTimeline(data.timeline ?? []);
+        setRetention(data.retention ?? null);
         setLoading(false);
       });
   }, [scope, range]);
@@ -142,6 +147,70 @@ export function ReportsPanel() {
               </tbody>
             </table>
           </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Retention</CardTitle>
+        </CardHeader>
+        {!retention || retention.overall.total === 0 ? (
+          <p className="text-sm text-muted">No issued policies in this range yet.</p>
+        ) : (
+          <>
+            <div className="mb-5 flex flex-wrap items-end gap-6">
+              <div>
+                <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  Persistency
+                </p>
+                <p className="font-condensed text-3xl font-extrabold text-white">
+                  {retention.overall.persistencyPercent.toFixed(1)}%
+                </p>
+              </div>
+              <div>
+                <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">In Force</p>
+                <p className="text-lg font-semibold text-white">{retention.overall.inForce}</p>
+              </div>
+              <div>
+                <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">Lapsed</p>
+                <p className="text-lg font-semibold text-red-light">{retention.overall.lapsed}</p>
+              </div>
+              <div>
+                <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  Chargeback
+                </p>
+                <p className="text-lg font-semibold text-red-light">{retention.overall.chargeback}</p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                    <th className="py-2 pr-4">Carrier</th>
+                    <th className="py-2 pr-4">Ever Issued</th>
+                    <th className="py-2 pr-4">In Force</th>
+                    <th className="py-2 pr-4">Lapsed</th>
+                    <th className="py-2 pr-4">Chargeback</th>
+                    <th className="py-2 pr-4">Persistency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {retention.byCarrier.map((r) => (
+                    <tr key={r.carrier} className="border-b border-border/60">
+                      <td className="py-2 pr-4 text-white">
+                        <CarrierLogo name={r.carrier} className="h-5 w-auto object-contain" />
+                      </td>
+                      <td className="py-2 pr-4 text-muted">{r.total}</td>
+                      <td className="py-2 pr-4 text-white">{r.inForce}</td>
+                      <td className="py-2 pr-4 text-muted">{r.lapsed}</td>
+                      <td className="py-2 pr-4 text-muted">{r.chargeback}</td>
+                      <td className="py-2 pr-4 text-white">{r.persistencyPercent.toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 

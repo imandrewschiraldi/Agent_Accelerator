@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { startOfDay, startOfWeek, startOfMonth, startOfYear, subDays, subWeeks, subMonths, format } from "date-fns";
 import { DashboardRange } from "@/lib/dashboardRange";
 import { PRODUCTS } from "@/lib/products";
+import { ANNUAL_REVIEW_STAGE_NAME, LAPSED_STAGE_NAME } from "@/lib/pipelineStages";
 import type { PolicyStatus } from "@prisma/client";
 
 export const POLICY_STATUSES = ["SUBMITTED", "ISSUED", "CHARGEBACK"] as const;
@@ -207,6 +208,58 @@ export async function computePolicyStatusAnalytics(
     select: { status: true, submittedAt: true },
   });
   return statusFromRows([...policies, ...(demoOverlay?.rows ?? [])], range, now);
+}
+
+export type RetentionRow = { carrier: string; annualPremium: number; submittedAt: Date; stageName: string | null };
+
+/** In-force vs. lapsed/chargeback for policies that have ever actually been
+ *  issued (SUBMITTED-only policies are excluded — they were never active
+ *  business to retain in the first place). Classified off the current
+ *  Client-phase pipeline stage name, not the legacy status enum, since
+ *  that's the only place "Lapsed" is tracked — Annual Review Ready and
+ *  Lapsed are both purely organizational stages with no systemKey (see
+ *  lib/pipelineStages.ts), so a renamed stage just drops out of this
+ *  breakdown rather than erroring, same tolerance lib/autoTagUnresponsiveLeads.ts
+ *  already accepts for the same reason. */
+export function retentionFromRows(rows: RetentionRow[], range: DashboardRange, now: Date) {
+  const { since } = windowFor(range, now);
+  const everIssued = inRangeRows(rows, since).filter(
+    (r) => r.stageName === "Issued" || r.stageName === ANNUAL_REVIEW_STAGE_NAME || r.stageName === LAPSED_STAGE_NAME || r.stageName === "Chargeback",
+  );
+
+  function summarize(group: RetentionRow[]) {
+    const inForce = group.filter((r) => r.stageName === "Issued" || r.stageName === ANNUAL_REVIEW_STAGE_NAME).length;
+    const lapsed = group.filter((r) => r.stageName === LAPSED_STAGE_NAME).length;
+    const chargeback = group.filter((r) => r.stageName === "Chargeback").length;
+    const total = group.length;
+    return { inForce, lapsed, chargeback, total, persistencyPercent: total > 0 ? (inForce / total) * 100 : 100 };
+  }
+
+  const byCarrierMap = new Map<string, RetentionRow[]>();
+  for (const r of everIssued) {
+    byCarrierMap.set(r.carrier, [...(byCarrierMap.get(r.carrier) ?? []), r]);
+  }
+  const byCarrier = Array.from(byCarrierMap.entries())
+    .map(([carrier, group]) => ({ carrier, ...summarize(group) }))
+    .sort((a, b) => b.total - a.total);
+
+  return { overall: summarize(everIssued), byCarrier };
+}
+
+/** Retention/persistency report: in-force vs. lapsed/chargeback, overall
+ *  and by carrier. `agentId: null` means org-wide. */
+export async function computeRetentionAnalytics(agentId: string | null, range: DashboardRange, now: Date = new Date()) {
+  const policies = await db.policy.findMany({
+    where: { ...(agentId ? { agentId } : {}) },
+    select: { carrier: true, annualPremium: true, submittedAt: true, pipelineStage: { select: { name: true } } },
+  });
+  const rows: RetentionRow[] = policies.map((p) => ({
+    carrier: p.carrier,
+    annualPremium: Number(p.annualPremium),
+    submittedAt: p.submittedAt,
+    stageName: p.pipelineStage?.name ?? null,
+  }));
+  return retentionFromRows(rows, range, now);
 }
 
 /**
