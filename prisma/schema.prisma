@@ -25,6 +25,7 @@ enum NotificationType {
   LEADS_ASSIGNED
   GOAL_ACHIEVED
   BIG_DEAL_SUBMITTED
+  CLIENT_INFO_SUBMITTED
 }
 
 enum LeadType {

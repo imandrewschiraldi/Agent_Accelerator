@@ -35,5 +35,8 @@ export function notificationMessage(n: NotificationRecord) {
     const ap = n.payload?.annualPremium ?? 0;
     return `${n.payload?.agentName ?? "An agent"} submitted a $${ap.toLocaleString()} AP policy for ${n.payload?.clientName ?? "a client"}`;
   }
+  if (n.type === "CLIENT_INFO_SUBMITTED") {
+    return `${n.payload?.clientName ?? "A client"} submitted their secure info — check their Client Suitability Sheet`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
