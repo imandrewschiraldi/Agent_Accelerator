@@ -316,7 +316,7 @@ export function AddContactModal({
           </div>
           <div>
             <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-              State
+              State <span className="text-red-light">*</span>
             </label>
             <Input
               value={form.state}
