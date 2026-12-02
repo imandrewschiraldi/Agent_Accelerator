@@ -59,8 +59,8 @@ function AgencyKpiCard({ index, kpiKey, entry }: { index: number; kpiKey: Agency
     >
       <PremiumPanel className="h-full p-4 transition-colors duration-200 hover:border-copper-dim-gradient">
         <div
-          className="pointer-events-none absolute inset-0"
-          style={{ background: `radial-gradient(circle at 65% 50%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 160%)`, opacity: 0.4 }}
+          className="pointer-events-none absolute -inset-10 blur-2xl"
+          style={{ background: `radial-gradient(circle at 65% 50%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 70%)`, opacity: 0.45 }}
         />
         <div className="flex items-center justify-between">
           <div className="metal-copper-surface flex h-9 w-9 items-center justify-center rounded-lg">
