@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Trash2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -61,6 +62,15 @@ export function ProfilePanel() {
   const [pinError, setPinError] = useState<string | null>(null);
   const [pinMessage, setPinMessage] = useState<string | null>(null);
 
+  const [carriers, setCarriers] = useState<{ id: string; name: string }[]>([]);
+  const [routingEntries, setRoutingEntries] = useState<
+    { id: string; routingNumber: string; carrier: { id: string; name: string } }[]
+  >([]);
+  const [selectedCarrierId, setSelectedCarrierId] = useState("");
+  const [routingNumberInput, setRoutingNumberInput] = useState("");
+  const [savingRouting, setSavingRouting] = useState(false);
+  const [routingError, setRoutingError] = useState<string | null>(null);
+
   const [togglingDemoMode, setTogglingDemoMode] = useState(false);
   // Agency-wide now (see lib/actions/pageLayoutBeta.ts), not part of this
   // admin's own Profile row — read off the same /api/profile payload
@@ -81,6 +91,50 @@ export function ProfilePanel() {
         setHasGoldenInfoPin(Boolean(data.profile?.hasGoldenInfoPin));
       });
   }, []);
+
+  function loadRoutingEntries() {
+    fetch("/api/profile/carrier-routing-numbers")
+      .then((res) => res.json())
+      .then((data) => setRoutingEntries(data.entries ?? []));
+  }
+
+  useEffect(() => {
+    fetch("/api/portal/carrier-plans")
+      .then((res) => res.json())
+      .then((data) => {
+        const list = (data.carriers ?? []) as { id: string; name: string }[];
+        setCarriers(list);
+        setSelectedCarrierId((current) => current || list[0]?.id || "");
+      });
+    loadRoutingEntries();
+  }, []);
+
+  async function saveCarrierRoutingNumber(e: React.FormEvent) {
+    e.preventDefault();
+    setRoutingError(null);
+    if (!selectedCarrierId) return setRoutingError("Pick a carrier.");
+    if (!routingNumberInput.trim()) return setRoutingError("Enter a routing number.");
+
+    setSavingRouting(true);
+    const res = await fetch("/api/profile/carrier-routing-numbers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ carrierId: selectedCarrierId, routingNumber: routingNumberInput.trim() }),
+    });
+    const data = await res.json().catch(() => null);
+    setSavingRouting(false);
+    if (res.ok) {
+      setRoutingNumberInput("");
+      loadRoutingEntries();
+    } else {
+      setRoutingError(data?.error ?? "Failed to save routing number.");
+    }
+  }
+
+  async function deleteCarrierRoutingNumber(id: string) {
+    await fetch(`/api/profile/carrier-routing-numbers/${id}`, { method: "DELETE" });
+    loadRoutingEntries();
+  }
 
   async function saveGoldenInfoPin(e: React.FormEvent) {
     e.preventDefault();
@@ -673,6 +727,57 @@ export function ProfilePanel() {
           {pinMessage && <p className="text-sm text-teal-light">{pinMessage}</p>}
           {pinError && <p className="text-sm text-red-light">{pinError}</p>}
         </form>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Carrier Routing Numbers</CardTitle>
+        </CardHeader>
+        <p className="mb-4 max-w-sm text-sm text-muted">
+          Since carriers pay you directly, keep your own bank routing number on file per carrier
+          here — it shows on your Overview page (hover a carrier logo) as a quick reference.
+        </p>
+        <form onSubmit={saveCarrierRoutingNumber} className="mb-5 flex max-w-sm flex-col gap-3">
+          <Select value={selectedCarrierId} onChange={(e) => setSelectedCarrierId(e.target.value)}>
+            {carriers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+          <Input
+            placeholder="Routing number"
+            value={routingNumberInput}
+            onChange={(e) => setRoutingNumberInput(e.target.value)}
+          />
+          <Button type="submit" disabled={savingRouting || !selectedCarrierId}>
+            {savingRouting ? "Saving..." : "Save"}
+          </Button>
+          {routingError && <p className="text-sm text-red-light">{routingError}</p>}
+        </form>
+
+        {routingEntries.length > 0 && (
+          <div className="max-w-sm space-y-1.5">
+            {routingEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center gap-2 rounded-md border border-border/60 px-3 py-1.5 text-sm"
+              >
+                <span className="flex-1 text-white">
+                  {entry.carrier.name} <span className="text-muted">— {entry.routingNumber}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => deleteCarrierRoutingNumber(entry.id)}
+                  aria-label={`Remove ${entry.carrier.name} routing number`}
+                  className="text-muted hover:text-red-light"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   );

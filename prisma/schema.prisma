@@ -206,6 +206,7 @@ model User {
   agencyOptions          AgencyOption[]                @relation("AgencyOptionsOwned")
   clientIntakeLinksSent  ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
   automationRulesCreated AutomationRule[]               @relation("AutomationRulesCreated")
+  carrierRoutingNumbers  AgentCarrierRoutingNumber[]
 
   @@map("users")
 }
@@ -1026,11 +1027,33 @@ model Carrier {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  plans    CarrierPlan[]
-  contacts CarrierContact[]
-  links    CarrierLink[]
+  plans               CarrierPlan[]
+  contacts            CarrierContact[]
+  links               CarrierLink[]
+  agentRoutingNumbers AgentCarrierRoutingNumber[]
 
   @@map("carriers")
+}
+
+/// One agent's own bank routing number on file for one carrier — per the
+/// agency's comp structure, agents are paid directly by each carrier
+/// (rather than through this platform), and each agent's own bank account
+/// can differ per carrier, so this is personal data the agent enters
+/// themselves on their Profile page, never an admin-set carrier-wide
+/// value. Surfaced back to the agent on the Overview page (logo-only,
+/// routing number on hover) as a quick reference.
+model AgentCarrierRoutingNumber {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carrierId     String
+  carrier       Carrier  @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  routingNumber String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, carrierId])
+  @@map("agent_carrier_routing_numbers")
 }
 
 /// One rated plan under a carrier (e.g. Americo "HMS 125"), carrying how

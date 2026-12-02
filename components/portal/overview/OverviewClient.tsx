@@ -36,6 +36,7 @@ import { PromotionCard } from "@/components/portal/overview/PromotionCard";
 import { GoalsMiniWidget } from "@/components/portal/overview/GoalsMiniWidget";
 import type { PromotionStatus } from "@/lib/promotionTracker";
 import { CalendarWidget } from "@/components/portal/overview/CalendarWidget";
+import { CarrierRoutingNumbersWidget } from "@/components/portal/overview/CarrierRoutingNumbersWidget";
 import { TeamChatWidget } from "@/components/portal/overview/TeamChatWidget";
 import { MiniLeaderboard } from "@/components/portal/overview/MiniLeaderboard";
 import { NewTrainingWidget } from "@/components/portal/overview/NewTrainingWidget";
@@ -56,6 +57,12 @@ type LayoutWidget = {
   order: number;
   enabled: boolean;
 };
+
+// Every tile that spans the grid's full row width wherever it lands,
+// rather than sharing a row with others — currently both full-width tiles
+// default next to each other (calendar, then this one right under it) but
+// each stays independently reorderable like every other tile.
+const FULL_WIDTH_WIDGET_IDS = new Set(["calendar", "carrierRoutingNumbers"]);
 
 const DEFAULT_SUBTITLE: Subtitle = {
   text: DEFAULT_OVERVIEW_SUBTITLE_TEXT,
@@ -146,6 +153,8 @@ function WidgetContent({
       return <GoalsMiniWidget />;
     case "calendar":
       return <CalendarWidget />;
+    case "carrierRoutingNumbers":
+      return <CarrierRoutingNumbersWidget />;
     case "teamChat":
       return <TeamChatWidget messages={data.messages} />;
     case "leaderboard":
@@ -449,7 +458,7 @@ export function OverviewClient() {
                   key={widget.id}
                   widget={widget}
                   onToggle={() => toggleWidget(widget.id, !widget.enabled)}
-                  spanFull={widget.id === "calendar"}
+                  spanFull={FULL_WIDTH_WIDGET_IDS.has(widget.id)}
                 >
                   <WidgetContent
                     id={widget.id}
@@ -469,7 +478,7 @@ export function OverviewClient() {
               <div
                 key={widget.id}
                 className={
-                  widget.id === "calendar"
+                  FULL_WIDTH_WIDGET_IDS.has(widget.id)
                     ? "sm:col-span-2 lg:col-span-3"
                     : undefined
                 }
