@@ -7,6 +7,8 @@ import { DashboardRangeSelect } from "@/components/portal/dashboard/DashboardRan
 import { DashboardRange } from "@/lib/dashboardRange";
 import { cn } from "@/lib/cn";
 import { CarrierLogo } from "@/components/portal/CarrierLogo";
+import { ProductionTimeline } from "@/components/portal/dashboard/analytics/ProductionTimeline";
+import { DistributionAnalytics } from "@/components/portal/dashboard/analytics/DistributionAnalytics";
 
 type CarrierRow = {
   carrier: string;
@@ -20,6 +22,7 @@ type ProductRow = {
   count: number;
   avgCaseSize: number;
 };
+type TimelinePoint = { label: string; ap: number; count: number };
 
 type Scope = "personal" | "org";
 
@@ -36,6 +39,7 @@ export function ReportsPanel() {
   const [range, setRange] = useState<DashboardRange>("monthly");
   const [carriers, setCarriers] = useState<CarrierRow[]>([]);
   const [products, setProducts] = useState<ProductRow[]>([]);
+  const [timeline, setTimeline] = useState<TimelinePoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,6 +48,7 @@ export function ReportsPanel() {
       .then((data) => {
         setCarriers(data.carriers ?? []);
         setProducts(data.products ?? []);
+        setTimeline(data.timeline ?? []);
         setLoading(false);
       });
   }, [scope, range]);
@@ -80,6 +85,22 @@ export function ReportsPanel() {
           <a href={`/api/portal/reports/export?scope=${scope}&range=${range}`}>
             <Button variant="secondary">Export CSV</Button>
           </a>
+        </div>
+      </div>
+
+      <div className="grid gap-4">
+        <ProductionTimeline data={timeline} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <DistributionAnalytics
+            title="Carrier Distribution"
+            avgLabel="avg"
+            items={carriers.map((c) => ({ name: c.carrier, ap: c.ap, count: c.count, avg: c.avgPremium }))}
+          />
+          <DistributionAnalytics
+            title="Product Distribution"
+            avgLabel="avg case"
+            items={products.map((p) => ({ name: p.product, ap: p.ap, count: p.count, avg: p.avgCaseSize }))}
+          />
         </div>
       </div>
 

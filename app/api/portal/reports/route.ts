@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
-import { computeCarrierAnalytics, computeProductAnalytics } from "@/lib/productionAnalytics";
+import { computeCarrierAnalytics, computeProductAnalytics, computeProductionTimeline } from "@/lib/productionAnalytics";
 import { DASHBOARD_RANGES, DashboardRange } from "@/lib/dashboardRange";
 
 export async function GET(req: NextRequest) {
@@ -16,10 +16,11 @@ export async function GET(req: NextRequest) {
 
   const agentId = scope === "org" ? null : guard.session.user.id;
 
-  const [carriers, products] = await Promise.all([
+  const [carriers, products, timeline] = await Promise.all([
     computeCarrierAnalytics(agentId, range),
     computeProductAnalytics(agentId, range),
+    computeProductionTimeline(agentId, range),
   ]);
 
-  return NextResponse.json({ carriers, products });
+  return NextResponse.json({ carriers, products, timeline });
 }
