@@ -83,6 +83,27 @@ export function timelineFromRows(rows: Pick<AnalyticsRow, "annualPremium" | "sub
     .map(([, v]) => v);
 }
 
+/** Same bucketing as `timelineFromRows`, but commission net of chargebacks — backs the Commissions Paid hero card's sparkline. */
+export function commissionTimelineFromRows(
+  rows: { commissionAmount: number; submittedAt: Date; status: PolicyStatus }[],
+  range: DashboardRange,
+  now: Date,
+) {
+  const { since, bucket } = windowFor(range, now);
+  const buckets = new Map<string, { label: string; value: number }>();
+  for (const r of rows) {
+    if (r.status === "CHARGEBACK") continue;
+    if (since && r.submittedAt < since) continue;
+    const { key, label } = bucketKey(r.submittedAt, bucket);
+    const b = buckets.get(key) ?? { label, value: 0 };
+    b.value += r.commissionAmount;
+    buckets.set(key, b);
+  }
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, v]) => v);
+}
+
 /** Single Production Timeline chart backing the whole analytics section. `agentId: null` means org-wide (no agent filter). */
 export async function computeProductionTimeline(
   agentId: string | null,
