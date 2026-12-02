@@ -317,12 +317,12 @@ export function OverviewClient() {
     <div>
       <PageHeading slug="agent-accelerator" alt="Agent Accelerator" />
 
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
+      <div className="mb-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <p className="font-condensed metal-copper-text mb-1.5 text-[11px] font-bold tracking-[0.18em] uppercase">
             {today}
           </p>
-          <h1 className="font-condensed text-[28px] font-extrabold tracking-wide text-white uppercase sm:text-[32px]">
+          <h1 className="font-condensed text-2xl font-extrabold tracking-wide text-white uppercase sm:text-[28px] lg:text-[32px]">
             Welcome back, {name}
           </h1>
           <div className="mt-1.5 flex items-start gap-1.5">
@@ -353,7 +353,7 @@ export function OverviewClient() {
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-start gap-2">
+        <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:shrink-0 sm:flex-nowrap">
           {isAdmin && data && (
             <>
               <RoutingNumberButton />
@@ -384,8 +384,8 @@ export function OverviewClient() {
               classes would leave which one wins to Tailwind's generated
               stylesheet order rather than anything predictable here. */}
           {!isAdmin && (
-            <div className="flex flex-col items-end gap-2">
-              <div className="flex shrink-0 items-center gap-2">
+            <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:items-end">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/agent/kpi-tracker"
                   className="font-condensed inline-flex shrink-0 items-center gap-2 rounded-full border border-border px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-foreground uppercase transition-colors hover:border-copper-dim-gradient hover:text-white"
@@ -395,12 +395,15 @@ export function OverviewClient() {
                 </Link>
                 <Link
                   href="/submit-policy"
-                  // mr-3.5 (14px) centers this under the top bar's 4-icon cluster
-                  // (QuickLinks/theme/Bell/avatar, 176px wide total at lg+) rather
-                  // than sitting flush with its right edge — both are inset the
-                  // same lg:px-10 from the viewport, so this is a fixed offset,
-                  // not something that needs to track the cluster at runtime.
-                  className="font-condensed mr-3.5 inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-background uppercase transition-opacity hover:opacity-90"
+                  // sm:mr-3.5 (14px) centers this under the top bar's 4-icon
+                  // cluster (QuickLinks/theme/Bell/avatar, 176px wide total at
+                  // lg+) rather than sitting flush with its right edge — both
+                  // are inset the same lg:px-10 from the viewport, so this is
+                  // a fixed offset, not something that needs to track the
+                  // cluster at runtime. Unset below sm: that cluster isn't
+                  // shown there (TopBarActions keeps just the bell), so the
+                  // nudge has nothing to line up with.
+                  className="font-condensed inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-background uppercase transition-opacity hover:opacity-90 sm:mr-3.5"
                 >
                   <FilePlus2 className="h-4 w-4" />
                   Submit Policy

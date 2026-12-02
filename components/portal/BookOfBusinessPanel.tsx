@@ -806,7 +806,7 @@ function BoardColumn({
       <div
         ref={setNodeRef}
         className={cn(
-          "flex w-10 shrink-0 flex-col items-center pt-2.5 transition-colors",
+          "flex w-10 shrink-0 snap-start flex-col items-center pt-2.5 transition-colors",
           isOver && "bg-surface2/50",
         )}
       >
@@ -836,7 +836,7 @@ function BoardColumn({
       ref={setNodeRef}
       style={{ width }}
       className={cn(
-        "relative flex shrink-0 flex-col pr-3 transition-colors",
+        "relative flex shrink-0 snap-start flex-col pr-3 transition-colors",
         isOver && "bg-surface2/50",
       )}
     >
@@ -1754,8 +1754,8 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="relative w-56 shrink-0 sm:w-64">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0 sm:flex-nowrap">
+          <div className="relative w-full shrink-0 sm:w-56 lg:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input
               value={search}
@@ -1875,12 +1875,12 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             style={{ minHeight: boardMinHeight }}
             className="flex flex-col"
           >
-            <div className="flex overflow-x-auto">
+            <div className="flex snap-x snap-mandatory overflow-x-auto">
               {stages.map((stage) => (
                 <div
                   key={stage.id}
                   style={{ width: columnWidth }}
-                  className="shrink-0 pr-3"
+                  className="shrink-0 snap-start pr-3"
                 >
                   <div className="rounded-lg bg-surface2 px-2.5 py-2.5">
                     <h3 className="font-condensed truncate text-xs font-extrabold tracking-[0.08em] text-white uppercase">
@@ -1909,7 +1909,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             <div
               ref={boardRowRef}
               style={{ minHeight: boardMinHeight }}
-              className="flex overflow-x-auto pb-2"
+              className="flex snap-x snap-mandatory overflow-x-auto pb-2"
             >
               {stages.map((stage) => {
                 const stageItems = columns.get(stage.id) ?? [];
