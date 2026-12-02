@@ -42,7 +42,6 @@ import { NewTrainingWidget } from "@/components/portal/overview/NewTrainingWidge
 import { RecruitingRadarWidget } from "@/components/portal/overview/RecruitingRadarWidget";
 import { UnderwritingGenieMini } from "@/components/portal/overview/UnderwritingGenieMini";
 import { AtlasHudWidget } from "@/components/portal/overview/AtlasHudWidget";
-import { NextBestActionWidget } from "@/components/portal/overview/NextBestActionWidget";
 import {
   SubtitleEditor,
   subtitleClassName,
@@ -64,15 +63,27 @@ const DEFAULT_SUBTITLE: Subtitle = {
   bold: false,
 };
 
+type NextBestActionKind = "taskOverdue" | "taskDueToday" | "followUpOverdue" | "annualReview" | "staleLead";
+
 type OverviewTodo =
-  | { kind: "followUp"; text: string; href: string }
-  | { kind: "annualReview"; text: string; href: string }
+  | { kind: NextBestActionKind; text: string; href: string }
   | { kind: "meeting"; text: string; href: string; startAt: string };
 
+// Urgent/overdue items read red, due-today amber, annual review teal, a
+// stale lead the agency's own copper gradient (same hierarchy as the
+// Next Best Action scoring itself) — "meeting" falls back to the plain,
+// non-bold copper gradient text the old agency-subtitle line always used.
+const TODO_CLASS_NAME: Record<OverviewTodo["kind"], string> = {
+  taskOverdue: "text-red-light font-bold",
+  followUpOverdue: "text-red-light font-bold",
+  taskDueToday: "text-amber font-bold",
+  annualReview: "text-teal-light font-bold",
+  staleLead: "metal-copper-text font-bold",
+  meeting: "metal-copper-text",
+};
+
 function todoClassName(kind: OverviewTodo["kind"]) {
-  // Same copper gradient as the Hall of Fame / Bonus Volume bars
-  // (--copper-metal-dk/-metal/-hi), as gradient text.
-  return kind === "meeting" ? "metal-copper-text" : "metal-copper-text font-bold";
+  return TODO_CLASS_NAME[kind];
 }
 
 function formatMeetingTime(iso: string, timeZone?: string) {
@@ -119,8 +130,6 @@ function WidgetContent({
   trainingHref: string;
 }) {
   switch (id) {
-    case "nextBestAction":
-      return <NextBestActionWidget />;
     case "hallOfFame":
       return (
         <HallOfFameCard
