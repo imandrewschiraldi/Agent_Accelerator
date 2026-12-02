@@ -55,11 +55,6 @@ export type CommissionsPaidCardData = {
   rangeLabel: string;
   agentName: string;
   agentProfileImageUrl: string | null;
-  /** Trailing trend behind the headline number — same bucketing as the
-   *  Production Timeline chart, net of chargebacks. Independent of
-   *  `value`'s own range window (e.g. "Today" still shows a 30-day trend
-   *  behind it), so the card always has something to show. */
-  trend: { label: string; value: number }[];
 };
 
 export type GoalWithProgress = {

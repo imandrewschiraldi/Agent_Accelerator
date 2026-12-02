@@ -1,7 +1,7 @@
 import { PolicyStatus } from "@prisma/client";
 import { DashboardRange, rangeSince, previousRangeWindow } from "@/lib/dashboardRange";
 import { PRODUCTS } from "@/lib/products";
-import { windowFor, bucketKey, POLICY_STATUSES, commissionTimelineFromRows } from "@/lib/productionAnalytics";
+import { windowFor, bucketKey, POLICY_STATUSES } from "@/lib/productionAnalytics";
 import { computeCommissionAmount } from "@/lib/commission";
 import { PersonalKpiData, CommissionsPaidCardData, GoalWithProgress } from "@/lib/personalDashboardShared";
 import { RecentActivityItem } from "@/lib/agencyDashboardShared";
@@ -334,7 +334,6 @@ export function demoCommissionsPaidCard(
     rangeLabel: range,
     agentName,
     agentProfileImageUrl,
-    trend: commissionTimelineFromRows(policies, range, now),
   };
 }
 

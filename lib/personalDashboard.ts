@@ -10,7 +10,6 @@ import {
 } from "@/lib/personalDashboardShared";
 import { parseCompLevelPercent } from "@/lib/commission";
 import { DemoPolicy, demoGoalValueFor } from "@/lib/demoData";
-import { windowFor, commissionTimelineFromRows } from "@/lib/productionAnalytics";
 
 export * from "@/lib/personalDashboardShared";
 
@@ -73,16 +72,11 @@ export async function computeCommissionsPaidCard(
 ): Promise<CommissionsPaidCardData> {
   const since = rangeSince(range, now);
   const prev = previousRangeWindow(range, now);
-  const trendSince = windowFor(range, now).since;
 
-  const [current, previous, user, trendRows] = await Promise.all([
+  const [current, previous, user] = await Promise.all([
     metricsForWindow(userId, since ? { gte: since } : {}),
     prev ? metricsForWindow(userId, { gte: prev.start, lt: prev.end }) : Promise.resolve(null),
     db.user.findUnique({ where: { id: userId }, select: { name: true, profileImageUrl: true } }),
-    db.policy.findMany({
-      where: { agentId: userId, ...(trendSince ? { submittedAt: { gte: trendSince } } : {}) },
-      select: { commissionAmount: true, submittedAt: true, status: true },
-    }),
   ]);
 
   return {
@@ -91,11 +85,6 @@ export async function computeCommissionsPaidCard(
     rangeLabel: range,
     agentName: user?.name ?? "Agent",
     agentProfileImageUrl: user?.profileImageUrl ?? null,
-    trend: commissionTimelineFromRows(
-      trendRows.map((r) => ({ commissionAmount: Number(r.commissionAmount), submittedAt: r.submittedAt, status: r.status })),
-      range,
-      now,
-    ),
   };
 }
 
