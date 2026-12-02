@@ -162,6 +162,14 @@ model User {
   manager                User?     @relation("ManagerHierarchy", fields: [managerId], references: [id], onDelete: SetNull)
   inviteTokenHash        String?   @unique
   inviteTokenExpiresAt   DateTime?
+  /// An agent-set 4-digit PIN (bcrypt-hashed, never stored raw) that gates
+  /// viewing the Client Suitability Sheet's "Golden Info" section — SSN,
+  /// bank routing/account numbers, driver's license. Opt-in: null means no
+  /// lock, same as today's always-visible behavior. Set/changed/removed
+  /// only by re-confirming the account's own login password (see
+  /// app/api/profile/golden-info-pin/route.ts), so a forgotten PIN never
+  /// locks the agent out — there's no separate PIN-recovery flow to build.
+  goldenInfoPinHash      String?
   invitedAt              DateTime?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt

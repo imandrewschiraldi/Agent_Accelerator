@@ -15,6 +15,8 @@ import { ProfileTourButton } from "@/components/portal/ProfileTourButton";
 import { dispatchCardLayoutChanged } from "@/lib/cardLayoutEvent";
 import { togglePageLayoutBetaAction } from "@/lib/actions/pageLayoutBeta";
 
+const PIN_PATTERN = /^\d{4}$/;
+
 type Profile = {
   id: string;
   name: string;
@@ -51,6 +53,14 @@ export function ProfilePanel() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
 
+  const [hasGoldenInfoPin, setHasGoldenInfoPin] = useState(false);
+  const [pinAccountPassword, setPinAccountPassword] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinMessage, setPinMessage] = useState<string | null>(null);
+
   const [togglingDemoMode, setTogglingDemoMode] = useState(false);
   // Agency-wide now (see lib/actions/pageLayoutBeta.ts), not part of this
   // admin's own Profile row — read off the same /api/profile payload
@@ -68,8 +78,68 @@ export function ProfilePanel() {
         setEditResidentState(data.profile?.residentState ?? "");
         setEditTimeZone(data.profile?.timeZone ?? "");
         setPageLayoutBetaEnabled(Boolean(data.profile?.pageLayoutBetaEnabled));
+        setHasGoldenInfoPin(Boolean(data.profile?.hasGoldenInfoPin));
       });
   }, []);
+
+  async function saveGoldenInfoPin(e: React.FormEvent) {
+    e.preventDefault();
+    setPinError(null);
+    setPinMessage(null);
+
+    if (!PIN_PATTERN.test(newPin)) {
+      setPinError("PIN must be exactly 4 digits.");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinError("PIN and confirmation don't match.");
+      return;
+    }
+
+    setSavingPin(true);
+    const res = await fetch("/api/profile/golden-info-pin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountPassword: pinAccountPassword, newPin }),
+    });
+    const data = await res.json().catch(() => null);
+    setSavingPin(false);
+    if (res.ok) {
+      setHasGoldenInfoPin(true);
+      setPinMessage(hasGoldenInfoPin ? "PIN updated." : "PIN set.");
+      setPinAccountPassword("");
+      setNewPin("");
+      setConfirmPin("");
+    } else {
+      setPinError(data?.error ?? "Failed to save PIN.");
+    }
+  }
+
+  async function removeGoldenInfoPin() {
+    setPinError(null);
+    setPinMessage(null);
+    if (!pinAccountPassword) {
+      setPinError("Enter your account password to remove the PIN lock.");
+      return;
+    }
+    setSavingPin(true);
+    const res = await fetch("/api/profile/golden-info-pin", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountPassword: pinAccountPassword }),
+    });
+    const data = await res.json().catch(() => null);
+    setSavingPin(false);
+    if (res.ok) {
+      setHasGoldenInfoPin(false);
+      setPinMessage("PIN lock removed.");
+      setPinAccountPassword("");
+      setNewPin("");
+      setConfirmPin("");
+    } else {
+      setPinError(data?.error ?? "Failed to remove PIN.");
+    }
+  }
 
   async function saveDetails() {
     setSaving(true);
@@ -535,6 +605,73 @@ export function ProfilePanel() {
           {passwordError && (
             <p className="text-sm text-red-light">{passwordError}</p>
           )}
+        </form>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Golden Info PIN Lock</CardTitle>
+        </CardHeader>
+        <p className="mb-4 max-w-sm text-sm text-muted">
+          {hasGoldenInfoPin
+            ? "A PIN is currently required to view the SSN, bank, and driver's license fields on your leads' Client Suitability Sheets."
+            : "Optional — require a 4-digit PIN before the SSN, bank, and driver's license fields on your leads' Client Suitability Sheets are shown."}
+        </p>
+        <form onSubmit={saveGoldenInfoPin} className="max-w-sm space-y-4">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              Account Password
+            </label>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={pinAccountPassword}
+              onChange={(e) => setPinAccountPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div className="flex gap-3">
+            <div>
+              <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                {hasGoldenInfoPin ? "New PIN" : "PIN"}
+              </label>
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                className="w-24 text-center tracking-widest"
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                required
+              />
+            </div>
+            <div>
+              <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                Confirm PIN
+              </label>
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                className="w-24 text-center tracking-widest"
+                value={confirmPin}
+                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                required
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={savingPin}>
+              {savingPin ? "Saving..." : hasGoldenInfoPin ? "Update PIN" : "Set PIN"}
+            </Button>
+            {hasGoldenInfoPin && (
+              <Button type="button" variant="ghost" onClick={removeGoldenInfoPin} disabled={savingPin}>
+                Remove PIN Lock
+              </Button>
+            )}
+          </div>
+          {pinMessage && <p className="text-sm text-teal-light">{pinMessage}</p>}
+          {pinError && <p className="text-sm text-red-light">{pinError}</p>}
         </form>
       </Card>
     </div>

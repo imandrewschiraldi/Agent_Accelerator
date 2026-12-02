@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight, Lock, Check, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight, Lock, Unlock, Check, Copy } from "lucide-react";
 import { Input, Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import {
@@ -110,6 +110,50 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
   const [intakeLinkError, setIntakeLinkError] = useState<string | null>(null);
   const [sendingIntakeLink, setSendingIntakeLink] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // null while /api/profile hasn't answered yet — the Golden Info fields
+  // stay hidden during that brief window rather than flashing visible then
+  // suddenly locking, for an agent who does have a PIN set (see
+  // app/api/profile/golden-info-pin). false means no PIN is configured at
+  // all, same as before this feature existed.
+  const [hasGoldenInfoPin, setHasGoldenInfoPin] = useState<boolean | null>(null);
+  const [goldenUnlocked, setGoldenUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [verifyingPin, setVerifyingPin] = useState(false);
+  const [pinCheckError, setPinCheckError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/profile")
+      .then((res) => res.json())
+      .then((data) => {
+        const locked = Boolean(data?.profile?.hasGoldenInfoPin);
+        setHasGoldenInfoPin(locked);
+        setGoldenUnlocked(!locked);
+      })
+      .catch(() => {
+        setHasGoldenInfoPin(false);
+        setGoldenUnlocked(true);
+      });
+  }, []);
+
+  async function unlockGoldenInfo(e: React.FormEvent) {
+    e.preventDefault();
+    setPinCheckError(null);
+    setVerifyingPin(true);
+    const res = await fetch("/api/profile/golden-info-pin/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: pinInput }),
+    });
+    const data = await res.json().catch(() => null);
+    setVerifyingPin(false);
+    if (data?.ok) {
+      setGoldenUnlocked(true);
+      setPinInput("");
+    } else {
+      setPinCheckError("Incorrect PIN.");
+    }
+  }
   // Starts open if a spouse has already been filled in (so existing data
   // is never hidden behind a click), collapsed otherwise — most leads
   // don't have a second applicant, so showing a full blank field grid for
@@ -551,14 +595,55 @@ export function ClientSuitabilitySheet({ lead, onUpdate }: { lead: SuitabilityLe
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {textField("bankName", "Bank")}
-            {textField("bankRoutingNumber", "Routing #")}
-            {textField("bankAccountNumber", "Account #")}
-            {textField("ssn", "SSN")}
-            {textField("driversLicenseNumber", "Driver's License #")}
-            {textField("driversLicenseState", "State Opened")}
-          </div>
+          {hasGoldenInfoPin && !goldenUnlocked ? (
+            <form
+              onSubmit={unlockGoldenInfo}
+              className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface2 px-6 py-8 text-center"
+            >
+              <Lock className="h-5 w-5 text-copper" />
+              <p className="text-sm text-foreground">This section is locked. Enter your PIN to view it.</p>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  autoFocus
+                  className="w-20 text-center tracking-widest"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                />
+                <button
+                  type="submit"
+                  disabled={verifyingPin || pinInput.length !== 4}
+                  className="font-condensed rounded-full border border-copper-dim-gradient px-4 py-2 text-[11px] font-bold tracking-[0.08em] text-foreground uppercase transition-colors hover:text-white disabled:opacity-50"
+                >
+                  {verifyingPin ? "Checking…" : "Unlock"}
+                </button>
+              </div>
+              {pinCheckError && <p className="text-xs text-red-light">{pinCheckError}</p>}
+            </form>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {textField("bankName", "Bank")}
+                {textField("bankRoutingNumber", "Routing #")}
+                {textField("bankAccountNumber", "Account #")}
+                {textField("ssn", "SSN")}
+                {textField("driversLicenseNumber", "Driver's License #")}
+                {textField("driversLicenseState", "State Opened")}
+              </div>
+              {hasGoldenInfoPin && (
+                <button
+                  type="button"
+                  onClick={() => setGoldenUnlocked(false)}
+                  className="font-condensed mt-3 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.08em] text-muted uppercase hover:text-foreground"
+                >
+                  <Unlock className="h-3.5 w-3.5" />
+                  Lock This Section
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </Card>

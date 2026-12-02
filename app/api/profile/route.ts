@@ -29,18 +29,20 @@ export async function GET() {
       recruitingRadarEnabled: true,
       f90EnrolledAt: true,
       tourCompletedAt: true,
+      goldenInfoPinHash: true,
     },
   });
 
   if (!user) return NextResponse.json({ profile: null });
 
-  const { createdAt, vaultEnabled, vaultAccessStartedAt, f90EnrolledAt, ...profile } = user;
+  const { createdAt, vaultEnabled, vaultAccessStartedAt, f90EnrolledAt, goldenInfoPinHash, ...profile } = user;
   const { leaderboardEnabled, pageLayoutBetaEnabled } =
     await getAgencySettings();
   return NextResponse.json({
     profile: {
       ...profile,
       f90Enrolled: f90EnrolledAt !== null,
+      hasGoldenInfoPin: goldenInfoPinHash !== null,
       hasVaultAccess: hasVaultAccess({
         createdAt,
         vaultEnabled,
