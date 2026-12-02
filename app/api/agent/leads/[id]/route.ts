@@ -9,6 +9,7 @@ import {
   shouldLogContact,
 } from "@/lib/vault";
 import { stageIdForSystemKey, getStageTarget, logStageChanges } from "@/lib/pipelineSync";
+import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import { Prisma, PhoneType } from "@prisma/client";
 import { colorForTagName } from "@/app/api/agent/tag-colors/route";
 
@@ -518,12 +519,14 @@ export async function PATCH(
 
   const newStageId = data.pipelineStageId as string | undefined;
   if (newStageId !== undefined) {
+    const stageChangeRecords = [{ leadId: id, fromStageId: lead.pipelineStageId }];
     await logStageChanges(
       newStageId,
       agentId,
-      [{ leadId: id, fromStageId: lead.pipelineStageId }],
+      stageChangeRecords,
       typeof lostReason === "string" ? lostReason : null,
     );
+    await runStageEnteredAutomations(newStageId, stageChangeRecords);
   }
 
   // Full replacement of the secondary email/phone lists — see this route's

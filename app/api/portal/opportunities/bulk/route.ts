@@ -3,6 +3,7 @@ import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
 import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
+import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import { checkAndAwardGoals } from "@/lib/personalDashboard";
 import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import type { LeadStatus } from "@/lib/leadStatus";
@@ -98,12 +99,9 @@ async function handleLeadAction(agentId: string, ids: string[], action: BulkActi
       });
     }
 
-    await logStageChanges(
-      action.pipelineStageId,
-      agentId,
-      leads.map((l) => ({ leadId: l.id, fromStageId: l.pipelineStageId })),
-      action.lostReason,
-    );
+    const stageChangeRecords = leads.map((l) => ({ leadId: l.id, fromStageId: l.pipelineStageId }));
+    await logStageChanges(action.pipelineStageId, agentId, stageChangeRecords, action.lostReason);
+    await runStageEnteredAutomations(action.pipelineStageId, stageChangeRecords);
 
     return NextResponse.json({ updated: leadIds.length });
   }
@@ -195,12 +193,9 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
       await checkAndAwardGoals(agentId);
     }
 
-    await logStageChanges(
-      action.pipelineStageId,
-      agentId,
-      policies.map((p) => ({ policyId: p.id, fromStageId: p.pipelineStageId })),
-      action.lostReason,
-    );
+    const stageChangeRecords = policies.map((p) => ({ policyId: p.id, fromStageId: p.pipelineStageId }));
+    await logStageChanges(action.pipelineStageId, agentId, stageChangeRecords, action.lostReason);
+    await runStageEnteredAutomations(action.pipelineStageId, stageChangeRecords);
 
     return NextResponse.json({ updated: policies.length });
   }

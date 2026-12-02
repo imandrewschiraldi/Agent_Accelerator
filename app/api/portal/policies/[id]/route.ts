@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { checkAndAwardGoals } from "@/lib/personalDashboard";
 import { resolveCommissionAmount } from "@/lib/commissionServer";
 import { stageIdForSystemKey, getStageTarget, logStageChanges } from "@/lib/pipelineSync";
+import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import { PolicyLine, PolicyStatus } from "@prisma/client";
 
@@ -212,12 +213,14 @@ export async function PATCH(
   }
 
   if (syncedStageId !== undefined) {
+    const stageChangeRecords = [{ policyId: policy.id, fromStageId: existing.pipelineStageId }];
     await logStageChanges(
       syncedStageId,
       guard.session.user.id,
-      [{ policyId: policy.id, fromStageId: existing.pipelineStageId }],
+      stageChangeRecords,
       typeof lostReason === "string" ? lostReason : null,
     );
+    await runStageEnteredAutomations(syncedStageId, stageChangeRecords);
   }
 
   // Mirrors followUpAt onto the owning agent's calendar — set shows it as a

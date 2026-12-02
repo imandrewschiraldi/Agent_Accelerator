@@ -10,6 +10,7 @@ import { computeVaultAwareStatusUpdate } from "@/lib/vault";
 import { createAnnualReviewEvent } from "@/lib/calendarEvents";
 import { isLeadType } from "@/lib/leadType";
 import { notifyManagerOfBigDeal } from "@/lib/bigDealNotification";
+import { runPolicyCreatedAutomations } from "@/lib/automationEngine";
 import { PolicyLine, PolicyStatus } from "@prisma/client";
 
 const POLICY_STATUSES: PolicyStatus[] = ["SUBMITTED", "ISSUED", "CHARGEBACK"];
@@ -250,6 +251,7 @@ export async function POST(req: NextRequest) {
   });
 
   await notifyManagerOfBigDeal(policy);
+  await runPolicyCreatedAutomations(policy.id);
 
   return NextResponse.json({ policy }, { status: 201 });
 }

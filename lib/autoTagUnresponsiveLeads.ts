@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { logStageChanges } from "@/lib/pipelineSync";
+import { runStageEnteredAutomations } from "@/lib/automationEngine";
 
 // How many logged "No Answer" contact attempts a Lead needs before this
 // automation flags it — not admin-configurable (same convention as
@@ -69,11 +70,9 @@ export async function autoTagUnresponsiveLeads() {
   );
 
   if (callbackStage) {
-    await logStageChanges(
-      callbackStage.id,
-      null,
-      leads.map((lead) => ({ leadId: lead.id, fromStageId: lead.pipelineStageId })),
-    );
+    const stageChangeRecords = leads.map((lead) => ({ leadId: lead.id, fromStageId: lead.pipelineStageId }));
+    await logStageChanges(callbackStage.id, null, stageChangeRecords);
+    await runStageEnteredAutomations(callbackStage.id, stageChangeRecords);
   }
 
   return { checked: overThreshold.length, tagged: leads.length };

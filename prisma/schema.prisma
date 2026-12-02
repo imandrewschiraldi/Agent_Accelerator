@@ -26,6 +26,7 @@ enum NotificationType {
   GOAL_ACHIEVED
   BIG_DEAL_SUBMITTED
   CLIENT_INFO_SUBMITTED
+  AUTOMATION_RULE
 }
 
 enum LeadType {
@@ -204,6 +205,7 @@ model User {
   smartLists             SmartList[]                   @relation("SmartListsOwned")
   agencyOptions          AgencyOption[]                @relation("AgencyOptionsOwned")
   clientIntakeLinksSent  ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
+  automationRulesCreated AutomationRule[]               @relation("AutomationRulesCreated")
 
   @@map("users")
 }
@@ -250,6 +252,73 @@ model PipelineStage {
   @@unique([phase, systemKey])
   @@index([phase, order])
   @@map("pipeline_stages")
+}
+
+enum AutomationTriggerType {
+  STAGE_ENTERED
+  TIME_IN_STAGE
+  RECORD_CREATED
+  FIELD_THRESHOLD
+}
+
+enum AutomationActionType {
+  CREATE_TASK
+  ADD_TAG
+  NOTIFY
+}
+
+/// An admin-configurable trigger → action rule — generalizes the 3
+/// hardcoded automations (lib/staleStageFollowup.ts, lib/bigDealNotification.ts,
+/// lib/autoTagUnresponsiveLeads.ts) into something an admin can set up
+/// themselves rather than needing a code change for every new rule. Those
+/// 3 keep running exactly as they do today — this is an additive engine
+/// for new rules, not a migration of the existing ones.
+///
+/// `triggerConfig`/`actionConfig` shapes depend on the type (see
+/// lib/automationEngine.ts):
+///   STAGE_ENTERED    { stageId }
+///   TIME_IN_STAGE    { stageId, days }
+///   RECORD_CREATED   {}
+///   FIELD_THRESHOLD  { field: "annualPremium", operator: "gte" | "lte", value } (CLIENT phase only)
+///   CREATE_TASK      { title, assignTo: "AGENT" | "MANAGER" } (LEAD phase only — LeadTask has no policyId)
+///   ADD_TAG          { tag } (LEAD phase only — tags live on Lead)
+///   NOTIFY           { target: "AGENT" | "MANAGER", message }
+model AutomationRule {
+  id            String                @id @default(cuid())
+  name          String
+  phase         PipelinePhase
+  enabled       Boolean               @default(true)
+  triggerType   AutomationTriggerType
+  triggerConfig Json
+  actionType    AutomationActionType
+  actionConfig  Json
+  createdById   String?
+  createdBy     User?                 @relation("AutomationRulesCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  runs AutomationRun[]
+
+  @@index([phase, enabled, triggerType])
+  @@map("automation_rules")
+}
+
+/// Dedup log for TIME_IN_STAGE rules only (re-checked on every cron run,
+/// unlike the other 3 trigger types which fire exactly once per real
+/// event) — one row per (rule, record) stay in the triggering stage, so a
+/// record re-arms a rule only after leaving and re-entering that stage.
+/// See lib/automationEngine.ts's runTimeInStageAutomations.
+model AutomationRun {
+  id       String         @id @default(cuid())
+  ruleId   String
+  rule     AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  leadId   String?
+  policyId String?
+  firedAt  DateTime       @default(now())
+
+  @@index([ruleId, leadId])
+  @@index([ruleId, policyId])
+  @@map("automation_runs")
 }
 
 // A secondary email/phone's type — matches the Contacts page's Add

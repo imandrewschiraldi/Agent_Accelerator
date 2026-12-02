@@ -6,6 +6,7 @@ import { buildAgentLeadsWhere } from "@/lib/agentLeads";
 import { filterGroupToWhere, type FilterGroup } from "@/lib/contactFilters";
 import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
 import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
+import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import type { LeadStatus } from "@/lib/leadStatus";
 
 type BulkAction =
@@ -164,11 +165,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    await logStageChanges(
-      action.pipelineStageId,
-      agentId,
-      leads.map((lead) => ({ leadId: lead.id, fromStageId: lead.pipelineStageId })),
-    );
+    const stageChangeRecords = leads.map((lead) => ({ leadId: lead.id, fromStageId: lead.pipelineStageId }));
+    await logStageChanges(action.pipelineStageId, agentId, stageChangeRecords);
+    await runStageEnteredAutomations(action.pipelineStageId, stageChangeRecords);
 
     return NextResponse.json({ updated: leads.length });
   }

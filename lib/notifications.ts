@@ -10,6 +10,9 @@ export type NotificationRecord = {
     clientName?: string;
     annualPremium?: number;
     leadId?: string;
+    policyId?: string;
+    ruleName?: string;
+    message?: string;
   };
   read: boolean;
   createdAt: string;
@@ -39,16 +42,24 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "CLIENT_INFO_SUBMITTED") {
     return `${n.payload?.clientName ?? "A client"} submitted their secure info — check their Client Suitability Sheet`;
   }
+  if (n.type === "AUTOMATION_RULE") {
+    return n.payload?.message ?? n.payload?.ruleName ?? "An automation fired";
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
 /** Where clicking a notification should go, or null for one with nowhere
- *  to send the agent (e.g. a goal/leaderboard milestone). Only
- *  CLIENT_INFO_SUBMITTED carries a leadId today — see
- *  app/api/secure-info/[token]/route.ts, the only place that sets it. */
+ *  to send the agent (e.g. a goal/leaderboard milestone). CLIENT_INFO_SUBMITTED
+ *  and AUTOMATION_RULE are the only types that carry a leadId/policyId — see
+ *  app/api/secure-info/[token]/route.ts and lib/automationEngine.ts, the
+ *  only places that set them. */
 export function notificationHref(n: NotificationRecord): string | null {
   if (n.type === "CLIENT_INFO_SUBMITTED" && n.payload?.leadId) {
     return `/agent/leads/${n.payload.leadId}`;
+  }
+  if (n.type === "AUTOMATION_RULE") {
+    if (n.payload?.leadId) return `/agent/leads/${n.payload.leadId}`;
+    if (n.payload?.policyId) return `/agent/book-of-business`;
   }
   return null;
 }

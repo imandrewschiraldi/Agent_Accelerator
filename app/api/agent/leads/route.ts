@@ -8,6 +8,7 @@ import { isLeadType } from "@/lib/leadType";
 import { generateUniqueLeadNumbers } from "@/lib/leadNumber";
 import { stageIdForSystemKey, getStageTarget } from "@/lib/pipelineSync";
 import { colorForTagName } from "@/app/api/agent/tag-colors/route";
+import { runLeadCreatedAutomations } from "@/lib/automationEngine";
 
 export async function GET(req: NextRequest) {
   const guard = await requireAgent();
@@ -327,6 +328,8 @@ export async function POST(req: NextRequest) {
       skipDuplicates: true,
     });
   }
+
+  await runLeadCreatedAutomations(lead.id);
 
   return NextResponse.json({ lead }, { status: 201 });
 }
