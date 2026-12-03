@@ -49,13 +49,12 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
 
   return (
     <div className="relative mb-5 overflow-hidden rounded-[20px] border-copper-gradient bg-surface p-[18px_28px]">
-      {/* Decorative glow + grain — purely atmospheric, matches the metal
-          treatment every other filled copper surface in the app uses, but
-          kept subtle enough not to fight the headline number's own
-          gradient text. */}
+      {/* Decorative glow + grain — same full-card blurred haze as the KPI
+          tiles (KpiGrid/AgencyKpiGrid), kept subtle enough not to fight the
+          headline number's own gradient text. */}
       <div
-        className="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full opacity-25 blur-3xl"
-        style={{ background: "var(--copper-metal)" }}
+        className="pointer-events-none absolute -inset-10 blur-2xl"
+        style={{ background: "radial-gradient(circle at 65% 50%, var(--copper-metal) 0%, transparent 160%)", opacity: 0.4 }}
       />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-overlay"
