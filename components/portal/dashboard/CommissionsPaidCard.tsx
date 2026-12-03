@@ -54,7 +54,7 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
           headline number's own gradient text. */}
       <div
         className="pointer-events-none absolute -inset-10 blur-2xl"
-        style={{ background: "radial-gradient(circle at 65% 50%, var(--copper-metal) 0%, transparent 160%)", opacity: 0.4 }}
+        style={{ background: "radial-gradient(circle at 65% 50%, #000000 0%, transparent 160%)", opacity: 0.4 }}
       />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-overlay"
