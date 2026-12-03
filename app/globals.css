@@ -8,14 +8,14 @@
   color-scheme: dark;
 
   --background: #000000;
-  /* Toned down slightly from #262626 (which matches --input-bg) — the
-     search/input fields keep that brighter shade, cards sit a touch
-     darker. */
-  --surface: #1f1f1f;
+  /* Darkened from #1f1f1f — that read as too light a gray against the
+     near-black page, especially once cards started picking up colored
+     washes (KPI tiles) on top of it. */
+  --surface: #161616;
   /* A step above the new --surface — used for nested/secondary elements
      (badges, inputs, progress tracks) that are meant to read as raised
      above the card, not sunken below it. */
-  --surface2: #202020;
+  --surface2: #1a1a1a;
   /* The "New Page Layout" beta's overlay-card page shell wants a clearly
      different shade from --background, the same way this dark theme's own
      --surface already reads as a distinct step up from pure black — not
@@ -27,7 +27,7 @@
      below are free to pick their own stronger value without touching
      --surface everywhere else it's already used. Same value as --surface
      here since this theme's existing jump is already the right amount. */
-  --overlay-card-surface: #1f1f1f;
+  --overlay-card-surface: #161616;
   /* Bumped from 0.08 — at that strength, card outlines and dividers barely
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */
