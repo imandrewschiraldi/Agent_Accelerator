@@ -46,8 +46,10 @@
      (tuned for subtle panel backgrounds, so it barely reads against
      --background in light mode) — needs to stand out against the page
      behind it in both themes. A step above --surface2 — an input sitting
-     inside a card should read as raised above it, not the same shade. */
-  --input-bg: #262626;
+     inside a card should read as raised above it, not the same shade.
+     Darkened from #262626 alongside --surface/--surface2 above, keeping
+     the same relative step so it still reads as raised, not just lighter. */
+  --input-bg: #202020;
 
   --copper: #c87941;
   --copper-dim: #7a4a26;
