@@ -48,14 +48,7 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
   const DeltaIcon = isUp ? ArrowUpRight : ArrowDownRight;
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[20px] border-copper-gradient bg-surface p-[18px_28px]">
-      {/* Decorative glow + grain — same full-card blurred haze as the KPI
-          tiles (KpiGrid/AgencyKpiGrid), kept subtle enough not to fight the
-          headline number's own gradient text. */}
-      <div
-        className="pointer-events-none absolute -inset-10 blur-2xl"
-        style={{ background: "radial-gradient(circle at 65% 50%, #000000 0%, transparent 160%)", opacity: 0.4 }}
-      />
+    <div className="relative mb-5 overflow-hidden rounded-[20px] border-copper-gradient bg-black p-[18px_28px]">
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-overlay"
         style={{ backgroundImage: "var(--metal-noise)", backgroundSize: "140px 140px" }}
