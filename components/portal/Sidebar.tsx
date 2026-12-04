@@ -36,6 +36,7 @@ import {
   ChevronsRight,
   Search,
   X,
+  Link2,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -318,6 +319,13 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/carriers",
     label: "Carrier Rates",
     icon: Percent,
+    roles: ["ADMIN"],
+    section: "admin",
+  },
+  {
+    href: "/admin/quick-links",
+    label: "Quick Links",
+    icon: Link2,
     roles: ["ADMIN"],
     section: "admin",
   },

@@ -3,18 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Grip } from "lucide-react";
-import { QUICK_LINKS } from "@/lib/quickLinks";
+import { QuickLink } from "@/lib/quickLinks";
 
 /**
  * A 3x3-grid "apps" trigger next to the theme toggle — opens a small panel
  * of outside-platform shortcuts (training camp, FFL's own portal, licensing
- * tools) that open in a new tab instead of leaving this one. Tiles whose
- * `url` hasn't been set yet (see lib/quickLinks.ts) render disabled rather
- * than linking nowhere.
+ * tools) that open in a new tab instead of leaving this one. Admin-managed
+ * (components/admin/QuickLinksAdminPanel.tsx) — fetched fresh on every open
+ * rather than once on mount, so an admin's edit shows up without a reload.
  */
 export function QuickLinksMenu() {
   const [open, setOpen] = useState(false);
+  const [links, setLinks] = useState<QuickLink[]>([]);
+  const [loading, setLoading] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/portal/quick-links")
+      .then((res) => res.json())
+      .then((data) => setLinks(data.links ?? []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -41,45 +52,42 @@ export function QuickLinksMenu() {
 
       {open && (
         <div className="absolute top-full right-0 z-20 mt-2 w-64 rounded-[10px] border border-border bg-surface p-3 shadow-lg">
-          <div className="grid grid-cols-2 gap-2">
-            {QUICK_LINKS.map((link) => {
-              const enabled = !!link.url;
-              const tile = (
-                <div className={`flex flex-col items-center gap-1 ${enabled ? "" : "cursor-not-allowed opacity-50"}`}>
-                  {link.logo ? (
-                    <Image
-                      src={link.logo}
-                      alt={link.name}
-                      width={200}
-                      height={200}
-                      className="h-16 w-full rounded-lg object-contain"
-                    />
-                  ) : (
-                    <div className="flex h-16 w-full items-center justify-center rounded-lg bg-surface2 text-xs font-bold text-muted">
-                      {link.name}
-                    </div>
-                  )}
-                  <span className="line-clamp-1 text-[11px] font-semibold text-foreground">{link.name}</span>
-                </div>
-              );
-              return enabled ? (
+          {loading ? (
+            <p className="p-2 text-center text-xs text-muted">Loading...</p>
+          ) : links.length === 0 ? (
+            <p className="p-2 text-center text-xs text-muted">No quick links yet.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {links.map((link) => (
                 <a
                   key={link.id}
-                  href={link.url!}
+                  href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
                   className="rounded-lg transition-opacity hover:opacity-80"
                 >
-                  {tile}
+                  <div className="flex flex-col items-center gap-1">
+                    {link.logoUrl ? (
+                      <Image
+                        src={link.logoUrl}
+                        alt={link.name}
+                        width={200}
+                        height={200}
+                        unoptimized
+                        className="h-16 w-full rounded-lg object-contain"
+                      />
+                    ) : (
+                      <div className="flex h-16 w-full items-center justify-center rounded-lg bg-surface2 text-xs font-bold text-muted">
+                        {link.name}
+                      </div>
+                    )}
+                    <span className="line-clamp-1 text-[11px] font-semibold text-foreground">{link.name}</span>
+                  </div>
                 </a>
-              ) : (
-                <div key={link.id} title="Link coming soon">
-                  {tile}
-                </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

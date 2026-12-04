@@ -1816,6 +1816,23 @@ model LeadVendor {
   @@map("lead_vendors")
 }
 
+/// A tile in the header's "quick links" grid (TopBarActions -> QuickLinksMenu)
+/// — admin-managed replacement for what used to be a hardcoded array in
+/// lib/quickLinks.ts. `logoUrl` is optional: a tile with none renders a plain
+/// text chip instead of a broken image.
+model QuickLink {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  logoUrl   String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([order])
+  @@map("quick_links")
+}
+
 /// Admin override for one F90 "mission" (an F90Step from lib/f90Content.ts)
 /// — title/description/videoUrl/links each replace that field's
 /// code-defined default when non-null, so an admin can override just the
