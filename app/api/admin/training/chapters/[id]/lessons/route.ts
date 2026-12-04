@@ -14,11 +14,11 @@ export async function POST(
   const { title, description, videos, images } = body as {
     title?: string;
     description?: string;
-    videos?: { url: string; thumbnailUrl?: string | null }[];
+    videos?: { url: string; title?: string | null; thumbnailUrl?: string | null }[];
     images?: string[];
   };
   const lessonVideos = (videos ?? [])
-    .map((v) => ({ url: v.url.trim(), thumbnailUrl: v.thumbnailUrl ?? null }))
+    .map((v) => ({ url: v.url.trim(), title: v.title?.trim() || null, thumbnailUrl: v.thumbnailUrl ?? null }))
     .filter((v) => v.url.length > 0);
 
   if (!title || (lessonVideos.length === 0 && !images?.length)) {

@@ -845,6 +845,13 @@ model TrainingLessonVideo {
   lessonId     String
   lesson       TrainingLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   url          String
+  /// A custom display name for this link's card — e.g. "Join our Skool
+  /// Community" instead of the bare hostname ("skool.com") it falls back
+  /// to when this is unset. Only meaningful for a link that renders as an
+  /// "Open Link" card (a channel, a community, anything that isn't a
+  /// single embeddable video) — a trackable video already has its own
+  /// title (the lesson's) and ignores this.
+  title        String?
   /// A custom image for this link's card — a channel's logo, a brand
   /// mark, anything that makes it recognizable at a glance instead of
   /// every link reading as the same bare hostname. Only meaningful for a

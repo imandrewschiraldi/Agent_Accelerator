@@ -66,6 +66,7 @@ export default async function AgentTrainingLessonPage({
       return {
         id: v.id,
         url: v.url,
+        title: v.title,
         thumbnailUrl: v.thumbnailUrl,
         channelInfo,
       };

@@ -23,6 +23,7 @@ type Lesson = {
   videos: {
     id: string;
     url: string;
+    title: string | null;
     thumbnailUrl: string | null;
     channelInfo: YoutubeChannelInfo | null;
   }[];
@@ -363,6 +364,7 @@ function YoutubeChannelCard({
 function VideoEntry({
   url,
   title,
+  linkTitle,
   thumbnailUrl,
   channelInfo,
   onFinished,
@@ -370,6 +372,12 @@ function VideoEntry({
 }: {
   url: string;
   title: string;
+  // An admin-set display name for this specific link, distinct from
+  // `title` above (the whole lesson's title, used as the accessible
+  // title on an embedded video player) — only read by the "Open Link"
+  // fallback card below, which otherwise has nothing better than the
+  // bare hostname to show.
+  linkTitle: string | null;
   thumbnailUrl: string | null;
   channelInfo: YoutubeChannelInfo | null;
   onFinished: () => void;
@@ -433,12 +441,15 @@ function VideoEntry({
   // Not a single playable video — a whole YouTube channel to follow, a
   // playlist, or any other link that can't be embedded automatically.
   // There's no "finished" for something with no end, so this only ever
-  // needs to have been opened once, same as a photo.
-  let label = url;
-  try {
-    label = new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    // Keep the raw url as the label if it somehow doesn't parse.
+  // needs to have been opened once, same as a photo. Falls back to the
+  // bare hostname only when the admin hasn't given this link its own name.
+  let label = linkTitle || url;
+  if (!linkTitle) {
+    try {
+      label = new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      // Keep the raw url as the label if it somehow doesn't parse.
+    }
   }
   return (
     <a
@@ -683,6 +694,7 @@ export function TrainingLessonView({
                 key={v.id}
                 url={v.url}
                 title={lesson.title}
+                linkTitle={v.title}
                 thumbnailUrl={v.thumbnailUrl}
                 channelInfo={v.channelInfo}
                 onFinished={() => markVideoFinished(v.id)}

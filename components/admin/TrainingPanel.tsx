@@ -36,8 +36,8 @@ import {
 } from "@/lib/training";
 
 type LessonImage = { id: string; url: string };
-type LessonVideo = { id: string; url: string; thumbnailUrl: string | null };
-type LessonVideoInput = { url: string; thumbnailUrl: string | null };
+type LessonVideo = { id: string; url: string; title: string | null; thumbnailUrl: string | null };
+type LessonVideoInput = { url: string; title: string | null; thumbnailUrl: string | null };
 
 type Lesson = {
   id: string;
@@ -545,11 +545,16 @@ function VideoUrlField({
           onChange={(thumbnailUrl) => onChange({ ...video, thumbnailUrl })}
           onError={setError}
         />
-        <div className="flex-1">
+        <div className="flex-1 space-y-1.5">
           <Input
             placeholder={placeholder}
             value={video.url}
             onChange={(e) => onChange({ ...video, url: e.target.value })}
+          />
+          <Input
+            placeholder="Display name (optional) — e.g. “Join our Skool Community”"
+            value={video.title ?? ""}
+            onChange={(e) => onChange({ ...video, title: e.target.value || null })}
           />
         </div>
         <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-xs text-muted transition-colors hover:border-copper-dim-gradient hover:text-foreground">
@@ -630,7 +635,7 @@ function VideoUrlList({
   videos: LessonVideoInput[];
   onChange: (videos: LessonVideoInput[]) => void;
 }) {
-  const rows = videos.length > 0 ? videos : [{ url: "", thumbnailUrl: null }];
+  const rows = videos.length > 0 ? videos : [{ url: "", title: null, thumbnailUrl: null }];
   return (
     <div className="space-y-2">
       {rows.map((video, i) => (
@@ -648,7 +653,7 @@ function VideoUrlList({
       ))}
       <Button
         variant="ghost"
-        onClick={() => onChange([...rows, { url: "", thumbnailUrl: null }])}
+        onClick={() => onChange([...rows, { url: "", title: null, thumbnailUrl: null }])}
       >
         + Add another link
       </Button>
@@ -748,7 +753,7 @@ function LessonRow({
   const [title, setTitle] = useState(lesson.title);
   const [description, setDescription] = useState(lesson.description ?? "");
   const [videos, setVideos] = useState<LessonVideoInput[]>(
-    lesson.videos.map((v) => ({ url: v.url, thumbnailUrl: v.thumbnailUrl })),
+    lesson.videos.map((v) => ({ url: v.url, title: v.title, thumbnailUrl: v.thumbnailUrl })),
   );
   const [images, setImages] = useState(lesson.images.map((img) => img.url));
   const [saving, setSaving] = useState(false);
@@ -850,7 +855,9 @@ function LessonRow({
                 className="h-5 w-5 shrink-0 rounded object-cover"
               />
             )}
-            <p className="truncate text-xs text-teal-light">{v.url}</p>
+            <p className="truncate text-xs text-teal-light">
+              {v.title ? `${v.title} — ${v.url}` : v.url}
+            </p>
             <button
               type="button"
               onClick={() => handleRemoveVideo(v.id)}
@@ -1224,7 +1231,7 @@ export function TrainingPanel({
   async function removeLessonVideo(lesson: Lesson, videoId: string) {
     const videos = lesson.videos
       .filter((v) => v.id !== videoId)
-      .map((v) => ({ url: v.url, thumbnailUrl: v.thumbnailUrl }));
+      .map((v) => ({ url: v.url, title: v.title, thumbnailUrl: v.thumbnailUrl }));
     await fetch(`/api/admin/training/lessons/${lesson.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

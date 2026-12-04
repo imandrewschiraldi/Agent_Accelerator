@@ -14,7 +14,7 @@ export async function PATCH(
   const { title, description, videos, images, chapterId } = body as {
     title?: string;
     description?: string;
-    videos?: { url: string; thumbnailUrl?: string | null }[];
+    videos?: { url: string; title?: string | null; thumbnailUrl?: string | null }[];
     images?: string[];
     chapterId?: string;
   };
@@ -47,6 +47,7 @@ export async function PATCH(
               create: videos
                 .map((v) => ({
                   url: v.url.trim(),
+                  title: v.title?.trim() || null,
                   thumbnailUrl: v.thumbnailUrl ?? null,
                 }))
                 .filter((v) => v.url.length > 0)
