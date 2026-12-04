@@ -469,16 +469,22 @@ function F90VideoEmbed({ url }: { url: string }) {
   );
 }
 
-const CLIENT_SUITABILITY_SHEET_URL = "/documents/client-suitability-sheet.pdf";
+// The agency's actual printed form, exactly as handed to us (saved as-is,
+// not redrawn) — a flat image rather than a PDF, which the iframe below
+// renders natively just the same.
+const CLIENT_SUITABILITY_SHEET_URL = "/documents/client-suitability-sheet.webp";
+// Same deal — the agency's real printed Activity Tracker page, saved as-is.
+const ACTIVITY_TRACKER_URL = "/documents/activity-tracker.png";
 
 /** Opens a reference document the same way Overview's Announcements
  *  carousel opens a PDF card — the file rendered in an iframe (the
- *  browser's own PDF viewer) plus a Download link below it. The
- *  `#toolbar=0&navpanes=0` fragment suppresses that viewer's own chrome
+ *  browser's own viewer) plus a Download link below it. The
+ *  `#toolbar=0&navpanes=0` fragment suppresses a PDF viewer's own chrome
  *  (page thumbnails, zoom controls, a "Summarize" button that's the
  *  browser's own AI feature, not this app's) — without it, a PDF opened
  *  this way reads as some unrelated light-themed tool bolted onto the
- *  page rather than the document itself. */
+ *  page rather than the document itself. Harmless no-op when the document
+ *  is actually a flat image instead (there's no viewer chrome to suppress). */
 function DocumentModal({
   title,
   url,
@@ -560,6 +566,7 @@ function StepRow({
   onDocUploaded: (docType: F90DocType, url: string) => void;
 }) {
   const [suitabilitySheetOpen, setSuitabilitySheetOpen] = useState(false);
+  const [activityTrackerOpen, setActivityTrackerOpen] = useState(false);
   return (
     <div className="flex gap-3 border-b pb-4 last:border-b-0 last:pb-0" style={{ borderColor: "#e5e5e5" }}>
       <NumberBadge n={n} done={checked} />
@@ -594,7 +601,29 @@ function StepRow({
             {step.links.map((link) => (
               <WorksheetLinkPill key={link.label} link={link} />
             ))}
+            {step.key === "P3_S1" && (
+              <button
+                type="button"
+                onClick={() => setActivityTrackerOpen(true)}
+                className={cn(
+                  "border-2 px-3 py-1.5 text-xs font-extrabold tracking-wide uppercase",
+                  HOVER_LIFT,
+                  "hover:bg-[rgba(181,85,30,0.08)]",
+                )}
+                style={{ borderColor: INK, color: ACCENT, background: "#fff" }}
+              >
+                Open Activity Tracker →
+              </button>
+            )}
           </div>
+        )}
+
+        {activityTrackerOpen && (
+          <DocumentModal
+            title="Activity Tracker"
+            url={ACTIVITY_TRACKER_URL}
+            onClose={() => setActivityTrackerOpen(false)}
+          />
         )}
 
         {step.trainingSchedule && (
