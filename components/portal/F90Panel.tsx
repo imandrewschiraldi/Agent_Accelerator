@@ -470,21 +470,24 @@ function F90VideoEmbed({ url }: { url: string }) {
 }
 
 // The agency's actual printed form, exactly as handed to us (saved as-is,
-// not redrawn) — a flat image rather than a PDF, which the iframe below
-// renders natively just the same.
+// not redrawn) — a flat image rather than a PDF.
 const CLIENT_SUITABILITY_SHEET_URL = "/documents/client-suitability-sheet.webp";
 // Same deal — the agency's real printed Activity Tracker page, saved as-is.
 const ACTIVITY_TRACKER_URL = "/documents/activity-tracker.png";
 
+function isImageUrl(url: string) {
+  return /\.(png|jpe?g|webp|gif|avif)$/i.test(url);
+}
+
 /** Opens a reference document the same way Overview's Announcements
- *  carousel opens a PDF card — the file rendered in an iframe (the
- *  browser's own viewer) plus a Download link below it. The
- *  `#toolbar=0&navpanes=0` fragment suppresses a PDF viewer's own chrome
- *  (page thumbnails, zoom controls, a "Summarize" button that's the
- *  browser's own AI feature, not this app's) — without it, a PDF opened
- *  this way reads as some unrelated light-themed tool bolted onto the
- *  page rather than the document itself. Harmless no-op when the document
- *  is actually a flat image instead (there's no viewer chrome to suppress). */
+ *  carousel opens a PDF card — a flat image fit to the modal (scaled down,
+ *  never cropped or scrollable — see isImageUrl above), or for an actual
+ *  PDF, the file rendered in an iframe (the browser's own viewer) plus a
+ *  Download link below it either way. The `#toolbar=0&navpanes=0` fragment
+ *  suppresses a PDF viewer's own chrome (page thumbnails, zoom controls, a
+ *  "Summarize" button that's the browser's own AI feature, not this app's)
+ *  — without it, a PDF opened this way reads as some unrelated light-themed
+ *  tool bolted onto the page rather than the document itself. */
 function DocumentModal({
   title,
   url,
@@ -503,11 +506,24 @@ function DocumentModal({
       panelBorderClassName="border-copper-gradient"
     >
       <div className="space-y-4">
-        <iframe
-          src={`${url}#toolbar=0&navpanes=0`}
-          title={title}
-          className="h-[75vh] w-full rounded-lg border border-border bg-white"
-        />
+        {isImageUrl(url) ? (
+          // The whole page scaled to fit, not shown at native pixel size —
+          // an iframe pointed straight at an image has no notion of "fit",
+          // it just renders it 1:1 and leaves the rest to scroll, which for
+          // a full letter-size page is always bigger than the modal.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={url}
+            alt={title}
+            className="mx-auto h-auto max-h-[75vh] w-auto max-w-full rounded-lg border border-border bg-white object-contain"
+          />
+        ) : (
+          <iframe
+            src={`${url}#toolbar=0&navpanes=0`}
+            title={title}
+            className="h-[75vh] w-full rounded-lg border border-border bg-white"
+          />
+        )}
         <a
           href={url}
           download
