@@ -53,25 +53,6 @@
      the same relative step so it still reads as raised, not just lighter. */
   --input-bg: #1c1c1c;
 
-  /* Gives every card a 3D lift instead of reading as a flat rectangle: a
-     blurred inset highlight along the top + a deeper blurred inset shadow
-     along the bottom fake a raised bevel (works purely from the card's
-     own box, so it still reads even where the page behind it really is
-     pure #000 and a plain dark outer shadow would be invisible against
-     it), plus a close contact shadow and a wide, very-low-opacity WHITE
-     ambient halo for separation from the page — white rather than black
-     specifically because a black shadow truly cannot show up against a
-     literal #000 background; a tried copper-tinted version of this same
-     halo read as an unwanted orange cast, so this uses a neutral light
-     tone instead (reads as ambient light the card catches, not a color).
-     First pass at all of this (0.06/0.45/0.1 opacities, see git history)
-     turned out to be imperceptible in practice — box-shadow is NOT
-     clipped by the card's own overflow-hidden (only its content is), so
-     that wasn't the issue; the values just needed to be this much
-     stronger to read next to the card's own 1.5px/16%-white border. */
-  --card-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.22), inset 0 -3px 8px rgba(0, 0, 0, 0.75),
-    0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 48px -16px rgba(255, 255, 255, 0.06);
-
   --copper: #c87941;
   --copper-dim: #7a4a26;
   --copper-glow: rgba(200, 121, 65, 0.12);
@@ -191,15 +172,6 @@
      already a visible step down from pure white, so the beta overlay
      card reuses it as-is. */
   --overlay-card-surface: #e3e3e1;
-  /* Light mode gets classic elevation instead of the dark themes' bevel —
-     a bright page behind the card makes a real soft drop shadow do all
-     the work on its own, no need to fake it with inset edges. Skips the
-     copper ambient glow the dark themes add (reads as a stray tint on a
-     light surface rather than a lift). Strengthened alongside the dark
-     theme's own values above — same reasoning, the first pass was too
-     faint to read next to the card's own border. */
-  --card-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.9), inset 0 -2px 4px rgba(23, 20, 15, 0.09),
-    0 3px 6px rgba(23, 20, 15, 0.1), 0 22px 40px -14px rgba(23, 20, 15, 0.32);
 }
 
 /* Green mode — a third, dark-family theme: same structure as the default
@@ -233,15 +205,6 @@
      one card — same ~30-point per-channel lift dark mode's --surface
      already gets over its own pure-black --background. */
   --overlay-card-surface: #3d5c4a;
-  /* Same bevel-plus-white-ambient recipe as the default dark theme — this
-     is still a dark-family theme (light surface-on-dark-background), the
-     physics of "where does the highlight/shadow go" don't change, only
-     the bottom inset shadow is tuned a touch lighter (0.65 vs 0.75) since
-     --surface here is already a bigger relative jump off --background
-     than dark mode's, so the same strength started to look like a hole
-     punched in the card rather than a bevel. */
-  --card-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.18), inset 0 -3px 8px rgba(0, 0, 0, 0.65),
-    0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 48px -16px rgba(255, 255, 255, 0.05);
 }
 
 /* The F90 S.O.P. page's "New Page Layout" beta overlay card always reads
