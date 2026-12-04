@@ -48,11 +48,7 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
   const DeltaIcon = isUp ? ArrowUpRight : ArrowDownRight;
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[20px] border-copper-gradient bg-black p-[18px_28px]">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.04] mix-blend-overlay"
-        style={{ backgroundImage: "var(--metal-noise)", backgroundSize: "140px 140px" }}
-      />
+    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface p-[18px_28px] shadow-[var(--card-shadow)]">
       <div className="relative">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <button
