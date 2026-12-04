@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-[10px] border-[1.5px] border-border bg-surface p-5",
+        "rounded-[10px] border-[1.5px] border-border bg-surface p-5 shadow-[var(--card-shadow)]",
         className,
       )}
       {...props}
@@ -18,7 +18,7 @@ export function AccentCard({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-[10px] border-copper-dim-gradient border-l-4 border-l-[var(--copper-metal)] bg-surface p-5",
+        "rounded-[10px] border-copper-dim-gradient border-l-4 border-l-[var(--copper-metal)] bg-surface p-5 shadow-[var(--card-shadow)]",
         className,
       )}
       {...props}

@@ -53,6 +53,18 @@
      the same relative step so it still reads as raised, not just lighter. */
   --input-bg: #1c1c1c;
 
+  /* Gives every card a subtle 3D bevel instead of reading as a flat
+     rectangle: a faint top highlight + bottom inner shadow fake a raised
+     edge (works purely from the card's own box, so it still reads even
+     where the page behind it really is pure #000 and an outer shadow
+     would be invisible against it), plus a wide, very low-opacity copper
+     glow for ambient lift that ties back to the brand accent used
+     everywhere else (icon tiles, borders, KPI glows). The glow is an
+     outer shadow, so it's clipped on any card with overflow-hidden
+     (PremiumPanel) — harmless, the bevel alone still carries those. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 16px 32px -16px rgba(0, 0, 0, 0.6), 0 6px 18px -6px rgba(172, 90, 42, 0.1);
+
   --copper: #c87941;
   --copper-dim: #7a4a26;
   --copper-glow: rgba(200, 121, 65, 0.12);
@@ -172,6 +184,13 @@
      already a visible step down from pure white, so the beta overlay
      card reuses it as-is. */
   --overlay-card-surface: #e3e3e1;
+  /* Light mode gets classic elevation instead of the dark themes' bevel —
+     a bright page behind the card makes a real soft drop shadow do all
+     the work on its own, no need to fake it with inset edges. Skips the
+     copper ambient glow the dark themes add (reads as a stray tint on a
+     light surface rather than a lift). */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(23, 20, 15, 0.04),
+    0 12px 26px -12px rgba(23, 20, 15, 0.16);
 }
 
 /* Green mode — a third, dark-family theme: same structure as the default
@@ -205,6 +224,15 @@
      one card — same ~30-point per-channel lift dark mode's --surface
      already gets over its own pure-black --background. */
   --overlay-card-surface: #3d5c4a;
+  /* Same bevel-plus-copper-glow recipe as the default dark theme — this
+     is still a dark-family theme (light surface-on-dark-background), the
+     physics of "where does the highlight/shadow go" don't change, only
+     the bottom inset shadow is tuned a touch lighter (0.35 vs 0.45) since
+     --surface here is already a bigger relative jump off --background
+     than dark mode's, so the same 0.45 strength started to look like a
+     hole punched in the card rather than a subtle bevel. */
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 16px 32px -16px rgba(0, 0, 0, 0.5), 0 6px 18px -6px rgba(172, 90, 42, 0.1);
 }
 
 /* The F90 S.O.P. page's "New Page Layout" beta overlay card always reads
