@@ -82,6 +82,13 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "BOOK_SCRUB_REMINDER") {
     return "Take a few minutes to scrub your Book of Business before the weekend — follow up on stale leads and clear anything stuck.";
   }
+  if (n.type === "PROMOTION_THRESHOLD") {
+    const threshold = n.payload?.milestone ?? 0;
+    const nextLabel = n.payload?.moduleName ?? "your next level";
+    return (n.payload?.count ?? 0) >= 100
+      ? `You've hit $${threshold.toLocaleString()} in issued AP this month — you qualify for ${nextLabel}!`
+      : `You're at ${n.payload?.count ?? 0}% of the $${threshold.toLocaleString()} needed for ${nextLabel} this month.`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -115,6 +122,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "BOOK_SCRUB_REMINDER") {
     return "/book-of-business";
+  }
+  if (n.type === "PROMOTION_THRESHOLD") {
+    return "/dashboard";
   }
   return null;
 }

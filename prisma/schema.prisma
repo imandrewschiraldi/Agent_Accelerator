@@ -35,6 +35,7 @@ enum NotificationType {
   PREMIUM_MILESTONE
   F90_STALLED
   BOOK_SCRUB_REMINDER
+  PROMOTION_THRESHOLD
 }
 
 enum LeadType {
@@ -233,6 +234,7 @@ model User {
   commissionLevelHistory CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryForUser")
   commissionLevelChangesMade CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
   premiumMilestoneAwards IssuedPremiumMilestoneAward[]
+  promotionThresholdAlerts PromotionThresholdAlert[]
 
   @@map("users")
 }
@@ -1159,6 +1161,24 @@ model IssuedPremiumMilestoneAward {
 
   @@unique([userId, milestone])
   @@map("issued_premium_milestone_awards")
+}
+
+/// Dedup table for the Promotion Threshold Alert (90%/100% of the monthly
+/// issued-AP needed for an agent's next Pinnacle Personal Volume comp
+/// level) — one row per agent per calendar month per milestone (90 or
+/// 100), so it fires once per month at each milestone rather than on
+/// every qualifying policy. Naturally re-arms each new calendar month
+/// since yearMonth changes.
+model PromotionThresholdAlert {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  yearMonth String
+  pct       Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, yearMonth, pct])
+  @@map("promotion_threshold_alerts")
 }
 
 /// One rated plan under a carrier (e.g. Americo "HMS 125"), carrying how

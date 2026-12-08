@@ -5,6 +5,7 @@ import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
 import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import { checkAndAwardGoals, checkAndAwardIssuedPremiumMilestones } from "@/lib/personalDashboard";
+import { checkAndAlertPromotionThreshold } from "@/lib/promotionThresholds";
 import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import type { LeadStatus } from "@/lib/leadStatus";
 import { PipelinePhase, PolicyStatus } from "@prisma/client";
@@ -192,6 +193,7 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
       });
       await checkAndAwardGoals(agentId);
       await checkAndAwardIssuedPremiumMilestones(agentId);
+      await checkAndAlertPromotionThreshold(agentId);
     }
 
     const stageChangeRecords = policies.map((p) => ({ policyId: p.id, fromStageId: p.pipelineStageId }));

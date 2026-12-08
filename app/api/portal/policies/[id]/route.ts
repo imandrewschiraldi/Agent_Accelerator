@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { checkAndAwardGoals, checkAndAwardIssuedPremiumMilestones } from "@/lib/personalDashboard";
+import { checkAndAlertPromotionThreshold } from "@/lib/promotionThresholds";
 import { resolveCommissionAmount } from "@/lib/commissionServer";
 import { stageIdForSystemKey, getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { runStageEnteredAutomations } from "@/lib/automationEngine";
@@ -210,6 +211,7 @@ export async function PATCH(
     if (policy.agentId) {
       await checkAndAwardGoals(policy.agentId);
       await checkAndAwardIssuedPremiumMilestones(policy.agentId);
+      await checkAndAlertPromotionThreshold(policy.agentId);
     }
   }
 
