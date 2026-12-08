@@ -352,6 +352,48 @@ function RuleRow({
   );
 }
 
+function SeedSuggestedAutomationsButton({ onSeeded }: { onSeeded: () => void }) {
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+
+  async function run() {
+    setRunning(true);
+    setResult(null);
+    try {
+      const res = await fetch("/api/admin/automations/seed-suggested", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setResult(data.error ?? "Setup failed.");
+        return;
+      }
+      setResult(
+        `Done — ${data.created} automation(s) created` +
+          (data.skipped.length > 0 ? `, ${data.skipped.length} already existed or were skipped.` : "."),
+      );
+      onSeeded();
+    } catch {
+      setResult("Setup failed.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border-copper-dim-gradient bg-surface2 p-3">
+      <p className="mb-2 text-sm text-muted">
+        Set up the At-Risk/Chargeback alerts in one click — agent + manager notifications when a
+        policy enters At Risk or Chargeback, plus a 48-hour nudge and 7-day manager escalation for a
+        policy stuck in Submitted. Run this once; safe to re-run (never touches a rule you&apos;ve
+        already created, edited, or disabled).
+      </p>
+      <Button onClick={run} variant="secondary" disabled={running}>
+        {running ? "Setting up..." : "Set Up At-Risk/Chargeback Alerts"}
+      </Button>
+      {result && <p className="mt-2 text-sm text-muted">{result}</p>}
+    </div>
+  );
+}
+
 export function AutomationsPanel() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -381,6 +423,8 @@ export function AutomationsPanel() {
         The 3 built-in automations (stale-stage follow-up, big-deal manager alert, auto-tag
         unresponsive leads) keep running exactly as before, separate from anything set up here.
       </p>
+
+      <SeedSuggestedAutomationsButton onSeeded={load} />
 
       <Button onClick={() => setEditing("new")} variant="secondary">
         <Plus className="size-4" />
