@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Brand: from the Get Qualified "Q" mark. */
+@theme {
+  --color-brand: #24434d;
+  --color-brand-600: #2e5562;
+  --color-brand-800: #1a3139;
+  --color-brand-900: #122329;
+  --color-mint: #5ed39e;
+  --color-mint-600: #3fbf86;
+  --color-mint-50: #ecfaf3;
+  --color-mint-100: #d3f4e4;
+  --color-ink: #1d2a30;
+  --color-muted: #5f7179;
+  --color-line: #e3e9eb;
+  --color-canvas: #f5f8f8;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Dense spreadsheet grid on the Lead Data tab. */
+.grid-cell:focus-within {
+  outline: 2px solid var(--color-mint);
+  outline-offset: -2px;
+}

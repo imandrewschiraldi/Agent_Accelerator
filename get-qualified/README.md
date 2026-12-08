@@ -1,0 +1,76 @@
+# Get Qualified
+
+Texting, calling and deal tracking for MCA / business-funding brokers. Each agent connects a Google
+Sheet of leads; every weekday morning the platform imports new rows and, at the blast time
+(default 10:30 AM Eastern), texts every consented, un-texted lead from the agent's Sendblue line.
+Claude writes the texts, sorts replies, and can answer them. Agents call leads from the browser
+from the same number through Twilio.
+
+## Stack
+
+- Next.js 16 (App Router, `proxy.ts`), TypeScript, Tailwind CSS 4
+- Supabase: Postgres, Auth (email + password), row-level security
+- Anthropic API: `claude-sonnet-5-5` writes texts and replies, `claude-haiku-5-5` labels replies
+- Sendblue (iMessage/SMS), Twilio Voice JS SDK (browser calls), Google Sheets + Drive APIs
+- Vercel (one cron, every minute: `/api/cron/tick`)
+
+## How the day runs
+
+| Time (org time zone) | What happens |
+| --- | --- |
+| 9:30–10:30, every 15 min | Import new sheet rows (no texts). Drive push alerts and **Sync now** also import. |
+| 10:30 (`sync_time`) | Import once more, then queue every consented **Un-texted** lead into the agent's morning campaign, spaced `send_interval` seconds apart. |
+| Every minute | Send due texts: one per agent line per minute, only 8 AM–8 PM in the lead's own time zone, up to the daily cap. |
+| Day 2, Day 4… | Later campaign steps text Phone 2, Phone 3 (the "waterfall"). |
+| Any reply | Stops the lead's sequence on every number. Haiku tags it Positive / Interested / Neutral / Negative / Booked. |
+| Stop / negative reply | Number goes on the agency-wide opt-out list; one confirmation text is sent for explicit stop requests. |
+
+## Setup
+
+1. **Supabase**: create a project and run `supabase/migrations/*.sql` (SQL editor or `supabase db push`).
+2. **First admin**: create a user in Supabase Auth, then in SQL:
+   ```sql
+   insert into organizations (name) values ('Your Agency') returning id;
+   insert into agents (id, org_id, full_name, email, role)
+   values ('<auth user id>', '<org id>', 'Your Name', 'you@agency.com', 'admin');
+   ```
+   After that, admins add agents from **Admin**.
+3. **Google**: create a service account in Google Cloud, enable the Sheets API and Drive API, create
+   a JSON key, and set `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`.
+4. **Env vars**: copy `.env.example` to `.env.local` (and into Vercel). Generate `APP_ENCRYPTION_KEY`
+   with `openssl rand -base64 32`.
+5. **Sendblue**: set the account's inbound webhook to
+   `https://<APP_URL>/api/webhooks/sendblue?token=<SENDBLUE_WEBHOOK_SECRET>`.
+6. **Calendly / Cal.com** (optional): booking webhook
+   `https://<APP_URL>/api/webhooks/booking?token=<BOOKING_WEBHOOK_SECRET>&agent=<agent id>`.
+7. Each agent opens **Settings**: shares their sheet with the service account, pastes the link,
+   checks the column mapping, enters their Sendblue number and keys, and (for calling) their Twilio
+   Account SID, auth token, API key SID + secret and TwiML App SID. The TwiML App's Voice URL is
+   `https://<APP_URL>/api/twilio/voice`, and the Sendblue number must be a verified Outgoing Caller ID in Twilio.
+8. Each agent creates a campaign on **Campaigns** (it starts as their morning campaign with a
+   Day 1 / Day 2 / Day 4 waterfall).
+
+```bash
+npm install
+npm run dev
+```
+
+## Compliance guardrails (built in)
+
+These are on regardless of AI settings. They reduce risk; they are not legal advice. Have counsel
+review how consent is collected for bought leads.
+
+- With **require consent** on (default), only rows with a value in the sheet's consent column are texted.
+- Opt-outs (any wording, detected by rules and by the AI) block the number for the whole agency,
+  for texts and calls.
+- Texts only go out 8 AM–8 PM in the lead's state's time zone (configurable in Admin).
+- The AI never promises approval, amounts or rates, and admits it is an assistant if sincerely asked.
+
+## Notes
+
+- Sendblue and Twilio credentials are AES-256-GCM encrypted in `agent_secrets`, which has no RLS
+  policies (service role only).
+- The Lead Data grid reads the sheet live (refreshes every 30 s). Cell edits are written to Google
+  Sheets when the sheet is shared as Editor, then re-imported.
+- Google Drive push channels last about a day; the cron renews them. Polling still covers sheets
+  if push setup fails (e.g. `APP_URL` isn't https).
