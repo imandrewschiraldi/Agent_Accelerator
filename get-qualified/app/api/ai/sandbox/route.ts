@@ -38,6 +38,7 @@ export async function POST(request: Request) {
         extra: {},
       },
       history,
+      billing: { agentId: s.agent.id, orgId: s.org.id },
     });
     return NextResponse.json(draft);
   } catch (err) {

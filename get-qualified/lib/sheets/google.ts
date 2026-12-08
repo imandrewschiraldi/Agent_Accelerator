@@ -1,21 +1,24 @@
 import "server-only";
 import { createSign } from "node:crypto";
+import { googleServiceAccount } from "@/lib/integrations";
 
-// Reads (and, for the Data tab, writes) Google Sheets with one service
-// account. Each agent shares their sheet with GOOGLE_SERVICE_ACCOUNT_EMAIL:
-// Viewer is enough for syncing; Editor lets them edit cells from the Data tab.
+// Reads (and, for the Data tab, writes) Google Sheets with the company's
+// service account (Integrations page, or the GOOGLE_SERVICE_ACCOUNT_* env vars).
+// Each agent shares their sheet with its email: Viewer is enough for syncing;
+// Editor lets them edit cells from the Lead Data tab.
 
-let tokenCache: { token: string; expires: number } | null = null;
+const tokenCache = new Map<string, { token: string; expires: number }>();
 
 function b64url(input: Buffer | string) {
   return Buffer.from(input).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-async function accessToken(): Promise<string> {
-  if (tokenCache && tokenCache.expires > Date.now() + 60_000) return tokenCache.token;
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const privateKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!email || !privateKey) throw new Error("Google service account is not configured");
+async function accessToken(orgId: string): Promise<{ token: string; email: string }> {
+  const account = await googleServiceAccount(orgId);
+  if (!account) throw new Error("The Google service account isn't set up yet. An admin adds it on the Integrations page.");
+  const { email, privateKey } = account;
+  const cached = tokenCache.get(email);
+  if (cached && cached.expires > Date.now() + 60_000) return { token: cached.token, email };
 
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -39,8 +42,8 @@ async function accessToken(): Promise<string> {
   });
   if (!res.ok) throw new Error(`Google auth failed: ${res.status} ${await res.text()}`);
   const json = (await res.json()) as { access_token: string; expires_in: number };
-  tokenCache = { token: json.access_token, expires: Date.now() + json.expires_in * 1000 };
-  return json.access_token;
+  tokenCache.set(email, { token: json.access_token, expires: Date.now() + json.expires_in * 1000 });
+  return { token: json.access_token, email };
 }
 
 /** Accepts a bare sheet ID or a full docs.google.com URL. */
@@ -58,36 +61,40 @@ export interface SheetRead {
   modifiedAt: string | null;
 }
 
-async function google<T>(url: string, init?: { method: string; body: unknown }): Promise<T> {
+async function google<T>(orgId: string, url: string, init?: { method: string; body: unknown }): Promise<T> {
+  const { token, email } = await accessToken(orgId);
   const res = await fetch(url, {
     method: init?.method ?? "GET",
-    headers: { authorization: `Bearer ${await accessToken()}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: init ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
   });
   if (res.status === 403 || res.status === 404) {
     throw new Error(
-      `Google can't open this sheet (${res.status}). Share it with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL} (Viewer to sync, Editor to edit from the Data tab).`,
+      `Google can't open this sheet (${res.status}). Share it with ${email} (Viewer to sync, Editor to edit from the Data tab).`,
     );
   }
   if (!res.ok) throw new Error(`Google API ${res.status}: ${await res.text()}`);
   return (await res.json()) as T;
 }
 
-export async function readGoogleSheet(sheetId: string, tab?: string | null): Promise<SheetRead> {
+export async function readGoogleSheet(orgId: string, sheetId: string, tab?: string | null): Promise<SheetRead> {
   const meta = await google<{ properties: { title: string }; sheets: { properties: { title: string } }[] }>(
+    orgId,
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=properties.title,sheets.properties.title`,
   );
   const tabName = tab && meta.sheets.some((s) => s.properties.title === tab) ? tab : meta.sheets[0]?.properties.title;
   if (!tabName) throw new Error("The spreadsheet has no tabs");
 
   const values = await google<{ values?: string[][] }>(
+    orgId,
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(`'${tabName}'`)}?valueRenderOption=FORMATTED_VALUE`,
   );
 
   let modifiedAt: string | null = null;
   try {
     const file = await google<{ modifiedTime?: string }>(
+      orgId,
       `https://www.googleapis.com/drive/v3/files/${sheetId}?fields=modifiedTime&supportsAllDrives=true`,
     );
     modifiedAt = file.modifiedTime ?? null;
@@ -111,22 +118,25 @@ export function columnLetter(index: number): string {
 }
 
 /** Writes one cell (row/col 0-based, row 0 = header row). */
-export async function writeGoogleCell(sheetId: string, tab: string, row: number, col: number, value: string) {
+export async function writeGoogleCell(orgId: string, sheetId: string, tab: string, row: number, col: number, value: string) {
   const range = `'${tab}'!${columnLetter(col)}${row + 1}`;
   await google(
+    orgId,
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
     { method: "PUT", body: { range, values: [[value]] } },
   );
 }
 
 /** Checks the service account can open the sheet, and whether it can edit it. */
-export async function checkSheetAccess(sheetId: string): Promise<{ title: string; canEdit: boolean; tabs: string[] }> {
+export async function checkSheetAccess(orgId: string, sheetId: string): Promise<{ title: string; canEdit: boolean; tabs: string[] }> {
   const meta = await google<{ properties: { title: string }; sheets: { properties: { title: string } }[] }>(
+    orgId,
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=properties.title,sheets.properties.title`,
   );
   let canEdit = false;
   try {
     const file = await google<{ capabilities?: { canEdit?: boolean } }>(
+      orgId,
       `https://www.googleapis.com/drive/v3/files/${sheetId}?fields=capabilities(canEdit)&supportsAllDrives=true`,
     );
     canEdit = !!file.capabilities?.canEdit;
@@ -140,19 +150,25 @@ export async function checkSheetAccess(sheetId: string): Promise<{ title: string
  * Registers a Drive push-notification channel so Google pings us when the
  * sheet changes. Google caps file channels at about a day; the cron renews.
  */
-export async function watchSheet(sheetId: string, channelId: string, token: string) {
+export async function watchSheet(orgId: string, sheetId: string, channelId: string, token: string) {
   const address = `${process.env.APP_URL}/api/webhooks/google-drive`;
   const expiration = Date.now() + 24 * 60 * 60 * 1000;
   return google<{ id: string; resourceId: string; expiration?: string }>(
+    orgId,
     `https://www.googleapis.com/drive/v3/files/${sheetId}/watch?supportsAllDrives=true`,
     { method: "POST", body: { id: channelId, type: "web_hook", address, token, expiration } },
   );
 }
 
-export async function stopWatch(channelId: string, resourceId: string) {
+export async function stopWatch(orgId: string, channelId: string, resourceId: string) {
   try {
-    await google(`https://www.googleapis.com/drive/v3/channels/stop`, { method: "POST", body: { id: channelId, resourceId } });
+    await google(orgId, `https://www.googleapis.com/drive/v3/channels/stop`, { method: "POST", body: { id: channelId, resourceId } });
   } catch {
     // Already expired or stopped.
   }
+}
+
+/** Confirms a service account can sign in to Google. Throws with Google's message if not. */
+export async function testServiceAccount(orgId: string): Promise<string> {
+  return (await accessToken(orgId)).email;
 }

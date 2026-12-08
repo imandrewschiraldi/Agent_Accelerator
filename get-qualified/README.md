@@ -54,19 +54,20 @@ Interested or booked replies open a deal at **Contacted** automatically.
    values ('<auth user id>', '<org id>', 'Your Name', 'you@agency.com', 'admin');
    ```
    After that, admins add agents from **Admin**.
-3. **Google**: create a service account in Google Cloud, enable the Sheets API and Drive API, create
-   a JSON key, and set `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`.
-4. **Env vars**: copy `.env.example` to `.env.local` (and into Vercel). Generate `APP_ENCRYPTION_KEY`
-   with `openssl rand -base64 32`.
-5. **Sendblue**: set the account's inbound webhook to
-   `https://<APP_URL>/api/webhooks/sendblue?token=<SENDBLUE_WEBHOOK_SECRET>`.
-6. **Calendly / Cal.com** (optional): booking webhook
-   `https://<APP_URL>/api/webhooks/booking?token=<BOOKING_WEBHOOK_SECRET>&agent=<agent id>`.
-7. Each agent opens **Settings**: shares their sheet with the service account, pastes the link,
-   checks the column mapping, enters their Sendblue number and keys, and (for calling) their Twilio
-   Account SID, auth token, API key SID + secret and TwiML App SID. The TwiML App's Voice URL is
-   `https://<APP_URL>/api/twilio/voice`, and the Sendblue number must be a verified Outgoing Caller ID in Twilio.
-8. Each agent creates a campaign on **Campaigns** (it starts as their morning campaign with a
+3. **Env vars**: copy `.env.example` to `.env.local` (and into Vercel). Generate `APP_ENCRYPTION_KEY`
+   with `openssl rand -base64 32`. The Claude key and Google service account can be left blank here
+   and entered on the **Integrations** page instead (values there win; env vars are the fallback).
+4. **Integrations → Company (admin)**:
+   - **Claude AI company key** from console.anthropic.com (pays for agents without their own key).
+   - **Google service account**: in Google Cloud enable the Sheets API and Drive API, create a service
+     account, add a JSON key and paste the whole file. It's tested on save.
+   - **Webhook addresses**: copy the Sendblue inbound webhook into every Sendblue account, and the
+     Twilio Voice URL into the TwiML App. Per-agent Calendly / Cal.com booking webhooks are listed too.
+5. **Integrations → Your integrations (each agent)**: share their sheet with the service account email
+   and paste the link, enter their Sendblue number and keys, optionally their Twilio details (the
+   Sendblue number must be a verified Outgoing Caller ID in Twilio) and optionally their own Claude key.
+6. **Manage** (each agent): check the column mapping, import files, set send pacing.
+7. Each agent creates a campaign on **Campaigns** (it starts as their morning campaign with a
    Day 1 / Day 2 / Day 4 waterfall).
 
 ```bash

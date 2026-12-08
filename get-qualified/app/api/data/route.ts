@@ -12,7 +12,7 @@ export async function GET() {
   if (!s.agent.google_sheet_id) return NextResponse.json({ error: "no-sheet" }, { status: 404 });
 
   try {
-    const sheet = await readGoogleSheet(s.agent.google_sheet_id, s.agent.google_sheet_tab);
+    const sheet = await readGoogleSheet(s.agent.org_id, s.agent.google_sheet_id, s.agent.google_sheet_tab);
     const width = Math.max(0, ...sheet.rows.map((r) => r.length));
     const headers = Array.from({ length: width }, (_, i) => String(sheet.rows[0]?.[i] ?? "").trim());
     const body = sheet.rows.slice(1).map((r) => Array.from({ length: width }, (_, i) => String(r[i] ?? "")));

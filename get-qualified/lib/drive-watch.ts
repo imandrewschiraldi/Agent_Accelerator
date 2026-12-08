@@ -6,17 +6,18 @@ import { stopWatch, watchSheet } from "@/lib/sheets/google";
 /** (Re)registers the Drive change channel for an agent's sheet. Best effort. */
 export async function renewDriveWatch(agent: {
   id: string;
+  org_id: string;
   google_sheet_id: string | null;
   drive_channel_id?: string | null;
   drive_resource_id?: string | null;
 }) {
   if (!process.env.APP_URL?.startsWith("https://")) return; // Google only calls HTTPS endpoints.
-  if (agent.drive_channel_id && agent.drive_resource_id) await stopWatch(agent.drive_channel_id, agent.drive_resource_id);
+  if (agent.drive_channel_id && agent.drive_resource_id) await stopWatch(agent.org_id, agent.drive_channel_id, agent.drive_resource_id);
   if (!agent.google_sheet_id) return;
   const channelId = randomUUID();
   const token = randomBytes(24).toString("hex");
   try {
-    const ch = await watchSheet(agent.google_sheet_id, channelId, token);
+    const ch = await watchSheet(agent.org_id, agent.google_sheet_id, channelId, token);
     await adminDb()
       .from("agents")
       .update({

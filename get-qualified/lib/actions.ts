@@ -6,7 +6,9 @@ import { after } from "next/server";
 import { requireAgent } from "@/lib/session";
 import { adminDb } from "@/lib/supabase/admin";
 import { encrypt } from "@/lib/crypto";
-import { checkSheetAccess, parseSheetId } from "@/lib/sheets/google";
+import { checkSheetAccess, parseSheetId, testServiceAccount } from "@/lib/sheets/google";
+import Anthropic from "@anthropic-ai/sdk";
+import { clearOrgSecretsCache } from "@/lib/integrations";
 import { MAPPED_FIELDS } from "@/lib/sheets/mapping";
 import { syncAgent } from "@/lib/sync";
 import { renewDriveWatch } from "@/lib/drive-watch";
@@ -32,17 +34,17 @@ export async function signOut() {
   redirect("/login");
 }
 
-// ───────────── Settings: Google Sheet ─────────────
+// ───────────── Integrations: Google Sheet ─────────────
 
 export async function connectSheet(fd: FormData) {
   const { agent } = await requireAgent();
   const sheetId = parseSheetId(str(fd, "sheet_url"));
-  if (!sheetId) flash("/settings", "error", "That doesn't look like a Google Sheets link.");
+  if (!sheetId) flash("/integrations", "error", "That doesn't look like a Google Sheets link.");
   let access: Awaited<ReturnType<typeof checkSheetAccess>>;
   try {
-    access = await checkSheetAccess(sheetId!);
+    access = await checkSheetAccess(agent.org_id, sheetId!);
   } catch (err) {
-    flash("/settings", "error", (err as Error).message);
+    flash("/integrations", "error", (err as Error).message);
   }
   const tab = str(fd, "sheet_tab") || access!.tabs[0];
   const db = adminDb();
@@ -59,15 +61,15 @@ export async function connectSheet(fd: FormData) {
   after(async () => {
     const { data: fresh } = await db
       .from("agents")
-      .select("id, google_sheet_id, drive_channel_id, drive_resource_id")
+      .select("id, org_id, google_sheet_id, drive_channel_id, drive_resource_id")
       .eq("id", agent.id)
       .single();
-    if (fresh) await renewDriveWatch(fresh as { id: string; google_sheet_id: string | null; drive_channel_id: string | null; drive_resource_id: string | null });
+    if (fresh) await renewDriveWatch(fresh as { id: string; org_id: string; google_sheet_id: string | null; drive_channel_id: string | null; drive_resource_id: string | null });
     await syncAgent(agent.id, "manual");
   });
   revalidatePath("/", "layout");
   flash(
-    "/settings",
+    "/integrations",
     "ok",
     `Connected "${access!.title}". ${access!.canEdit ? "Editing from the Data tab is on." : "Read-only: share as Editor to edit from the Data tab."} First import is running.`,
   );
@@ -85,7 +87,7 @@ export async function saveColumnMap(fd: FormData) {
   flash("/settings", "ok", "Column mapping saved. It applies from the next sync.");
 }
 
-// ───────────── Settings: Sendblue / Twilio / pacing ─────────────
+// ───────────── Integrations: Sendblue / Twilio; Manage: pacing ─────────────
 
 async function saveSecrets(agentId: string, patch: Record<string, string>) {
   const enc: Record<string, string> = {};
@@ -101,11 +103,11 @@ export async function saveSendblue(fd: FormData) {
   const { agent } = await requireAgent();
   const number = str(fd, "sendblue_phone_number");
   const e164 = number ? toE164(number) : null;
-  if (number && !e164) flash("/settings", "error", "Enter the Sendblue number like +15551234567.");
+  if (number && !e164) flash("/integrations", "error", "Enter the Sendblue number like +15551234567.");
   await adminDb().from("agents").update({ sendblue_phone_number: e164 }).eq("id", agent.id);
   await saveSecrets(agent.id, { sendblue_api_key: str(fd, "sendblue_api_key"), sendblue_api_secret: str(fd, "sendblue_api_secret") });
-  revalidatePath("/settings");
-  flash("/settings", "ok", "Sendblue settings saved.");
+  revalidatePath("/integrations");
+  flash("/integrations", "ok", "Sendblue settings saved.");
 }
 
 export async function saveTwilio(fd: FormData) {
@@ -122,8 +124,100 @@ export async function saveTwilio(fd: FormData) {
     twilio_auth_token: str(fd, "twilio_auth_token"),
     twilio_api_key_secret: str(fd, "twilio_api_key_secret"),
   });
-  revalidatePath("/settings");
-  flash("/settings", "ok", "Twilio settings saved.");
+  revalidatePath("/integrations");
+  flash("/integrations", "ok", "Twilio settings saved.");
+}
+
+// ───────────── Integrations: Claude keys ─────────────
+
+/** Returns an error message if Anthropic rejects the key; network trouble doesn't block saving. */
+async function claudeKeyProblem(key: string): Promise<string | null> {
+  try {
+    await new Anthropic({ apiKey: key, maxRetries: 0, timeout: 15_000 }).models.list({ limit: 1 });
+    return null;
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+      return "Anthropic didn't accept that key. Copy it again from console.anthropic.com → API keys.";
+    }
+    return null;
+  }
+}
+
+/** An agent's own Claude key (optional). Without one, the company key is used. */
+export async function saveAgentClaudeKey(fd: FormData) {
+  const { agent } = await requireAgent();
+  if (str(fd, "remove") === "1") {
+    await adminDb().from("agent_secrets").update({ anthropic_api_key: null }).eq("agent_id", agent.id);
+    revalidatePath("/integrations");
+    flash("/integrations", "ok", "Your Claude key was removed. The company key is used now.");
+  }
+  const key = str(fd, "anthropic_api_key");
+  if (!key) flash("/integrations", "error", "Paste a Claude API key first.");
+  const problem = await claudeKeyProblem(key);
+  if (problem) flash("/integrations", "error", problem);
+  await saveSecrets(agent.id, { anthropic_api_key: key });
+  revalidatePath("/integrations");
+  flash("/integrations", "ok", "Claude key saved. Your texts and replies now bill to it.");
+}
+
+// ───────────── Integrations: company keys (admin) ─────────────
+
+export async function saveCompanyIntegrations(fd: FormData) {
+  const { org } = await requireAdmin();
+  const db = adminDb();
+  const patch: Record<string, string | null> = {};
+  const section = str(fd, "section");
+
+  if (section === "claude") {
+    if (str(fd, "remove") === "1") patch.anthropic_api_key = null;
+    else {
+      const key = str(fd, "anthropic_api_key");
+      if (!key) flash("/integrations", "error", "Paste the company Claude API key first.");
+      const problem = await claudeKeyProblem(key);
+      if (problem) flash("/integrations", "error", problem);
+      patch.anthropic_api_key = encrypt(key);
+    }
+  }
+
+  if (section === "google") {
+    if (str(fd, "remove") === "1") {
+      patch.google_service_account_email = null;
+      patch.google_service_account_private_key = null;
+    } else {
+      // Accepts the whole JSON key file, or the email and private key separately.
+      let email = str(fd, "google_email");
+      let privateKey = String(fd.get("google_key") ?? "").trim();
+      if (privateKey.startsWith("{")) {
+        try {
+          const json = JSON.parse(privateKey) as { client_email?: string; private_key?: string };
+          email = json.client_email ?? email;
+          privateKey = json.private_key ?? "";
+        } catch {
+          flash("/integrations", "error", "That JSON key file couldn't be read. Paste the whole file contents.");
+        }
+      }
+      privateKey = privateKey.replace(/\\n/g, "\n");
+      if (!/@.+\.iam\.gserviceaccount\.com$/.test(email)) flash("/integrations", "error", "Enter the service account email (ends in .iam.gserviceaccount.com).");
+      if (!privateKey.includes("PRIVATE KEY")) flash("/integrations", "error", "Paste the private key, or the whole JSON key file.");
+      patch.google_service_account_email = email;
+      patch.google_service_account_private_key = encrypt(privateKey);
+    }
+  }
+
+  if (!Object.keys(patch).length) flash("/integrations", "error", "Nothing to save.");
+  await db.from("org_secrets").upsert({ org_id: org.id, ...patch, updated_at: new Date().toISOString() }, { onConflict: "org_id" });
+  clearOrgSecretsCache(org.id);
+  revalidatePath("/integrations");
+
+  if (section === "google" && patch.google_service_account_email) {
+    try {
+      await testServiceAccount(org.id);
+    } catch (err) {
+      flash("/integrations", "error", `Saved, but Google rejected the service account: ${(err as Error).message.slice(0, 200)}`);
+    }
+    flash("/integrations", "ok", "Google service account saved and working. Agents share their sheets with its email.");
+  }
+  flash("/integrations", "ok", section === "claude" && patch.anthropic_api_key ? "Company Claude key saved." : "Removed.");
 }
 
 export async function savePacing(fd: FormData) {

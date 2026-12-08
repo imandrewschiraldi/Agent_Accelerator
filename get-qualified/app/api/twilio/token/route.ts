@@ -11,10 +11,10 @@ export async function GET() {
   const { agent } = s;
   const { apiKeySecret } = await getTwilioSecrets(agent.id);
   if (!agent.twilio_account_sid || !agent.twilio_api_key_sid || !apiKeySecret || !agent.twilio_twiml_app_sid) {
-    return NextResponse.json({ error: "Twilio calling isn't set up. Add your Twilio details in Settings." }, { status: 400 });
+    return NextResponse.json({ error: "Twilio calling isn't set up. Add your Twilio details on Integrations." }, { status: 400 });
   }
   if (!agent.sendblue_phone_number) {
-    return NextResponse.json({ error: "Add your Sendblue number in Settings so calls show the same number." }, { status: 400 });
+    return NextResponse.json({ error: "Add your Sendblue number on Integrations so calls show the same number." }, { status: 400 });
   }
   const token = voiceAccessToken({
     accountSid: agent.twilio_account_sid,

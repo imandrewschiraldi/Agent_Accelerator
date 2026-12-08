@@ -105,7 +105,7 @@ export default async function ContactsPage({
               ))}
             </tbody>
           </table>
-          {(contacts ?? []).length === 0 ? <p className="p-6 text-sm text-muted">No contacts yet. Connect your sheet in Settings.</p> : null}
+          {(contacts ?? []).length === 0 ? <p className="p-6 text-sm text-muted">No contacts yet. Connect your sheet on Integrations.</p> : null}
         </div>
       </Card>
       <div className="mt-3 flex gap-2 text-sm">

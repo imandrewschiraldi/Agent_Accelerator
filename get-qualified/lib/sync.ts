@@ -145,8 +145,8 @@ export async function syncAgent(agentId: string, trigger: SyncTrigger, uploaded?
     if (uploaded) {
       grid = uploaded;
     } else {
-      if (!agent.google_sheet_id) throw new Error("No Google Sheet connected. Add one in Settings.");
-      const sheet = await readGoogleSheet(agent.google_sheet_id, agent.google_sheet_tab);
+      if (!agent.google_sheet_id) throw new Error("No Google Sheet connected. Add one on Integrations.");
+      const sheet = await readGoogleSheet(agent.org_id, agent.google_sheet_id, agent.google_sheet_tab);
       grid = sheet.rows;
       modifiedAt = sheet.modifiedAt;
     }
@@ -154,7 +154,7 @@ export async function syncAgent(agentId: string, trigger: SyncTrigger, uploaded?
     const headers = (grid[0] ?? []).map((h) => String(h ?? "").trim());
     const map = effectiveColumnMap(headers, agent.sheet_column_map);
     if (!map.phone_1 || !headers.includes(map.phone_1)) {
-      throw new Error("Couldn't find a Phone 1 column. Set the column mapping in Settings.");
+      throw new Error("Couldn't find a Phone 1 column. Set the column mapping under Manage.");
     }
 
     const { rows, skipped } = parseRows(grid, map);

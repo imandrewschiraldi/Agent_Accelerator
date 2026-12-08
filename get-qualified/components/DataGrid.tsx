@@ -234,8 +234,8 @@ export function DataGrid() {
     return (
       <div className="rounded-xl border border-dashed border-line bg-white p-10 text-center">
         <p className="text-brand">No Google Sheet connected yet.</p>
-        <Link href="/settings" className="mt-2 inline-block text-sm text-brand-600 underline">
-          Connect it in Settings
+        <Link href="/integrations" className="mt-2 inline-block text-sm text-brand-600 underline">
+          Connect it on Integrations
         </Link>
       </div>
     );

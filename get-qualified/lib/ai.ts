@@ -4,8 +4,25 @@ import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { Agent, Contact } from "@/lib/types";
+import { anthropicKeyFor } from "@/lib/integrations";
 
-const client = new Anthropic();
+/** Whose Claude key pays for a call: the agent's own, else the company's (see lib/integrations). */
+export interface AiBilling {
+  agentId: string;
+  orgId: string;
+}
+
+const clients = new Map<string, Anthropic>();
+async function clientFor(billing: AiBilling): Promise<Anthropic> {
+  const found = await anthropicKeyFor(billing.agentId, billing.orgId);
+  if (!found) throw new Error("No Claude API key yet. An admin adds the company key on the Integrations page.");
+  let c = clients.get(found.key);
+  if (!c) {
+    c = new Anthropic({ apiKey: found.key });
+    clients.set(found.key, c);
+  }
+  return c;
+}
 
 // Haiku sorts replies; Sonnet writes the texts. Override with env vars.
 const CLASSIFY_MODEL = process.env.AI_CLASSIFY_MODEL ?? "claude-haiku-5-5";
@@ -77,6 +94,7 @@ export async function writeOutbound(opts: {
   stepInstructions: string;
   history: ChatLine[];
 }) {
+  const client = await clientFor({ agentId: opts.agent.id, orgId: opts.agent.org_id });
   const msg = await client.beta.messages.parse({
     model: WRITE_MODEL,
     max_tokens: 4000,
@@ -122,7 +140,8 @@ const ClassifySchema = z.object({
 });
 export type Classification = z.infer<typeof ClassifySchema>;
 
-export async function classifyReply(history: ChatLine[]): Promise<Classification> {
+export async function classifyReply(history: ChatLine[], billing: AiBilling): Promise<Classification> {
+  const client = await clientFor(billing);
   const msg = await client.messages.parse({
     model: CLASSIFY_MODEL,
     max_tokens: 2000,
@@ -151,7 +170,9 @@ export async function writeReply(opts: {
   orgName: string;
   contact: Pick<Contact, "business_name" | "owner_name" | "monthly_revenue" | "time_in_business" | "state" | "notes" | "extra">;
   history: ChatLine[];
+  billing: AiBilling;
 }): Promise<ReplyDraft> {
+  const client = await clientFor(opts.billing);
   const msg = await client.beta.messages.parse({
     model: WRITE_MODEL,
     max_tokens: 4000,

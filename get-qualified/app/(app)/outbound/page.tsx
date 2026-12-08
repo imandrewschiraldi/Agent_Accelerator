@@ -43,7 +43,7 @@ export default async function OutboundOverview() {
       />
       {setupMissing.length ? (
         <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          To start texting: {setupMissing.join(", ")}. <Link href="/settings" className="underline">Go to Manage →</Link>
+          To start texting: {setupMissing.join(", ")}. <Link href="/integrations" className="underline">Go to Integrations →</Link>
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

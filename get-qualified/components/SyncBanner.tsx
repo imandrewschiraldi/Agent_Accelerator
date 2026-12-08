@@ -98,7 +98,7 @@ export function SyncBanner({ hasSheet }: { hasSheet: boolean }) {
           {run.error ? <span className="ml-1 text-amber-700">({run.error})</span> : null}
         </span>
       ) : (
-        <span>{hasSheet ? "No sync yet." : "Connect your Google Sheet in Settings to start."}</span>
+        <span>{hasSheet ? "No sync yet." : "Connect your Google Sheet on Integrations to start."}</span>
       )}
       {run?.sheet_modified_at ? <span>Sheet last edited {ago(run.sheet_modified_at)}</span> : null}
       <span>Next blast {blastLabel}</span>

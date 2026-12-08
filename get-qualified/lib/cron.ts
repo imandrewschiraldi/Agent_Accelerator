@@ -59,12 +59,12 @@ export async function cronTick() {
   // Renew Drive change channels that expire within 2 hours.
   const { data: expiring } = await db
     .from("agents")
-    .select("id, google_sheet_id, drive_channel_id, drive_resource_id")
+    .select("id, org_id, google_sheet_id, drive_channel_id, drive_resource_id")
     .not("google_sheet_id", "is", null)
     .or(`drive_channel_expires_at.is.null,drive_channel_expires_at.lt.${new Date(now.getTime() + 2 * 3600_000).toISOString()}`)
     .limit(5);
   for (const a of expiring ?? []) {
-    await renewDriveWatch(a as { id: string; google_sheet_id: string | null; drive_channel_id: string | null; drive_resource_id: string | null });
+    await renewDriveWatch(a as { id: string; org_id: string; google_sheet_id: string | null; drive_channel_id: string | null; drive_resource_id: string | null });
     report.renewed++;
   }
 

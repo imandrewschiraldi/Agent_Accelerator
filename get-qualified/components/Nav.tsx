@@ -43,7 +43,9 @@ export function Nav({
 }) {
   const path = usePathname();
   const outbound = isOutboundPath(path);
-  const items = outbound ? OUTBOUND : isAdmin ? [...HOME, { href: "/admin", label: "Admin", icon: "★" }] : HOME;
+  const items = outbound ? OUTBOUND : HOME;
+  // Shown in both suites.
+  const shared: Item[] = [{ href: "/integrations", label: "Integrations", icon: "⚡" }, ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: "★" }] : [])];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -64,7 +66,7 @@ export function Nav({
       </div>
 
       <nav className="space-y-0.5">
-        {items.map((it) => {
+        {[...items, ...shared].map((it, i) => {
           const active = path === it.href || path.startsWith(`${it.href}/`);
           return (
             <Link
@@ -72,6 +74,7 @@ export function Nav({
               href={it.href}
               className={clsx(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition",
+                i === items.length && "mt-3 border-t border-white/10 pt-3",
                 active ? (outbound ? "bg-mint font-medium text-brand-900" : "bg-white/10 font-medium text-white") : "text-white/70 hover:bg-white/5 hover:text-white",
               )}
             >

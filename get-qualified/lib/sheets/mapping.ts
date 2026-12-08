@@ -51,7 +51,7 @@ export function normalizeHeader(h: string) {
   return h.toLowerCase().replace(/[_\-.]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/** Best-guess column map from header names. Agents can override it in Settings. */
+/** Best-guess column map from header names. Agents can override it under Manage. */
 export function guessColumnMap(headers: string[]): ColumnMap {
   const map: ColumnMap = {};
   const used = new Set<string>();

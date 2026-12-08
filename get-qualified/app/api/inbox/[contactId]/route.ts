@@ -48,7 +48,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ contactId:
   // Texts go out from the contact owner's line.
   const { data: owner } = await adminDb().from("agents").select("id, sendblue_phone_number").eq("id", phone.agent_id).single();
   const creds = owner ? await getSendblueCreds(owner.id as string, owner.sendblue_phone_number as string | null) : null;
-  if (!creds) return NextResponse.json({ error: "Sendblue isn't set up for this agent (Settings)." }, { status: 400 });
+  if (!creds) return NextResponse.json({ error: "Sendblue isn't set up for this agent (Integrations)." }, { status: 400 });
 
   try {
     const r = await sendText(creds, phone.phone_e164, text);

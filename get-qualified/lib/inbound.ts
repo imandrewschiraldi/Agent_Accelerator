@@ -114,7 +114,7 @@ export async function handleInbound(p: SendbluePayload) {
   const history = await recentHistory(contact.id);
   let label: Classification | null = null;
   try {
-    label = await classifyReply(history);
+    label = await classifyReply(history, { agentId: agent.id, orgId: org.id });
   } catch (err) {
     await alert(org.id, agent.id, contact.id, "ai_error", `Couldn't classify a reply: ${(err as Error).message}`);
   }
@@ -163,7 +163,7 @@ export async function handleInbound(p: SendbluePayload) {
   const creds = await getSendblueCreds(agent.id, agent.sendblue_phone_number);
   if (!creds) return;
   try {
-    const draft = await writeReply({ agent, orgName: org.name, contact, history });
+    const draft = await writeReply({ agent, orgName: org.name, contact, history, billing: { agentId: agent.id, orgId: org.id } });
     if (draft.hand_off || !draft.reply.trim()) {
       await db.from("contacts").update({ ai_paused: true }).eq("id", contact.id);
       await alert(org.id, agent.id, contact.id, "needs_human", `${contact.business_name || from}: ${draft.hand_off_reason}`);

@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
   try {
     // row 0 in the grid body is sheet row 2 (row 1 is headers).
-    await writeGoogleCell(agent.google_sheet_id, agent.google_sheet_tab, body.row! + 1, body.col!, String(body.value ?? ""));
+    await writeGoogleCell(agent.org_id, agent.google_sheet_id, agent.google_sheet_tab, body.row! + 1, body.col!, String(body.value ?? ""));
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 502 });
   }
