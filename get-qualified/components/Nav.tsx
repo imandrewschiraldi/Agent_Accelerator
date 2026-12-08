@@ -31,11 +31,13 @@ export function isOutboundPath(path: string) {
 }
 
 export function Nav({
+  crmLocked,
   isAdmin,
   unread,
   textsToday,
   dailyCap,
 }: {
+  crmLocked: boolean;
   isAdmin: boolean;
   unread: number;
   textsToday: number;
@@ -55,7 +57,7 @@ export function Nav({
           href="/dashboard"
           className={clsx("rounded-md py-1.5 text-center transition", !outbound ? "bg-white font-medium text-brand" : "text-white/70 hover:text-white")}
         >
-          Home
+          {crmLocked ? "🔒 " : ""}Home
         </Link>
         <Link
           href="/outbound"
@@ -80,6 +82,7 @@ export function Nav({
             >
               <span className={clsx("w-5 text-center text-xs", active ? (outbound ? "text-brand-900" : "text-mint") : "text-white/50")}>{it.icon}</span>
               {it.label}
+              {crmLocked && !outbound && i < items.length ? <span className="ml-auto text-xs text-white/50">🔒</span> : null}
               {it.href === "/inbox" && unread > 0 ? (
                 <span className={clsx("ml-auto rounded-full px-1.5 text-xs font-semibold", active ? "bg-brand text-white" : "bg-mint text-brand-900")}>{unread}</span>
               ) : null}

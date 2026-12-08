@@ -17,6 +17,7 @@ import { optOutNumber } from "@/lib/inbound";
 import { haltContact } from "@/lib/campaigns";
 import { ensureDeal } from "@/lib/deals";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
+import { testCalendar } from "@/lib/calendar";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string, fallback: number) => {
@@ -250,6 +251,44 @@ export async function saveAiStudio(fd: FormData) {
     .eq("id", agent.id);
   revalidatePath("/ai-agent");
   flash("/ai-agent", "ok", "AI agent saved.");
+}
+
+export async function saveAutomations(fd: FormData) {
+  const { agent, org } = await requireAgent();
+  const on = (k: string) => fd.get(k) === "on";
+  const hhmm = (k: string, fallback: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(str(fd, k)) ? str(fd, k) : fallback);
+  const minutes = Math.min(120, Math.max(10, Number(str(fd, "meeting_minutes")) || 15));
+  const calendarId = str(fd, "google_calendar_id").slice(0, 200) || null;
+  const booksCalls = on("ai_books_calls");
+  const patch = {
+    ai_fill_fields: on("ai_fill_fields"),
+    ai_move_stages: on("ai_move_stages"),
+    ai_create_tasks: on("ai_create_tasks"),
+    ai_read_statements: on("ai_read_statements"),
+    ai_call_summaries: on("ai_call_summaries"),
+    ai_books_calls: booksCalls && !!calendarId,
+    google_calendar_id: calendarId,
+    meeting_minutes: minutes,
+    booking_day_start: hhmm("booking_day_start", "09:00"),
+    booking_day_end: hhmm("booking_day_end", "17:00"),
+  };
+  if (patch.booking_day_end <= patch.booking_day_start) flash("/ai-agent", "error", "Booking hours must end after they start.");
+  // Check the calendar is shared before turning booking on.
+  if (booksCalls && calendarId) {
+    try {
+      await testCalendar({ ...agent, org_id: org.id, google_calendar_id: calendarId, meeting_minutes: minutes });
+    } catch (err) {
+      await adminDb().from("agents").update({ ...patch, ai_books_calls: false }).eq("id", agent.id);
+      flash("/ai-agent", "error", `Saved, but booking is off: ${(err as Error).message}`);
+    }
+  }
+  await adminDb().from("agents").update(patch).eq("id", agent.id);
+  revalidatePath("/ai-agent");
+  flash(
+    "/ai-agent",
+    "ok",
+    booksCalls && !calendarId ? "Saved. Add your Google Calendar ID to let the AI book calls." : "Automations saved.",
+  );
 }
 
 // ───────────── Contacts ─────────────

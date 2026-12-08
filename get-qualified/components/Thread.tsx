@@ -104,7 +104,22 @@ export function Thread({ contactId, toolbar }: { contactId: string; toolbar?: Re
               {c.recording_url ? (
                 <audio controls preload="none" src={`/api/recording/${c.id}`} className="mx-auto mt-2 h-8 w-full" />
               ) : null}
-              {c.body_or_transcript ? <p className="mt-1 text-left text-ink">{c.body_or_transcript}</p> : null}
+              {c.ai_summary ? (
+                <p className="mt-1 whitespace-pre-line text-left text-ink">
+                  <span className="mr-1 rounded bg-mint-50 px-1 text-[10px] font-semibold text-brand">AI summary</span>
+                  {c.ai_summary}
+                </p>
+              ) : null}
+              {c.body_or_transcript ? (
+                c.ai_summary ? (
+                  <details className="mt-1 text-left">
+                    <summary className="cursor-pointer">Transcript</summary>
+                    <p className="whitespace-pre-line text-ink">{c.body_or_transcript}</p>
+                  </details>
+                ) : (
+                  <p className="mt-1 text-left text-ink">{c.body_or_transcript}</p>
+                )
+              ) : null}
             </div>
           ) : (
             <div key={c.id} className={clsx("flex", c.direction === "outbound" ? "justify-end" : "justify-start")}>
@@ -115,6 +130,11 @@ export function Thread({ contactId, toolbar }: { contactId: string; toolbar?: Re
                 )}
               >
                 <p className="whitespace-pre-wrap">{c.body_or_transcript}</p>
+                {c.media_urls?.length ? (
+                  <p className={clsx("text-xs", c.direction === "outbound" ? "text-white/70" : "text-muted")}>
+                    📎 {c.media_urls.length} file{c.media_urls.length === 1 ? "" : "s"}, saved to the document vault
+                  </p>
+                ) : null}
                 <div className={clsx("mt-1 text-[11px]", c.direction === "outbound" ? "text-white/60" : "text-muted")}>
                   {phoneLabel(c.phone_id)} · {new Date(c.created_at).toLocaleString()}
                   {c.ai_generated ? " · AI" : ""}

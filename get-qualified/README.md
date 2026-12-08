@@ -33,6 +33,47 @@ Interested or booked replies open a deal at **Contacted** automatically.
 
 **Outbound Suite** is the texting platform: Overview, Inbox (AI summary, Mark as, call, Opt them out), Outbound Leads (the live Google Sheet grid), Campaigns, AI Agent and Manage.
 
+### Home CRM lock (paid add-on)
+
+Every company starts with the **Outbound Suite** only. Home pages show a lock in the sidebar and an
+upgrade screen; Home server actions, document uploads and task notifications are refused. Background
+work (deals, tasks, statements, call summaries) still runs, so it's all there once unlocked.
+
+Only the platform owner can unlock a company. `org_plans` has row-level security with a read policy
+and no write policy, so no one signed in to the app, company admins included, can change it. In the
+Supabase SQL editor:
+
+```sql
+-- find the company
+select id, name from organizations;
+-- unlock (set crm_unlocked = false to lock again)
+insert into org_plans (org_id, crm_unlocked, note) values ('<org id>', true, 'Paid $5,000')
+on conflict (org_id) do update set crm_unlocked = excluded.crm_unlocked, note = excluded.note, updated_at = now();
+```
+
+Unlock your own company the same way after setup.
+
+## AI automations
+
+Set per agent on **AI Agent → Automations**. Each is on by default except booking.
+
+| Automation | What it does | Safety rules |
+| --- | --- | --- |
+| Fill in fields from texts | Revenue, amount, time in business, use of funds, credit score and positions the lead mentions go into the contact and deal. | Only empty fields. Marked "AI filled, check it" on Underwriting until a person saves the form. |
+| Move stages | Reply → Contacted; agrees to send statements → Statements Requested; statements arrive → Statements Requested. | Forward only, never past Statements Requested. Logged in stage history. |
+| Callback tasks | "Call me Thursday after 2" becomes a task at that time in the lead's time zone. | Next 90 days only; no duplicate within 30 minutes. |
+| Read bank statements | PDFs and photos in Bank Statements or Other are read by Claude: deposits, average daily balance, NSFs, existing funders, warning flags. Fills the underwriting numbers and alerts you. | Shown per file in the vault. Always verify before submitting to lenders. |
+| Statements by text | Files a lead texts (iMessage/MMS) are saved to their document vault and then read. | Always on. |
+| Book calls in the chat | Offers open times from the agent's Google Calendar and books the one the lead picks, instead of sending the booking link. Then pauses the AI, tags Booked, stops the drip and alerts you. | Rechecks the calendar before booking; falls back to the link if the calendar fails. |
+| Call summaries | Browser calls are transcribed live by Twilio, then summarized with next steps; facts, stage and callback are applied as above. | Calls under 8 words are skipped. |
+
+**Calendar setup (per agent):** the company's Google service account needs the **Google Calendar API**
+enabled in Google Cloud. The agent shares their calendar with the service account email ("Make changes
+to events"), enters the calendar ID (usually their Gmail address) and turns booking on. It's tested on save.
+
+**Call transcription** is billed by Twilio per minute, on top of the call. Some states require
+everyone's consent to record or transcribe a call; tell the lead at the start of the call.
+
 ## How the day runs
 
 | Time (org time zone) | What happens |
@@ -59,7 +100,8 @@ Interested or booked replies open a deal at **Contacted** automatically.
    and entered on the **Integrations** page instead (values there win; env vars are the fallback).
 4. **Integrations → Company (admin)**:
    - **Claude AI company key** from console.anthropic.com (pays for agents without their own key).
-   - **Google service account**: in Google Cloud enable the Sheets API and Drive API, create a service
+   - **Google service account**: in Google Cloud enable the Sheets API, Drive API and (for booking)
+     Calendar API, create a service
      account, add a JSON key and paste the whole file. It's tested on save.
    - **Webhook addresses**: copy the Sendblue inbound webhook into every Sendblue account, and the
      Twilio Voice URL into the TwiML App. Per-agent Calendly / Cal.com booking webhooks are listed too.

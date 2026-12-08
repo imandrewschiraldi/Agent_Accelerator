@@ -25,7 +25,13 @@ async function accessToken(orgId: string): Promise<{ token: string; email: strin
   const claims = b64url(
     JSON.stringify({
       iss: email,
-      scope: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
+      scope: [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive.metadata.readonly",
+        // Booking calls: only calendars an agent shared with the service account.
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.freebusy",
+      ].join(" "),
       aud: "https://oauth2.googleapis.com/token",
       iat: now,
       exp: now + 3600,
@@ -46,6 +52,13 @@ async function accessToken(orgId: string): Promise<{ token: string; email: strin
   return { token: json.access_token, email };
 }
 
+/** Google Calendar call, with an error that says how to share the calendar. */
+export function googleCalendar<T>(orgId: string, url: string, init?: { method: string; body: unknown }) {
+  return google<T>(orgId, url, init, (email, status) =>
+    `Google can't open this calendar (${status}). In Google Calendar, share it with ${email} and choose "Make changes to events".`,
+  );
+}
+
 /** Accepts a bare sheet ID or a full docs.google.com URL. */
 export function parseSheetId(input: string): string | null {
   const trimmed = input.trim();
@@ -61,7 +74,12 @@ export interface SheetRead {
   modifiedAt: string | null;
 }
 
-async function google<T>(orgId: string, url: string, init?: { method: string; body: unknown }): Promise<T> {
+async function google<T>(
+  orgId: string,
+  url: string,
+  init?: { method: string; body: unknown },
+  denied?: (email: string, status: number) => string,
+): Promise<T> {
   const { token, email } = await accessToken(orgId);
   const res = await fetch(url, {
     method: init?.method ?? "GET",
@@ -70,6 +88,7 @@ async function google<T>(orgId: string, url: string, init?: { method: string; bo
     cache: "no-store",
   });
   if (res.status === 403 || res.status === 404) {
+    if (denied) throw new Error(denied(email, res.status));
     throw new Error(
       `Google can't open this sheet (${res.status}). Share it with ${email} (Viewer to sync, Editor to edit from the Data tab).`,
     );

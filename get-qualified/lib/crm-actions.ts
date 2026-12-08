@@ -6,6 +6,7 @@ import { requireAgent } from "@/lib/session";
 import { adminDb } from "@/lib/supabase/admin";
 import { ensureDeal } from "@/lib/deals";
 import { STAGES, type DealStage } from "@/lib/stages";
+import { requireCrm } from "@/lib/plan";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const numOrNull = (fd: FormData, k: string) => {
@@ -21,6 +22,7 @@ const back = (fd: FormData, fallback: string) => str(fd, "back") || fallback;
 /** Called from the Kanban board (drag) and the stage dropdown. */
 export async function moveDeal(dealId: string, stage: DealStage, deadReason?: string) {
   const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   if (!STAGES.includes(stage)) throw new Error("Unknown stage");
   const { data: deal } = await supabase.from("deals").select("id, stage, org_id, agent_id, contact_id").eq("id", dealId).maybeSingle();
   if (!deal || deal.stage === stage) return;
@@ -45,6 +47,7 @@ export async function moveDealForm(fd: FormData) {
 
 export async function openDeal(fd: FormData) {
   const { agent, supabase } = await requireAgent();
+  await requireCrm(agent.org_id);
   const contactId = str(fd, "contact_id");
   // RLS check that the caller can see this contact.
   const { data: c } = await supabase.from("contacts").select("id").eq("id", contactId).maybeSingle();
@@ -57,7 +60,8 @@ export async function openDeal(fd: FormData) {
 }
 
 export async function saveUnderwriting(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const dealId = str(fd, "deal_id");
   await supabase
     .from("deals")
@@ -71,6 +75,7 @@ export async function saveUnderwriting(fd: FormData) {
       time_in_business: str(fd, "time_in_business") || null,
       credit_score: numOrNull(fd, "credit_score"),
       use_of_funds: str(fd, "use_of_funds") || null,
+      ai_filled: [], // saved by a person: no longer "AI filled, check it"
       last_activity_at: new Date().toISOString(),
     })
     .eq("id", dealId);
@@ -81,7 +86,8 @@ export async function saveUnderwriting(fd: FormData) {
 // ───────────── Lender submissions ─────────────
 
 export async function addSubmission(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const dealId = str(fd, "deal_id");
   const { data: deal } = await supabase.from("deals").select("id, org_id, agent_id, contact_id, stage").eq("id", dealId).maybeSingle();
   if (!deal) redirect(back(fd, "/pipeline"));
@@ -106,7 +112,8 @@ export async function addSubmission(fd: FormData) {
 }
 
 export async function updateSubmission(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const id = str(fd, "submission_id");
   const status = str(fd, "status");
   const { data: sub } = await supabase.from("submissions").select("id, deal_id").eq("id", id).maybeSingle();
@@ -129,7 +136,8 @@ export async function updateSubmission(fd: FormData) {
 
 /** Picks the winning offer: creates the Funded Advance and moves the deal to Funded. */
 export async function markWinningOffer(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const { data: sub } = await supabase.from("submissions").select("*").eq("id", str(fd, "submission_id")).maybeSingle();
   if (!sub) redirect(back(fd, "/pipeline"));
   const offer = Number(sub!.offer_amount);
@@ -171,6 +179,7 @@ export async function markWinningOffer(fd: FormData) {
 
 export async function createTask(fd: FormData) {
   const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const due = str(fd, "due_at");
   const tzOffset = Number(fd.get("tz_offset") ?? 0); // minutes, from the browser
   const dueAt = due ? new Date(new Date(`${due}:00Z`).getTime() + tzOffset * 60_000) : new Date(Date.now() + 3600_000);
@@ -188,7 +197,8 @@ export async function createTask(fd: FormData) {
 }
 
 export async function completeTask(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const undo = str(fd, "undo") === "1";
   await supabase.from("tasks").update({ done_at: undo ? null : new Date().toISOString() }).eq("id", str(fd, "task_id"));
   revalidatePath("/tasks");
@@ -197,6 +207,7 @@ export async function completeTask(fd: FormData) {
 
 export async function createEvent(fd: FormData) {
   const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const tzOffset = Number(fd.get("tz_offset") ?? 0);
   const toUtc = (v: string) => new Date(new Date(`${v}:00Z`).getTime() + tzOffset * 60_000);
   const start = str(fd, "starts_at");
@@ -217,14 +228,16 @@ export async function createEvent(fd: FormData) {
 }
 
 export async function deleteEvent(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   await supabase.from("calendar_events").delete().eq("id", str(fd, "event_id"));
   revalidatePath("/calendar");
   redirect(back(fd, "/calendar"));
 }
 
 export async function deleteDocument(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent } = await requireAgent();
+  await requireCrm(agent.org_id);
   const { data: doc } = await supabase.from("documents").select("id, storage_path, contact_id").eq("id", str(fd, "document_id")).maybeSingle();
   if (doc) {
     await adminDb().storage.from("documents").remove([doc.storage_path as string]);

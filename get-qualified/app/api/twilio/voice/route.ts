@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const db = adminDb();
   const { data: agent } = await db
     .from("agents")
-    .select("id, org_id, sendblue_phone_number, active")
+    .select("id, org_id, sendblue_phone_number, active, ai_call_summaries")
     .eq("id", agentId)
     .maybeSingle();
   const { authToken } = agent ? await getTwilioSecrets(agent.id) : { authToken: null };
@@ -67,6 +67,17 @@ export async function POST(request: Request) {
     .single();
 
   const statusUrl = `${process.env.APP_URL}/api/twilio/status?comm=${comm?.id ?? ""}&agent=${agent.id}`;
+  // Live transcription for the AI call summary. On this (browser) leg, the
+  // inbound track is the agent's voice and the outbound track is the lead's.
+  if (agent.ai_call_summaries && comm?.id) {
+    vr.start().transcription({
+      statusCallbackUrl: `${process.env.APP_URL}/api/twilio/transcription?comm=${comm.id}&agent=${agent.id}`,
+      track: "both_tracks",
+      inboundTrackLabel: "Agent",
+      outboundTrackLabel: "Lead",
+      partialResults: false,
+    });
+  }
   const dial = vr.dial({
     callerId,
     record: "record-from-answer-dual",

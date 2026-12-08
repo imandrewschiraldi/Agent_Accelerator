@@ -1,11 +1,16 @@
 import "server-only";
 import { adminDb } from "@/lib/supabase/admin";
 import { toE164 } from "@/lib/phone";
-import { classifyReply, writeReply, type Classification } from "@/lib/ai";
+import { classifyReply, writeReply, type Classification, type OfferedSlot } from "@/lib/ai";
+import { summarizeCommunication } from "@/lib/calls";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
 import { haltContact } from "@/lib/campaigns";
 import { recentHistory } from "@/lib/queue";
 import { ensureDeal, touchDeal } from "@/lib/deals";
+import { advanceDeal, applyFacts, createCallbackTask, describeChanges } from "@/lib/automation";
+import { analyzeDocument, saveTextedFiles } from "@/lib/statements";
+import { bookSlot, openSlots } from "@/lib/calendar";
+import { tzForState } from "@/lib/time";
 import type { Agent, Contact, Organization } from "@/lib/types";
 
 // Clear opt-out wording is handled without waiting on the AI.
@@ -29,6 +34,7 @@ export interface SendbluePayload {
   status?: string;
   error_message?: string | null;
   type?: string;
+  media_url?: string | string[] | null;
   [key: string]: unknown;
 }
 
@@ -76,6 +82,9 @@ export async function handleInbound(p: SendbluePayload) {
   const db = adminDb();
   const from = toE164(p.from_number);
   const text = String(p.content ?? "").trim();
+  const mediaUrls = (Array.isArray(p.media_url) ? p.media_url : p.media_url ? [p.media_url] : []).filter(
+    (u): u is string => typeof u === "string" && u.startsWith("https://"),
+  );
   if (!from) return;
   const line = toE164(p.to_number ?? p.sendblue_number ?? null);
 
@@ -96,7 +105,8 @@ export async function handleInbound(p: SendbluePayload) {
     phone_id: match.id,
     type: "sms",
     direction: "inbound",
-    body_or_transcript: text,
+    body_or_transcript: text || (mediaUrls.length ? `[sent ${mediaUrls.length} file${mediaUrls.length > 1 ? "s" : ""}]` : ""),
+    media_urls: mediaUrls.length ? mediaUrls : null,
     status: "RECEIVED",
     provider_id: p.message_handle ?? null,
   });
@@ -111,10 +121,22 @@ export async function handleInbound(p: SendbluePayload) {
     .eq("id", contact.id)
     .neq("texting_status", "opted_out");
 
+  // Files the lead texted (statements, apps) go to the document vault and get read.
+  if (mediaUrls.length) {
+    const docIds = await saveTextedFiles(mediaUrls, { orgId: org.id, agentId: agent.id, contactId: contact.id });
+    if (docIds.length) {
+      await alert(org.id, agent.id, contact.id, "files", `${contact.business_name || from} texted ${docIds.length} file${docIds.length > 1 ? "s" : ""}. They're in the document vault.`);
+      for (const id of docIds) await analyzeDocument(id).catch(() => undefined);
+      await touchDeal(contact.id);
+    }
+    if (!text) return; // Nothing to classify or answer.
+  }
+
+  const leadTz = tzForState(contact.state, org.timezone);
   const history = await recentHistory(contact.id);
   let label: Classification | null = null;
   try {
-    label = await classifyReply(history, { agentId: agent.id, orgId: org.id });
+    label = await classifyReply(history, { agentId: agent.id, orgId: org.id }, leadTz);
   } catch (err) {
     await alert(org.id, agent.id, contact.id, "ai_error", `Couldn't classify a reply: ${(err as Error).message}`);
   }
@@ -148,7 +170,13 @@ export async function handleInbound(p: SendbluePayload) {
       .update({ ai_summary: label.summary, ...(contact.sentiment_tag !== "booked" ? { sentiment_tag: label.sentiment } : {}) })
       .eq("id", contact.id);
     // Interested leads land on the Home pipeline automatically.
-    if (["interested", "booked"].includes(label.sentiment)) await ensureDeal(contact.id, "contacted");
+    if (["interested", "booked"].includes(label.sentiment) || label.agreed_to_send_statements) await ensureDeal(contact.id, "contacted");
+    // Fill empty fields, move the deal up, add any callback the lead asked for.
+    const filled = await applyFacts(contact.id, label.facts, agent);
+    const moved = label.agreed_to_send_statements && (await advanceDeal(contact.id, "statements_requested", agent)) ? "statements_requested" : null;
+    const callback = await createCallbackTask(contact.id, label.callback, leadTz, agent);
+    const note = describeChanges({ filled, moved, callback, timeZone: leadTz });
+    if (callback && note) await alert(org.id, agent.id, contact.id, "ai_update", `${contact.business_name || from}: ${note}`);
     await touchDeal(contact.id);
   }
   if (label?.needs_human) {
@@ -158,12 +186,40 @@ export async function handleInbound(p: SendbluePayload) {
   }
 
   if (!agent.ai_auto_reply_enabled || contact.ai_paused) return;
-  if (!label || !["positive", "interested", "neutral"].includes(label.sentiment)) return;
+
+  // When the agent lets the AI book calls, it offers real open times instead of the link.
+  let slots: OfferedSlot[] = [];
+  if (agent.ai_books_calls && agent.google_calendar_id && contact.sentiment_tag !== "booked") {
+    try {
+      slots = await openSlots(agent, org.timezone, leadTz);
+    } catch (err) {
+      await alert(org.id, agent.id, contact.id, "calendar_error", `Couldn't read your calendar, so the AI sent your booking link instead: ${(err as Error).message}`);
+    }
+  }
+  const allowed = slots.length ? ["positive", "interested", "neutral", "booked"] : ["positive", "interested", "neutral"];
+  if (!label || !allowed.includes(label.sentiment)) return;
 
   const creds = await getSendblueCreds(agent.id, agent.sendblue_phone_number);
   if (!creds) return;
   try {
-    const draft = await writeReply({ agent, orgName: org.name, contact, history, billing: { agentId: agent.id, orgId: org.id } });
+    const draft = await writeReply({ agent, orgName: org.name, contact, history, billing: { agentId: agent.id, orgId: org.id }, slots });
+    const chosen = draft.book_slot_id ? slots.find((x) => x.id === draft.book_slot_id) : undefined;
+    if (draft.book_slot_id && !chosen) {
+      draft.hand_off = true;
+      draft.hand_off_reason = "The AI tried to book a time that wasn't offered.";
+    }
+    let booking: { eventId: string; end: Date } | null = null;
+    if (chosen && !draft.hand_off) {
+      try {
+        booking = await bookSlot(agent, new Date(chosen.id), {
+          title: `Funding call: ${contact.business_name || contact.owner_name || from}`,
+          description: `${contact.owner_name} · ${from}\nBooked by the AI texting assistant in Get Qualified.\n${label.summary}`,
+        });
+      } catch (err) {
+        draft.hand_off = true;
+        draft.hand_off_reason = `Lead picked ${chosen.label}, but booking failed: ${(err as Error).message}`;
+      }
+    }
     if (draft.hand_off || !draft.reply.trim()) {
       await db.from("contacts").update({ ai_paused: true }).eq("id", contact.id);
       await alert(org.id, agent.id, contact.id, "needs_human", `${contact.business_name || from}: ${draft.hand_off_reason}`);
@@ -176,9 +232,36 @@ export async function handleInbound(p: SendbluePayload) {
       ai_generated: true,
     });
     await db.from("contacts").update({ last_outbound_at: new Date().toISOString() }).eq("id", contact.id);
+    if (chosen && booking) await recordBooking({ org, agent, contact, from, slot: chosen, booking });
   } catch (err) {
     await alert(org.id, agent.id, contact.id, "ai_error", `Auto-reply failed: ${(err as Error).message}`);
   }
+}
+
+/** After the AI books a call: calendar entry, Booked tag, stop the drip, deal, task and alert. */
+async function recordBooking(o: {
+  org: Organization;
+  agent: Agent;
+  contact: Contact;
+  from: string;
+  slot: OfferedSlot;
+  booking: { eventId: string; end: Date };
+}) {
+  const db = adminDb();
+  const start = new Date(o.slot.id);
+  const who = o.contact.business_name || o.contact.owner_name || o.from;
+  await db.from("calendar_events").insert({
+    org_id: o.org.id, agent_id: o.agent.id, contact_id: o.contact.id, title: `Funding call: ${who}`,
+    starts_at: start.toISOString(), ends_at: o.booking.end.toISOString(), notes: "Booked by AI", google_event_id: o.booking.eventId,
+  });
+  await db.from("contacts").update({ sentiment_tag: "booked", ai_paused: true }).eq("id", o.contact.id);
+  await haltContact(o.contact.id, "booked");
+  const dealId = await ensureDeal(o.contact.id, "contacted");
+  await db.from("tasks").insert({
+    org_id: o.org.id, agent_id: o.agent.id, contact_id: o.contact.id, deal_id: dealId,
+    title: `Booked call with ${o.contact.owner_name || who} (AI)`, due_at: start.toISOString(),
+  });
+  await alert(o.org.id, o.agent.id, o.contact.id, "booked", `AI booked a call with ${who} for ${o.slot.label}. AI replies are paused on this lead.`);
 }
 
 /** Sendblue call_log webhook: saves calls placed from the Sendblue dashboard. */
@@ -189,7 +272,7 @@ export async function handleCallLog(p: SendbluePayload) {
   if (!match) return;
   const transcript = typeof p.transcript === "string" ? p.transcript : null;
   const disposition = typeof p.disposition === "string" ? p.disposition : typeof p.status === "string" ? p.status : null;
-  await adminDb().from("communications").upsert(
+  const { data: saved } = await adminDb().from("communications").upsert(
     {
       org_id: match.org_id,
       agent_id: match.agent_id,
@@ -203,5 +286,7 @@ export async function handleCallLog(p: SendbluePayload) {
       provider_id: typeof p.call_id === "string" ? `sb-call-${p.call_id}` : null,
     },
     { onConflict: "provider_id" },
-  );
+  ).select("id").single();
+  // Sendblue sends its own transcript; summarize it like a browser call.
+  if (saved && transcript) await summarizeCommunication(saved.id as string);
 }

@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { handleCallLog, handleInbound, handleStatusCallback, type SendbluePayload } from "@/lib/inbound";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 // Configure in Sendblue as https://<app>/api/webhooks/sendblue?token=<SENDBLUE_WEBHOOK_SECRET>
 export async function POST(request: Request) {

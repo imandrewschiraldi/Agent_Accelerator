@@ -14,6 +14,8 @@ import { Card, Field, Flash, Input, Pill, Select, Textarea, buttonClass } from "
 import { Dialer } from "@/components/Dialer";
 import { DocUpload } from "@/components/DocUpload";
 import { TaskForm } from "@/components/TaskForm";
+import { extractLine } from "@/lib/statements";
+import type { StatementExtract } from "@/lib/ai";
 
 const TABS = [
   { key: "timeline", label: "Timeline" },
@@ -43,9 +45,9 @@ export default async function ContactPage({
 
   const [{ data: deals }, { data: comms }, { data: history }, { data: docs }, { data: tasks }, { data: advances }] = await Promise.all([
     supabase.from("deals").select("*").eq("contact_id", id).order("created_at", { ascending: false }),
-    supabase.from("communications").select("id, type, direction, body_or_transcript, status, ai_generated, duration_sec, recording_url, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(300),
+    supabase.from("communications").select("id, type, direction, body_or_transcript, status, ai_generated, duration_sec, recording_url, ai_summary, media_urls, created_at").eq("contact_id", id).order("created_at", { ascending: false }).limit(300),
     supabase.from("deal_stage_history").select("id, from_stage, to_stage, created_at, agents!deal_stage_history_changed_by_fkey(full_name)").eq("contact_id", id).order("created_at", { ascending: false }),
-    supabase.from("documents").select("id, category, file_name, size_bytes, created_at").eq("contact_id", id).order("created_at", { ascending: false }),
+    supabase.from("documents").select("id, category, file_name, size_bytes, source, ai_status, ai_extract, created_at").eq("contact_id", id).order("created_at", { ascending: false }),
     supabase.from("tasks").select("id, title, due_at, done_at, created_at").eq("contact_id", id).order("due_at"),
     supabase.from("funded_advances").select("id, funder_name, funded_amount, remaining_balance, status, funded_date").eq("contact_id", id),
   ]);
@@ -57,6 +59,10 @@ export default async function ContactPage({
   const back = (t = tab) => `/contacts/${id}?tab=${t}`;
   const title = contact.business_name || contact.owner_name || "(no name)";
 
+  const aiFilled = new Set<string>((deal?.ai_filled as string[] | null) ?? []);
+  const aiLabel = (label: string, col: string) =>
+    aiFilled.has(col) ? `${label} · AI filled, check it` : label;
+
   // Unified activity feed.
   type Ev = { at: string; icon: string; title: ReactNode; body?: ReactNode; tone?: string };
   const feed: Ev[] = [
@@ -66,7 +72,22 @@ export default async function ContactPage({
       title: m.type === "call"
         ? `${m.direction === "inbound" ? "Inbound" : "Outbound"} call${m.duration_sec ? ` · ${Math.round(Number(m.duration_sec) / 60)} min` : ""}${m.status ? ` · ${m.status}` : ""}`
         : `${m.direction === "inbound" ? "Text received" : m.ai_generated ? "AI text sent" : "Text sent"}${m.status && m.direction === "outbound" ? ` · ${m.status}` : ""}`,
-      body: m.type === "call" ? (<>{m.body_or_transcript ? <div>{m.body_or_transcript as string}</div> : null}{m.recording_url ? <a href={`/api/recording/${m.id}`} className="text-brand-600 underline">Recording</a> : null}</>) : (m.body_or_transcript as string),
+      body: m.type === "call" ? (
+        <>
+          {m.ai_summary ? <div className="whitespace-pre-line"><span className="mr-1 rounded bg-mint-50 px-1 text-[10px] font-semibold text-brand">AI summary</span>{m.ai_summary as string}</div> : null}
+          {m.body_or_transcript ? (
+            m.ai_summary ? (
+              <details className="mt-1"><summary className="cursor-pointer text-xs text-muted">Transcript</summary><div className="whitespace-pre-line text-xs">{m.body_or_transcript as string}</div></details>
+            ) : <div>{m.body_or_transcript as string}</div>
+          ) : null}
+          {m.recording_url ? <a href={`/api/recording/${m.id}`} className="text-brand-600 underline">Recording</a> : null}
+        </>
+      ) : (
+        <>
+          {m.body_or_transcript as string}
+          {(m.media_urls as string[] | null)?.length ? <div className="text-xs text-muted">📎 Files saved to Underwriting &amp; Docs</div> : null}
+        </>
+      ),
       tone: m.direction === "inbound" ? "bg-mint-50" : undefined,
     })),
     ...(history ?? []).map((h): Ev => {
@@ -78,7 +99,7 @@ export default async function ContactPage({
         body: who?.full_name ? `by ${who.full_name}` : "automatic",
       };
     }),
-    ...(docs ?? []).map((d): Ev => ({ at: d.created_at as string, icon: "📄", title: `${DOC_LABELS[d.category as DocCategory]} uploaded`, body: d.file_name as string })),
+    ...(docs ?? []).map((d): Ev => ({ at: d.created_at as string, icon: "📄", title: `${DOC_LABELS[d.category as DocCategory]} ${d.source === "text" ? "received by text" : "uploaded"}`, body: d.file_name as string })),
     ...(tasks ?? []).flatMap((t): Ev[] => [
       { at: t.created_at as string, icon: "✓", title: `Task created: ${t.title}`, body: `Due ${dateTime(t.due_at as string, tz)}` },
       ...(t.done_at ? [{ at: t.done_at as string, icon: "✔", title: `Task done: ${t.title}` }] : []),
@@ -218,15 +239,15 @@ export default async function ContactPage({
               <form action={saveUnderwriting} className="grid grid-cols-2 gap-3">
                 <input type="hidden" name="deal_id" value={deal.id} />
                 <input type="hidden" name="back" value={`${back()}&ok=Saved`} />
-                <Field label="Amount requested"><Input name="amount_requested" defaultValue={deal.amount_requested ?? ""} /></Field>
+                <Field label={aiLabel("Amount requested", "amount_requested")}><Input name="amount_requested" defaultValue={deal.amount_requested ?? ""} /></Field>
                 <Field label="Commission points"><Input name="commission_points" defaultValue={deal.commission_points ?? 8} /></Field>
-                <Field label="Monthly gross revenue"><Input name="monthly_gross_revenue" defaultValue={deal.monthly_gross_revenue ?? contact.monthly_revenue ?? ""} /></Field>
-                <Field label="Average daily balance"><Input name="avg_daily_balance" defaultValue={deal.avg_daily_balance ?? ""} /></Field>
-                <Field label="NSF count"><Input name="nsf_count" defaultValue={deal.nsf_count ?? ""} /></Field>
-                <Field label="Existing positions"><Input name="existing_positions" defaultValue={deal.existing_positions ?? ""} /></Field>
-                <Field label="Time in business"><Input name="time_in_business" defaultValue={deal.time_in_business ?? contact.time_in_business ?? ""} /></Field>
-                <Field label="Credit score"><Input name="credit_score" defaultValue={deal.credit_score ?? ""} /></Field>
-                <div className="col-span-2"><Field label="Use of funds"><Textarea name="use_of_funds" rows={2} defaultValue={deal.use_of_funds ?? ""} /></Field></div>
+                <Field label={aiLabel("Monthly gross revenue", "monthly_gross_revenue")}><Input name="monthly_gross_revenue" defaultValue={deal.monthly_gross_revenue ?? contact.monthly_revenue ?? ""} /></Field>
+                <Field label={aiLabel("Average daily balance", "avg_daily_balance")}><Input name="avg_daily_balance" defaultValue={deal.avg_daily_balance ?? ""} /></Field>
+                <Field label={aiLabel("NSF count", "nsf_count")}><Input name="nsf_count" defaultValue={deal.nsf_count ?? ""} /></Field>
+                <Field label={aiLabel("Existing positions", "existing_positions")}><Input name="existing_positions" defaultValue={deal.existing_positions ?? ""} /></Field>
+                <Field label={aiLabel("Time in business", "time_in_business")}><Input name="time_in_business" defaultValue={deal.time_in_business ?? contact.time_in_business ?? ""} /></Field>
+                <Field label={aiLabel("Credit score", "credit_score")}><Input name="credit_score" defaultValue={deal.credit_score ?? ""} /></Field>
+                <div className="col-span-2"><Field label={aiLabel("Use of funds", "use_of_funds")}><Textarea name="use_of_funds" rows={2} defaultValue={deal.use_of_funds ?? ""} /></Field></div>
                 <div className="col-span-2"><button className={buttonClass("primary")}>Save underwriting</button></div>
               </form>
             ) : <p className="text-sm text-muted">Open a deal above to track underwriting.</p>}
@@ -246,8 +267,20 @@ export default async function ContactPage({
                       <form key={d.id} action={deleteDocument} className="flex items-center justify-between border-b border-line py-1.5 text-sm">
                         <input type="hidden" name="document_id" value={d.id} />
                         <input type="hidden" name="back" value={back()} />
-                        <a href={`/api/documents/${d.id}`} target="_blank" className="truncate text-brand hover:underline">{d.file_name}</a>
+                        <span className="min-w-0">
+                          <a href={`/api/documents/${d.id}`} target="_blank" className="block truncate text-brand hover:underline">{d.file_name}</a>
+                          {d.ai_status === "pending" ? <span className="block text-xs text-muted">AI is reading this…</span> : null}
+                          {d.ai_status === "done" || d.ai_status === "error" ? (
+                            <span className={clsx("block text-xs", d.ai_status === "error" ? "text-red-700" : "text-muted")}>
+                              {extractLine(d.ai_extract as StatementExtract | null)}
+                              {((d.ai_extract as StatementExtract | null)?.flags ?? []).length ? (
+                                <span className="block text-amber-700">⚠ {((d.ai_extract as StatementExtract).flags ?? []).join(" · ")}</span>
+                              ) : null}
+                            </span>
+                          ) : null}
+                        </span>
                         <span className="flex shrink-0 items-center gap-3 text-xs text-muted">
+                          {d.source === "text" ? "By text · " : ""}
                           {d.size_bytes ? `${Math.max(1, Math.round(Number(d.size_bytes) / 1024))} KB` : ""} · {dateTime(d.created_at as string, tz)}
                           <button className="text-red-700 hover:underline">Delete</button>
                         </span>

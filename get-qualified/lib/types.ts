@@ -35,6 +35,16 @@ export interface Agent {
   ai_qualifying_rules: string;
   booking_link: string | null;
   ai_auto_reply_enabled: boolean;
+  ai_fill_fields: boolean;
+  ai_move_stages: boolean;
+  ai_create_tasks: boolean;
+  ai_read_statements: boolean;
+  ai_call_summaries: boolean;
+  ai_books_calls: boolean;
+  google_calendar_id: string | null;
+  meeting_minutes: number;
+  booking_day_start: string;
+  booking_day_end: string;
   daily_send_cap: number;
   send_interval_min_sec: number;
   send_interval_max_sec: number;
@@ -82,6 +92,8 @@ export interface Communication {
   status: string | null;
   recording_url: string | null;
   ai_generated: boolean;
+  ai_summary: string | null;
+  media_urls: string[] | null;
   created_at: string;
 }
 
