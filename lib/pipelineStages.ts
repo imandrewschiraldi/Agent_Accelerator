@@ -105,24 +105,37 @@ export const SEED_STAGES: {
     colorToken: "green",
     systemKey: "ISSUED",
   },
+  // A missed-draft/early-lapse-notice warning stage — distinct from the
+  // Chargeback stage below (a confirmed outcome with its own protected
+  // systemKey): this is for flagging a policy that's at risk of getting
+  // there, which can still be resolved back to Issued. Purely
+  // organizational (no systemKey) like Annual Review Ready/Lapsed, so
+  // renaming or removing it later never touches any status-driven logic.
   {
     phase: "CLIENT",
-    name: "Annual Review Ready",
+    name: "At Risk",
     order: 2,
     colorToken: "gold",
     systemKey: null,
   },
   {
     phase: "CLIENT",
-    name: "Lapsed",
+    name: "Annual Review Ready",
     order: 3,
+    colorToken: "gold",
+    systemKey: null,
+  },
+  {
+    phase: "CLIENT",
+    name: "Lapsed",
+    order: 4,
     colorToken: "muted",
     systemKey: null,
   },
   {
     phase: "CLIENT",
     name: "Chargeback",
-    order: 4,
+    order: 5,
     colorToken: "red",
     systemKey: "CHARGEBACK",
   },
