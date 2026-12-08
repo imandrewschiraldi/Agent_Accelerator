@@ -37,6 +37,12 @@ export async function GET() {
       fetchedAt: new Date().toISOString(),
       canEdit: s.agent.sheet_can_edit,
       headers,
+      // Column positions the filters read (-1 = not in the sheet).
+      fields: {
+        revenue: map.monthly_revenue ? headers.indexOf(map.monthly_revenue) : -1,
+        timeInBusiness: map.time_in_business ? headers.indexOf(map.time_in_business) : -1,
+        phones: [map.phone_1, map.phone_2, map.phone_3].map((h) => (h ? headers.indexOf(h) : -1)).filter((i) => i >= 0),
+      },
       rows: body.map((cells, i) => {
         const c = hashes[i] ? statusByHash.get(hashes[i]!) : undefined;
         return { cells, contactId: c?.id ?? null, status: c?.texting_status ?? null, sentiment: c?.sentiment_tag ?? null };

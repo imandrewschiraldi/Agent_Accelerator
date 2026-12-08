@@ -97,6 +97,21 @@ export interface Communication {
   created_at: string;
 }
 
+export interface Campaign {
+  id: string;
+  org_id: string;
+  agent_id: string;
+  name: string;
+  is_active: boolean;
+  is_morning_default: boolean;
+  send_start_hour: number;
+  send_end_hour: number;
+  send_days: number[];
+  starts_at: string | null;
+  ai_replies: boolean;
+  created_at: string;
+}
+
 export interface CampaignStep {
   id: string;
   campaign_id: string;
@@ -104,5 +119,6 @@ export interface CampaignStep {
   day_offset: number;
   phone_priority: number;
   message_template: string;
+  variants: string[];
   use_ai: boolean;
 }

@@ -5,8 +5,8 @@ export default function DataPage() {
   return (
     <>
       <PageHeader
-        title="Lead Data"
-        subtitle="Your Google Sheet, live. New rows import automatically before the morning blast; edits here are written back to the sheet."
+        title="Outbound Leads"
+        subtitle="Your connected Google Sheet, live. New rows are picked up automatically and texted by your campaign; edits here are written back to the sheet."
       />
       <DataGrid />
     </>

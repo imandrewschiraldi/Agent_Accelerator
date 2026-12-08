@@ -2,9 +2,9 @@ import "server-only";
 import { adminDb } from "@/lib/supabase/admin";
 import { renderTemplate, writeOutbound, type ChatLine } from "@/lib/ai";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
-import { businessDayAt, inSendWindow, localParts, nextSendWindow, tzForState, zonedTime } from "@/lib/time";
+import { businessDayAt, campaignHours, inSendWindow, localParts, nextCampaignWindow, nextSendWindow, tzForState, zonedTime } from "@/lib/time";
 import { loadOptOuts, pickPhone } from "@/lib/campaigns";
-import type { Agent, CampaignStep, Contact, ContactPhone, Organization } from "@/lib/types";
+import type { Agent, Campaign, CampaignStep, Contact, ContactPhone, Organization } from "@/lib/types";
 
 interface QueueItem {
   id: string;
@@ -14,6 +14,7 @@ interface QueueItem {
   enrollment_id: string | null;
   step_id: string | null;
   scheduled_for: string;
+  variant: number | null;
 }
 
 export async function recentHistory(contactId: string, limit = 20): Promise<ChatLine[]> {
@@ -55,7 +56,7 @@ export async function processQueue(maxItems = 15, deadlineMs = 240_000) {
   const started = Date.now();
   const { data: due } = await db
     .from("outbound_queue")
-    .select("id, agent_id, contact_id, phone_id, enrollment_id, step_id, scheduled_for")
+    .select("id, agent_id, contact_id, phone_id, enrollment_id, step_id, scheduled_for, variant")
     .eq("status", "pending")
     .lte("scheduled_for", new Date().toISOString())
     .order("scheduled_for")
@@ -118,10 +119,30 @@ async function sendOne(item: QueueItem): Promise<boolean> {
   }
   if (!phone) return void (await setItem(item.id, { status: "skipped", error: "No usable number" })), false;
 
-  // Quiet hours in the contact's own time zone.
-  const tz = tzForState(contact.state, org.timezone);
+  const { data: campaign } = enrollment
+    ? await db.from("campaigns").select("*").eq("id", enrollment.campaign_id).single<Campaign>()
+    : { data: null };
   const now = new Date();
-  if (!inSendWindow(now, tz, org.quiet_hours_start, org.quiet_hours_end)) {
+  if (campaign && !campaign.is_active) {
+    // Paused: hold the text until the campaign is started again.
+    await setItem(item.id, { status: "pending", scheduled_for: new Date(now.getTime() + 30 * 60_000).toISOString(), error: "Campaign paused" });
+    return false;
+  }
+  if (campaign?.starts_at && new Date(campaign.starts_at) > now) {
+    await setItem(item.id, { status: "pending", scheduled_for: campaign.starts_at });
+    return false;
+  }
+
+  // Sending hours and days in the contact's own time zone, never outside the legal window.
+  const tz = tzForState(contact.state, org.timezone);
+  if (campaign) {
+    const hours = campaignHours(campaign.send_start_hour, campaign.send_end_hour, org.quiet_hours_start, org.quiet_hours_end);
+    const next = nextCampaignWindow(now, tz, hours, campaign.send_days);
+    if (next.getTime() > now.getTime()) {
+      await setItem(item.id, { status: "pending", scheduled_for: next.toISOString() });
+      return false;
+    }
+  } else if (!inSendWindow(now, tz, org.quiet_hours_start, org.quiet_hours_end)) {
     const next = nextSendWindow(now, tz, org.quiet_hours_start, org.quiet_hours_end);
     await setItem(item.id, { status: "pending", scheduled_for: next.toISOString() });
     return false;
@@ -143,6 +164,10 @@ async function sendOne(item: QueueItem): Promise<boolean> {
     ? await db.from("campaign_steps").select("*").eq("id", item.step_id).single<CampaignStep>()
     : { data: null };
   const history = await recentHistory(contact.id);
+  // A/B test: each lead gets one version at random (0 = the main text).
+  const versions = step ? [step.message_template, ...(step.variants ?? []).filter((v) => v.trim())] : [];
+  const variant = versions.length > 1 ? (item.variant ?? Math.floor(Math.random() * versions.length)) : versions.length ? 0 : null;
+  const template = variant !== null ? versions[Math.min(variant, versions.length - 1)] : null;
 
   let body: string;
   let aiGenerated = false;
@@ -151,18 +176,18 @@ async function sendOne(item: QueueItem): Promise<boolean> {
       agent,
       orgName: org.name,
       contact,
-      stepInstructions: step?.message_template ?? "Short, friendly first touch about business funding options.",
+      stepInstructions: template ?? "Short, friendly first touch about business funding options.",
       history,
     });
     if (draft.skip || !draft.message.trim()) {
-      await setItem(item.id, { status: "skipped", error: draft.skip_reason || "AI skipped" });
+      await setItem(item.id, { status: "skipped", variant, error: draft.skip_reason || "AI skipped" });
       await db.from("contacts").update({ texting_status: "skipped", skip_reason: draft.skip_reason }).eq("id", contact.id);
       return false;
     }
     body = draft.message.trim();
     aiGenerated = true;
   } else {
-    body = renderTemplate(step.message_template, contact, agent, org.name);
+    body = renderTemplate(template ?? step.message_template, contact, agent, org.name);
   }
 
   const result = await sendText(creds, phone.phone_e164, body);
@@ -182,7 +207,7 @@ async function sendOne(item: QueueItem): Promise<boolean> {
     })
     .select("id")
     .single();
-  await setItem(item.id, { status: "sent", body, communication_id: comm?.id ?? null, error: null });
+  await setItem(item.id, { status: "sent", body, variant, communication_id: comm?.id ?? null, error: null });
   await db
     .from("contacts")
     .update({ is_texted: true, texting_status: "texted", last_outbound_at: new Date().toISOString(), skip_reason: null })

@@ -186,6 +186,16 @@ export async function handleInbound(p: SendbluePayload) {
   }
 
   if (!agent.ai_auto_reply_enabled || contact.ai_paused) return;
+  // The campaign that texted them can turn AI replies off.
+  const { data: lastEnrollment } = await db
+    .from("campaign_enrollments")
+    .select("campaigns(ai_replies)")
+    .eq("contact_id", contact.id)
+    .order("enrolled_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const enrolledIn = lastEnrollment?.campaigns as { ai_replies?: boolean } | { ai_replies?: boolean }[] | null | undefined;
+  if ((Array.isArray(enrolledIn) ? enrolledIn[0] : enrolledIn)?.ai_replies === false) return;
 
   // When the agent lets the AI book calls, it offers real open times instead of the link.
   let slots: OfferedSlot[] = [];

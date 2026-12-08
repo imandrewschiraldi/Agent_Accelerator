@@ -45,7 +45,7 @@ export async function enrollContacts(agent: Agent, org: Organization, contactIds
 
   const { data: campaign } = await db
     .from("campaigns")
-    .select("id")
+    .select("id, starts_at")
     .eq("agent_id", agent.id)
     .eq("is_morning_default", true)
     .eq("is_active", true)
@@ -71,7 +71,8 @@ export async function enrollContacts(agent: Agent, org: Organization, contactIds
 
   const now = Date.now();
   const stepStart = businessDayAt(new Date(), first.day_offset, org.sync_time, org.timezone).getTime();
-  let cursor = Math.max(now, first.day_offset === 0 ? now : stepStart, await latestScheduled(agent.id));
+  const startsAt = campaign.starts_at ? new Date(campaign.starts_at as string).getTime() : 0;
+  let cursor = Math.max(now, first.day_offset === 0 ? now : stepStart, startsAt, await latestScheduled(agent.id));
 
   let queued = 0;
   for (const contactId of contactIds) {

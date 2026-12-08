@@ -346,73 +346,7 @@ export async function optOutPhone(fd: FormData) {
 
 // ───────────── Campaigns ─────────────
 
-export async function createCampaign(fd: FormData) {
-  const { supabase, agent } = await requireAgent();
-  const name = str(fd, "name") || "New campaign";
-  const { data: existing } = await supabase.from("campaigns").select("id").eq("agent_id", agent.id).eq("is_morning_default", true).maybeSingle();
-  const { data: c, error } = await supabase
-    .from("campaigns")
-    .insert({ org_id: agent.org_id, agent_id: agent.id, name, is_morning_default: !existing })
-    .select("id")
-    .single();
-  if (error || !c) flash("/campaigns", "error", error?.message ?? "Could not create campaign");
-  // Starter waterfall: Day 1 Phone 1 -> Day 2 Phone 2 -> Day 4 Phone 3.
-  await supabase.from("campaign_steps").insert([
-    { campaign_id: c!.id, step_order: 1, day_offset: 0, phone_priority: 1, use_ai: true,
-      message_template: "First touch. Introduce yourself and ask if they're open to working capital for the business this month." },
-    { campaign_id: c!.id, step_order: 2, day_offset: 1, phone_priority: 2, use_ai: true,
-      message_template: "Short follow-up from a different angle. Mention quick decisions and no impact to credit to check options." },
-    { campaign_id: c!.id, step_order: 3, day_offset: 3, phone_priority: 3, use_ai: true,
-      message_template: "Last friendly check-in. Ask if now's a bad time and whether to circle back next month." },
-  ]);
-  revalidatePath("/campaigns");
-  redirect(`/campaigns?c=${c!.id}`);
-}
-
-export async function updateCampaign(fd: FormData) {
-  const { supabase, agent } = await requireAgent();
-  const id = str(fd, "campaign_id");
-  const action = str(fd, "action");
-  if (action === "make_morning") {
-    await supabase.from("campaigns").update({ is_morning_default: false }).eq("agent_id", agent.id).eq("is_morning_default", true);
-    await supabase.from("campaigns").update({ is_morning_default: true, is_active: true }).eq("id", id);
-  } else if (action === "toggle_active") {
-    const { data } = await supabase.from("campaigns").select("is_active").eq("id", id).single();
-    await supabase.from("campaigns").update({ is_active: !data?.is_active }).eq("id", id);
-  } else if (action === "rename") {
-    await supabase.from("campaigns").update({ name: str(fd, "name") || "Campaign" }).eq("id", id);
-  }
-  revalidatePath("/campaigns");
-  redirect(`/campaigns?c=${id}`);
-}
-
-export async function saveStep(fd: FormData) {
-  const { supabase } = await requireAgent();
-  const campaignId = str(fd, "campaign_id");
-  const stepId = str(fd, "step_id");
-  const row = {
-    day_offset: Math.max(0, num(fd, "day_offset", 0)),
-    phone_priority: Math.min(3, Math.max(1, num(fd, "phone_priority", 1))),
-    message_template: str(fd, "message_template").slice(0, 2000) || "Friendly follow-up.",
-    use_ai: fd.get("use_ai") === "on",
-  };
-  if (str(fd, "action") === "delete" && stepId) {
-    await supabase.from("campaign_steps").delete().eq("id", stepId);
-  } else if (stepId) {
-    await supabase.from("campaign_steps").update(row).eq("id", stepId);
-  } else {
-    const { data: last } = await supabase
-      .from("campaign_steps")
-      .select("step_order")
-      .eq("campaign_id", campaignId)
-      .order("step_order", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    await supabase.from("campaign_steps").insert({ ...row, campaign_id: campaignId, step_order: (last?.step_order ?? 0) + 1 });
-  }
-  revalidatePath("/campaigns");
-  redirect(`/campaigns?c=${campaignId}`);
-}
+// Campaigns are created and edited in lib/campaign-actions.ts (the builder).
 
 // ───────────── Funded advances ─────────────
 

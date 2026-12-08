@@ -1,5 +1,6 @@
 "use client";
 
+import { parseRevenue } from "@/lib/sheets/mapping";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -11,7 +12,7 @@ import {
   useReactTable,
   type FilterFn,
 } from "@tanstack/react-table";
-import { Button, Input, Pill, Select } from "@/components/ui";
+import { Button, Input, Pill } from "@/components/ui";
 
 interface GridRow {
   index: number; // position in the sheet body (sheet row = index + 2)
@@ -28,8 +29,43 @@ interface GridData {
   fetchedAt: string;
   canEdit: boolean;
   headers: string[];
+  fields: { revenue: number; timeInBusiness: number; phones: number[] };
   rows: Omit<GridRow, "index">[];
 }
+
+/** Months in business from text like "2 years", "18 mo", "1.5 yrs" or a start year "2019". */
+function monthsInBusiness(value: string): number | null {
+  const v = value.toLowerCase().trim();
+  if (!v) return null;
+  const year = /^(19|20)\d{2}$/.exec(v);
+  if (year) return (new Date().getFullYear() - Number(v)) * 12;
+  const m = /(\d+(?:\.\d+)?)\s*(y|yr|yrs|year|years|m|mo|mos|month|months)?/.exec(v);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2]?.startsWith("m") ? n : n * 12;
+}
+
+type View = { key: string; label: string; test: (r: GridRow, d: GridData) => boolean; needs?: keyof GridData["fields"] };
+
+// Filters an MCA broker uses most, next to All.
+const VIEWS: View[] = [
+  { key: "all", label: "All", test: () => true },
+  { key: "interested", label: "Interested", test: (r) => r.sentiment === "positive" || r.sentiment === "interested" },
+  { key: "booked", label: "Booked", test: (r) => r.sentiment === "booked" },
+  { key: "replied", label: "Replied", test: (r) => r.status === "replied" },
+  { key: "no_reply", label: "No reply yet", test: (r) => r.status === "texted" },
+  { key: "new", label: "Not texted", test: (r) => !r.status || r.status === "untexted" || r.status === "queued" },
+  {
+    key: "multi",
+    label: "2+ numbers",
+    needs: "phones",
+    test: (r, d) => d.fields.phones.filter((i) => (r.cells[i] ?? "").replace(/\D/g, "").length >= 10).length >= 2,
+  },
+  { key: "rev20", label: "$20k+/mo", needs: "revenue", test: (r, d) => (parseRevenue(r.cells[d.fields.revenue]) ?? 0) >= 20_000 },
+  { key: "rev50", label: "$50k+/mo", needs: "revenue", test: (r, d) => (parseRevenue(r.cells[d.fields.revenue]) ?? 0) >= 50_000 },
+  { key: "tib1", label: "1+ yr in business", needs: "timeInBusiness", test: (r, d) => (monthsInBusiness(r.cells[d.fields.timeInBusiness] ?? "") ?? 0) >= 12 },
+  { key: "opted_out", label: "Opted out", test: (r) => r.status === "opted_out" },
+];
 
 const REFRESH_MS = 30_000;
 const helper = createColumnHelper<GridRow>();
@@ -102,7 +138,7 @@ export function DataGrid() {
   const [data, setData] = useState<GridData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [view, setView] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
   const editingRef = useRef(0);
 
@@ -131,8 +167,8 @@ export function DataGrid() {
     () =>
       (data?.rows ?? [])
         .map((r, index) => ({ ...r, index }))
-        .filter((r) => !statusFilter || r.status === statusFilter || (statusFilter === "none" && !r.status)),
-    [data, statusFilter],
+        .filter((r) => !data || (VIEWS.find((v) => v.key === view) ?? VIEWS[0]).test(r, data)),
+    [data, view],
   );
 
   const saveCell = useCallback(
@@ -241,25 +277,26 @@ export function DataGrid() {
     );
   }
 
-  const counts = (data?.rows ?? []).reduce<Record<string, number>>((acc, r) => {
-    const k = r.status ?? "none";
-    acc[k] = (acc[k] ?? 0) + 1;
-    return acc;
-  }, {});
+  const views = VIEWS.filter((v) => !v.needs || !data || (v.needs === "phones" ? data.fields.phones.length >= 2 : data.fields[v.needs] >= 0));
+  const indexed = (data?.rows ?? []).map((r, index) => ({ ...r, index }));
+  const counts = Object.fromEntries(views.map((v) => [v.key, data ? indexed.filter((r) => v.test(r, data)).length : 0]));
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap gap-1 border-b border-line">
+        {views.map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            onClick={() => setView(v.key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${view === v.key ? "border-brand font-semibold text-brand" : "border-transparent text-muted hover:text-brand"}`}
+          >
+            {v.label} <span className="text-xs font-normal text-muted">{data ? counts[v.key].toLocaleString() : ""}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input placeholder="Search every column…" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
-        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="max-w-[200px]">
-          <option value="">All statuses ({data?.rows.length ?? 0})</option>
-          {["untexted", "queued", "texted", "replied", "opted_out", "skipped"].map((s) => (
-            <option key={s} value={s}>
-              {s.replace("_", " ")} ({counts[s] ?? 0})
-            </option>
-          ))}
-          <option value="none">Not imported ({counts.none ?? 0})</option>
-        </Select>
         <Button variant="accent" size="sm" onClick={queueNow}>
           Queue un-texted now
         </Button>

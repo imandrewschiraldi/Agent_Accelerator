@@ -31,7 +31,15 @@ The sidebar has a **Home | Outbound Suite** switch.
 
 Interested or booked replies open a deal at **Contacted** automatically.
 
-**Outbound Suite** is the texting platform: Overview, Inbox (AI summary, Mark as, call, Opt them out), Outbound Leads (the live Google Sheet grid), Campaigns, AI Agent and Manage.
+**Outbound Suite** is the texting platform:
+
+| Page | What it does |
+| --- | --- |
+| Overview / Inbox | Reply stats; conversations with the AI summary, Mark as and Opt them out. |
+| Outbound Leads | The connected Google Sheet, live (edits write back). Tabs: All, Interested, Booked, Replied, No reply yet, Not texted, 2+ numbers, $20k+/mo, $50k+/mo, 1+ yr in business, Opted out (revenue, time-in-business and number tabs show when those columns are mapped). |
+| Campaigns | Today (sent, first texts and follow-ups to go, what's left of the daily limit), scheduled sends for the next 7 days, deliverability this week, and a row per campaign: reached, follow-ups, replies, interested, booked. |
+| Campaign builder | Name; whether it texts new leads from the sheet; first text (template, exact text with fill-ins and a live preview, or AI-written) with up to 3 extra A/B versions; follow-ups (wait N business days, then text Phone 1/2/3); sending hours and days in the lead's time zone; start later; daily limit and spacing for the line; AI replies on/off. |
+| AI Agent / Manage | The AI's playbook and test chat; column mapping, imports. |
 
 ### Plans: Outbound Suite, then the full platform
 

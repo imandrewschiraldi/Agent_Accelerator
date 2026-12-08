@@ -135,3 +135,31 @@ export function nextSendWindow(date: Date, timeZone: string, quietStart: number,
   }
   return target;
 }
+
+/** The hours a campaign may text, kept inside the company's legal window. */
+export function campaignHours(startHour: number, endHour: number, quietStart: number, quietEnd: number) {
+  const start = Math.max(startHour, quietEnd);
+  const end = Math.min(endHour, quietStart);
+  return end > start ? { start, end } : { start: quietEnd, end: quietStart };
+}
+
+/**
+ * Next instant (>= date) a campaign may text a lead in timeZone: inside its
+ * hours (already clamped by campaignHours) and on one of its days (0 = Sunday).
+ */
+export function nextCampaignWindow(date: Date, timeZone: string, hours: { start: number; end: number }, days: number[]): Date {
+  const allowed = days.length ? new Set(days) : new Set([0, 1, 2, 3, 4, 5, 6]);
+  const now = localParts(date, timeZone);
+  let noon = zonedTime(now.year, now.month, now.day, 12, 0, timeZone);
+  for (let i = 0; i < 8; i++) {
+    const p = localParts(noon, timeZone);
+    if (allowed.has(p.weekday)) {
+      const open = zonedTime(p.year, p.month, p.day, hours.start, 0, timeZone);
+      const close = zonedTime(p.year, p.month, p.day, hours.end, 0, timeZone);
+      if (date < open) return open;
+      if (date < close) return date;
+    }
+    noon = new Date(noon.getTime() + 86_400_000);
+  }
+  return date;
+}
