@@ -10,6 +10,7 @@ import {
 } from "@/lib/personalDashboardShared";
 import { parseCompLevelPercent } from "@/lib/commission";
 import { DemoPolicy, demoGoalValueFor } from "@/lib/demoData";
+import { AgentScope, agentScopeWhere } from "@/lib/agentScope";
 
 export * from "@/lib/personalDashboardShared";
 
@@ -27,12 +28,14 @@ export type WindowMetrics = {
   commissionsPaid: number;
 };
 
-/** `agentId: null` scopes org-wide instead of to one agent — shared by the personal and organization dashboards. */
-export async function metricsForWindow(agentId: string | null, window: { gte?: Date; lt?: Date }): Promise<WindowMetrics> {
+/** `agentId: null` scopes org-wide instead of to one agent, an array to several
+ *  agents at once (a manager's direct reports) — shared by the personal and
+ *  organization dashboards. */
+export async function metricsForWindow(agentId: AgentScope, window: { gte?: Date; lt?: Date }): Promise<WindowMetrics> {
   const hasBound = window.gte !== undefined || window.lt !== undefined;
   const statusGroups = await db.policy.groupBy({
     by: ["status"],
-    where: { ...(agentId ? { agentId } : {}), ...(hasBound ? { submittedAt: window } : {}) },
+    where: { ...agentScopeWhere(agentId), ...(hasBound ? { submittedAt: window } : {}) },
     _sum: { annualPremium: true, commissionAmount: true },
     _count: { _all: true },
   });

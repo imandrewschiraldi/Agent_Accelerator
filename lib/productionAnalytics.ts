@@ -3,6 +3,7 @@ import { startOfDay, startOfWeek, startOfMonth, startOfYear, subDays, subWeeks, 
 import { DashboardRange } from "@/lib/dashboardRange";
 import { PRODUCTS } from "@/lib/products";
 import { ANNUAL_REVIEW_STAGE_NAME, LAPSED_STAGE_NAME } from "@/lib/pipelineStages";
+import { AgentScope, agentScopeWhere } from "@/lib/agentScope";
 import type { PolicyStatus } from "@prisma/client";
 
 export const POLICY_STATUSES = ["SUBMITTED", "ISSUED", "CHARGEBACK"] as const;
@@ -83,9 +84,11 @@ export function timelineFromRows(rows: Pick<AnalyticsRow, "annualPremium" | "sub
     .map(([, v]) => v);
 }
 
-/** Single Production Timeline chart backing the whole analytics section. `agentId: null` means org-wide (no agent filter). */
+/** Single Production Timeline chart backing the whole analytics section.
+ *  `agentId: null` means org-wide; an array scopes to several agents at
+ *  once (a manager's direct reports), same as a single id scopes to one. */
 export async function computeProductionTimeline(
-  agentId: string | null,
+  agentId: AgentScope,
   range: DashboardRange,
   now: Date = new Date(),
   demoOverlay?: DemoOverlay,
@@ -93,8 +96,7 @@ export async function computeProductionTimeline(
   const { since } = windowFor(range, now);
   const policies = await db.policy.findMany({
     where: {
-      ...(agentId ? { agentId } : {}),
-      ...(demoOverlay ? { agentId: { notIn: demoOverlay.excludeAgentIds } } : {}),
+      ...agentScopeWhere(agentId, demoOverlay?.excludeAgentIds),
       ...(since ? { submittedAt: { gte: since } } : {}),
     },
     select: { annualPremium: true, submittedAt: true },
@@ -117,9 +119,9 @@ export function carrierFromRows(rows: Pick<AnalyticsRow, "annualPremium" | "carr
     .sort((a, b) => b.ap - a.ap);
 }
 
-/** Carrier Analytics: distribution, top carrier, avg premium per carrier. `agentId: null` means org-wide. */
+/** Carrier Analytics: distribution, top carrier, avg premium per carrier. `agentId: null` means org-wide (array scopes to several agents). */
 export async function computeCarrierAnalytics(
-  agentId: string | null,
+  agentId: AgentScope,
   range: DashboardRange,
   now: Date = new Date(),
   demoOverlay?: DemoOverlay,
@@ -127,8 +129,7 @@ export async function computeCarrierAnalytics(
   const { since } = windowFor(range, now);
   const policies = await db.policy.findMany({
     where: {
-      ...(agentId ? { agentId } : {}),
-      ...(demoOverlay ? { agentId: { notIn: demoOverlay.excludeAgentIds } } : {}),
+      ...agentScopeWhere(agentId, demoOverlay?.excludeAgentIds),
       ...(since ? { submittedAt: { gte: since } } : {}),
     },
     select: { annualPremium: true, carrier: true, submittedAt: true },
@@ -153,9 +154,9 @@ export function productFromRows(rows: Pick<AnalyticsRow, "annualPremium" | "prod
   });
 }
 
-/** Product Analytics: fixed product list/order, zero-filled when unused. `agentId: null` means org-wide. */
+/** Product Analytics: fixed product list/order, zero-filled when unused. `agentId: null` means org-wide (array scopes to several agents). */
 export async function computeProductAnalytics(
-  agentId: string | null,
+  agentId: AgentScope,
   range: DashboardRange,
   now: Date = new Date(),
   demoOverlay?: DemoOverlay,
@@ -163,8 +164,7 @@ export async function computeProductAnalytics(
   const { since } = windowFor(range, now);
   const policies = await db.policy.findMany({
     where: {
-      ...(agentId ? { agentId } : {}),
-      ...(demoOverlay ? { agentId: { notIn: demoOverlay.excludeAgentIds } } : {}),
+      ...agentScopeWhere(agentId, demoOverlay?.excludeAgentIds),
       ...(since ? { submittedAt: { gte: since } } : {}),
     },
     select: { annualPremium: true, product: true, submittedAt: true },
@@ -191,9 +191,9 @@ export function statusFromRows(rows: Pick<AnalyticsRow, "status" | "submittedAt"
   return { breakdown, conversionRate, total };
 }
 
-/** Policy Status Analytics: Submitted/Issued/Chargeback breakdown + conversion rate. `agentId: null` means org-wide. */
+/** Policy Status Analytics: Submitted/Issued/Chargeback breakdown + conversion rate. `agentId: null` means org-wide (array scopes to several agents). */
 export async function computePolicyStatusAnalytics(
-  agentId: string | null,
+  agentId: AgentScope,
   range: DashboardRange,
   now: Date = new Date(),
   demoOverlay?: DemoOverlay,
@@ -201,8 +201,7 @@ export async function computePolicyStatusAnalytics(
   const { since } = windowFor(range, now);
   const policies = await db.policy.findMany({
     where: {
-      ...(agentId ? { agentId } : {}),
-      ...(demoOverlay ? { agentId: { notIn: demoOverlay.excludeAgentIds } } : {}),
+      ...agentScopeWhere(agentId, demoOverlay?.excludeAgentIds),
       ...(since ? { submittedAt: { gte: since } } : {}),
     },
     select: { status: true, submittedAt: true },

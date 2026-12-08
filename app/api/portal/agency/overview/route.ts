@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
   const range: DashboardRange = DASHBOARD_RANGES.includes(rangeParam as DashboardRange)
     ? (rangeParam as DashboardRange)
     : "monthly";
+  const scopeParam = searchParams.get("scope");
 
   try {
     const userId = guard.session.user.id;
@@ -28,12 +29,20 @@ export async function GET(req: NextRequest) {
     // the database, and no one else's own view changes.
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: { name: true, profileImageUrl: true, demoModeEnabled: true, agencyDashboardEnabled: true },
+      select: { name: true, profileImageUrl: true, demoModeEnabled: true, agencyDashboardEnabled: true, role: true },
     });
 
     if (!user?.agencyDashboardEnabled) {
       return NextResponse.json({ error: "Agency Dashboard access has been turned off for this account" }, { status: 403 });
     }
+
+    // The "My Team" toggle is Manager-only — Admin sits above everyone in
+    // this org and always sees the whole agency, same as today, and a
+    // Manager with no direct reports has no "team" view to switch to.
+    const directReports =
+      user.role === "MANAGER" ? await db.user.findMany({ where: { managerId: userId }, select: { id: true } }) : [];
+    const canScopeToTeam = directReports.length > 0;
+    const scopeAgentIds = canScopeToTeam && scopeParam === "team" ? directReports.map((r) => r.id) : null;
 
     const demoPolicies = user?.demoModeEnabled ? generateDemoPolicies() : null;
     const agentName = user?.name ?? "Agent";
@@ -70,13 +79,13 @@ export async function GET(req: NextRequest) {
     const analyticsOverlay = demoPolicies ? { excludeAgentIds, rows: [...demoPolicies, ...agencyDemoPolicies] } : undefined;
 
     const [kpis, topProducers, recentActivity, timeline, carriers, products, statusAnalytics] = await Promise.all([
-      computeAgencyKpis(range, undefined, kpiOverlay),
-      computeTopProducers(range, undefined, 5, topProducerOverlay),
-      computeRecentActivity(8, recentActivityOverlay),
-      computeProductionTimeline(null, range, undefined, analyticsOverlay),
-      computeCarrierAnalytics(null, range, undefined, analyticsOverlay),
-      computeProductAnalytics(null, range, undefined, analyticsOverlay),
-      computePolicyStatusAnalytics(null, range, undefined, analyticsOverlay),
+      computeAgencyKpis(range, undefined, scopeAgentIds, kpiOverlay),
+      computeTopProducers(range, undefined, 5, scopeAgentIds, topProducerOverlay),
+      computeRecentActivity(8, scopeAgentIds, recentActivityOverlay),
+      computeProductionTimeline(scopeAgentIds, range, undefined, analyticsOverlay),
+      computeCarrierAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
+      computeProductAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
+      computePolicyStatusAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
     ]);
 
     return NextResponse.json({
@@ -84,6 +93,8 @@ export async function GET(req: NextRequest) {
       topProducers,
       recentActivity,
       analytics: { timeline, carriers, products, statusAnalytics },
+      canScopeToTeam,
+      appliedScope: scopeAgentIds ? "team" : "agency",
     });
   } catch (err) {
     console.error("GET /api/portal/agency/overview failed:", err);

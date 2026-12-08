@@ -22,16 +22,21 @@ function withTrend(value: number, previousValue: number | undefined) {
 export async function computeAgencyKpis(
   range: DashboardRange,
   now: Date = new Date(),
+  // A manager's direct reports, for the Agency Dashboard's "My Team"
+  // toggle — null (the default) keeps the existing whole-agency scope.
+  scopeAgentIds?: string[] | null,
   demoOverlay?: AgencyKpiDemoOverlay,
 ): Promise<AgencyKpiData> {
   const since = rangeSince(range, now);
   const prev = previousRangeWindow(range, now);
-  const activeAgentsPromise = db.user.count({ where: { active: true, role: { in: ["AGENT", "MANAGER", "ADMIN"] } } });
+  const activeAgentsPromise = scopeAgentIds
+    ? db.user.count({ where: { id: { in: scopeAgentIds }, active: true } })
+    : db.user.count({ where: { active: true, role: { in: ["AGENT", "MANAGER", "ADMIN"] } } });
 
   if (!demoOverlay) {
     const [current, previous, activeAgents] = await Promise.all([
-      metricsForWindow(null, since ? { gte: since } : {}),
-      prev ? metricsForWindow(null, { gte: prev.start, lt: prev.end }) : Promise.resolve(null),
+      metricsForWindow(scopeAgentIds ?? null, since ? { gte: since } : {}),
+      prev ? metricsForWindow(scopeAgentIds ?? null, { gte: prev.start, lt: prev.end }) : Promise.resolve(null),
       activeAgentsPromise,
     ]);
 
@@ -47,7 +52,9 @@ export async function computeAgencyKpis(
 
   const [realRows, activeAgents] = await Promise.all([
     db.policy.findMany({
-      where: { agentId: { notIn: demoOverlay.excludeAgentIds } },
+      where: {
+        agentId: { notIn: demoOverlay.excludeAgentIds, ...(scopeAgentIds ? { in: scopeAgentIds } : {}) },
+      },
       select: { annualPremium: true, submittedAt: true, status: true },
     }),
     activeAgentsPromise,
@@ -76,12 +83,18 @@ export async function computeTopProducers(
   range: DashboardRange,
   now: Date = new Date(),
   limit = 5,
+  // A manager's direct reports, for the Agency Dashboard's "My Team" toggle.
+  scopeAgentIds?: string[] | null,
   demoOverlay?: { agentIds: string[]; rows: TopProducerDemoRow[] },
 ): Promise<TopProducer[]> {
   const since = rangeSince(range, now);
   const excluded = demoOverlay ? new Set(demoOverlay.agentIds) : null;
   const policies = await db.policy.findMany({
-    where: { status: "ISSUED", agentId: { not: null }, ...(since ? { submittedAt: { gte: since } } : {}) },
+    where: {
+      status: "ISSUED",
+      agentId: scopeAgentIds ? { in: scopeAgentIds } : { not: null },
+      ...(since ? { submittedAt: { gte: since } } : {}),
+    },
     select: { annualPremium: true, agent: { select: { id: true, name: true, profileImageUrl: true } } },
   });
 
@@ -106,6 +119,7 @@ export async function computeTopProducers(
   if (demoOverlay) {
     for (const r of demoOverlay.rows) {
       if (r.status !== "ISSUED" || (since && r.submittedAt < since)) continue;
+      if (scopeAgentIds && !scopeAgentIds.includes(r.agentId)) continue;
       const entry = byAgent.get(r.agentId) ?? {
         id: r.agentId,
         name: r.agentName,
@@ -127,10 +141,20 @@ export async function computeTopProducers(
 /** Always the latest N org-wide, independent of the selected range — a "recent" feed that resets to empty on a narrow range would feel broken. */
 export async function computeRecentActivity(
   limit = 8,
+  // A manager's direct reports, for the Agency Dashboard's "My Team" toggle.
+  scopeAgentIds?: string[] | null,
   demoOverlay?: { agentIds: string[]; items: RecentActivityItem[] },
 ): Promise<RecentActivityItem[]> {
   const policies = await db.policy.findMany({
-    where: demoOverlay ? { agentId: { notIn: demoOverlay.agentIds } } : undefined,
+    where:
+      scopeAgentIds || demoOverlay
+        ? {
+            agentId: {
+              ...(scopeAgentIds ? { in: scopeAgentIds } : {}),
+              ...(demoOverlay ? { notIn: demoOverlay.agentIds } : {}),
+            },
+          }
+        : undefined,
     orderBy: { submittedAt: "desc" },
     take: limit,
     select: {
