@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Wallet, FileCheck2, FileX2, FileText, DollarSign, Users, ArrowUpRight, ArrowDownRight, LucideIcon } from "lucide-react";
+import { Wallet, FileCheck2, FileX2, FileText, DollarSign, Users, UserCheck, ArrowUpRight, ArrowDownRight, LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PremiumPanel } from "@/components/portal/dashboard/PremiumPanel";
 import { useCountUp } from "@/lib/useCountUp";
@@ -15,6 +15,7 @@ const KPI_ICONS: Record<AgencyKpiKey, LucideIcon> = {
   totalPoliciesSubmitted: FileText,
   avgCaseSize: DollarSign,
   activeAgents: Users,
+  activeWritingRatio: UserCheck,
 };
 
 // Same colors as the personal dashboard's KpiGrid for the metrics the two
@@ -27,6 +28,7 @@ const KPI_ACCENT: Record<AgencyKpiKey, KpiAccentColor> = {
   totalPoliciesSubmitted: "blue",
   avgCaseSize: "gold",
   activeAgents: "teal",
+  activeWritingRatio: "amber",
 };
 
 function DeltaBadge({ value, previousValue }: { value: number | undefined; previousValue: number | undefined }) {

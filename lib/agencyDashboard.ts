@@ -19,6 +19,19 @@ function withTrend(value: number, previousValue: number | undefined) {
   return previousValue !== undefined ? { value, previousValue } : { value };
 }
 
+/** Distinct agents among `rosterIds` who submitted at least one policy
+ *  within `submittedAtFilter` — the numerator for the Active Writing
+ *  Ratio tile. Undefined filter means no range floor (e.g. "all time"). */
+async function countWritingAgents(rosterIds: string[], submittedAtFilter?: { gte?: Date; lt?: Date }) {
+  if (rosterIds.length === 0) return 0;
+  const writers = await db.policy.findMany({
+    where: { agentId: { in: rosterIds }, ...(submittedAtFilter ? { submittedAt: submittedAtFilter } : {}) },
+    select: { agentId: true },
+    distinct: ["agentId"],
+  });
+  return writers.length;
+}
+
 export async function computeAgencyKpis(
   range: DashboardRange,
   now: Date = new Date(),
@@ -32,13 +45,25 @@ export async function computeAgencyKpis(
   const activeAgentsPromise = scopeAgentIds
     ? db.user.count({ where: { id: { in: scopeAgentIds }, active: true } })
     : db.user.count({ where: { active: true, role: { in: ["AGENT", "MANAGER", "ADMIN"] } } });
+  // "Total roster" for the Active Writing Ratio denominator — every agent
+  // scoped in, active or not, so an agency with a lot of inactive accounts
+  // sees that reflected in the ratio rather than it being silently excluded.
+  const rosterIdsPromise = scopeAgentIds
+    ? Promise.resolve(scopeAgentIds)
+    : db.user.findMany({ where: { role: { in: ["AGENT", "MANAGER", "ADMIN"] } }, select: { id: true } }).then((rows) => rows.map((r) => r.id));
 
   if (!demoOverlay) {
-    const [current, previous, activeAgents] = await Promise.all([
+    const [current, previous, activeAgents, rosterIds] = await Promise.all([
       metricsForWindow(scopeAgentIds ?? null, since ? { gte: since } : {}),
       prev ? metricsForWindow(scopeAgentIds ?? null, { gte: prev.start, lt: prev.end }) : Promise.resolve(null),
       activeAgentsPromise,
+      rosterIdsPromise,
     ]);
+    const [writingNow, writingPrev] = await Promise.all([
+      countWritingAgents(rosterIds, since ? { gte: since } : undefined),
+      prev ? countWritingAgents(rosterIds, { gte: prev.start, lt: prev.end }) : Promise.resolve(undefined),
+    ]);
+    const totalRoster = rosterIds.length;
 
     return {
       totalAnnualPremium: withTrend(current.submittedAP, previous?.submittedAP),
@@ -47,17 +72,22 @@ export async function computeAgencyKpis(
       totalPoliciesSubmitted: withTrend(current.submittedCount, previous?.submittedCount),
       avgCaseSize: withTrend(current.avgCaseSize, previous?.avgCaseSize),
       activeAgents: { value: activeAgents },
+      activeWritingRatio:
+        totalRoster > 0
+          ? withTrend(writingNow / totalRoster, writingPrev !== undefined ? writingPrev / totalRoster : undefined)
+          : { value: 0 },
     };
   }
 
-  const [realRows, activeAgents] = await Promise.all([
+  const [realRows, activeAgents, rosterIds] = await Promise.all([
     db.policy.findMany({
       where: {
         agentId: { notIn: demoOverlay.excludeAgentIds, ...(scopeAgentIds ? { in: scopeAgentIds } : {}) },
       },
-      select: { annualPremium: true, submittedAt: true, status: true },
+      select: { annualPremium: true, submittedAt: true, status: true, agentId: true },
     }),
     activeAgentsPromise,
+    rosterIdsPromise,
   ]);
   const merged = [
     ...realRows.map((r) => ({ annualPremium: Number(r.annualPremium), submittedAt: r.submittedAt, status: r.status })),
@@ -66,6 +96,21 @@ export async function computeAgencyKpis(
   const current = metricsFromRows(merged, since ? { gte: since } : {});
   const previous = prev ? metricsFromRows(merged, { gte: prev.start, lt: prev.end }) : null;
 
+  // Every demo-overlaid agent reads as actively writing (that's the point
+  // of the overlay); real writers come from realRows, scoped to the same
+  // window as every other current-period KPI above.
+  const rosterSet = new Set(rosterIds);
+  const realWriterIds = new Set(
+    realRows
+      .filter((r) => (since ? r.submittedAt >= since : true))
+      .map((r) => r.agentId)
+      .filter((id): id is string => !!id && rosterSet.has(id)),
+  );
+  for (const id of demoOverlay.excludeAgentIds) {
+    if (rosterSet.has(id)) realWriterIds.add(id);
+  }
+  const totalRoster = rosterIds.length;
+
   return {
     totalAnnualPremium: withTrend(current.submittedAP, previous?.submittedAP),
     totalIssuedPremium: withTrend(current.issuedAP, previous?.issuedAP),
@@ -73,6 +118,7 @@ export async function computeAgencyKpis(
     totalPoliciesSubmitted: withTrend(current.submittedCount, previous?.submittedCount),
     avgCaseSize: withTrend(current.avgCaseSize, previous?.avgCaseSize),
     activeAgents: { value: activeAgents },
+    activeWritingRatio: totalRoster > 0 ? { value: realWriterIds.size / totalRoster } : { value: 0 },
   };
 }
 
