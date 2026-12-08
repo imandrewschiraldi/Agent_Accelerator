@@ -1,6 +1,5 @@
 "use client";
 
-import { parseRevenue } from "@/lib/sheets/mapping";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -29,25 +28,12 @@ interface GridData {
   fetchedAt: string;
   canEdit: boolean;
   headers: string[];
-  fields: { revenue: number; timeInBusiness: number; phones: number[] };
   rows: Omit<GridRow, "index">[];
 }
 
-/** Months in business from text like "2 years", "18 mo", "1.5 yrs" or a start year "2019". */
-function monthsInBusiness(value: string): number | null {
-  const v = value.toLowerCase().trim();
-  if (!v) return null;
-  const year = /^(19|20)\d{2}$/.exec(v);
-  if (year) return (new Date().getFullYear() - Number(v)) * 12;
-  const m = /(\d+(?:\.\d+)?)\s*(y|yr|yrs|year|years|m|mo|mos|month|months)?/.exec(v);
-  if (!m) return null;
-  const n = Number(m[1]);
-  return m[2]?.startsWith("m") ? n : n * 12;
-}
+type View = { key: string; label: string; test: (r: GridRow) => boolean };
 
-type View = { key: string; label: string; test: (r: GridRow, d: GridData) => boolean; needs?: keyof GridData["fields"] };
-
-// Filters an MCA broker uses most, next to All.
+// The Outbound Leads filters.
 const VIEWS: View[] = [
   { key: "all", label: "All", test: () => true },
   { key: "interested", label: "Interested", test: (r) => r.sentiment === "positive" || r.sentiment === "interested" },
@@ -55,16 +41,6 @@ const VIEWS: View[] = [
   { key: "replied", label: "Replied", test: (r) => r.status === "replied" },
   { key: "no_reply", label: "No reply yet", test: (r) => r.status === "texted" },
   { key: "new", label: "Not texted", test: (r) => !r.status || r.status === "untexted" || r.status === "queued" },
-  {
-    key: "multi",
-    label: "2+ numbers",
-    needs: "phones",
-    test: (r, d) => d.fields.phones.filter((i) => (r.cells[i] ?? "").replace(/\D/g, "").length >= 10).length >= 2,
-  },
-  { key: "rev20", label: "$20k+/mo", needs: "revenue", test: (r, d) => (parseRevenue(r.cells[d.fields.revenue]) ?? 0) >= 20_000 },
-  { key: "rev50", label: "$50k+/mo", needs: "revenue", test: (r, d) => (parseRevenue(r.cells[d.fields.revenue]) ?? 0) >= 50_000 },
-  { key: "tib1", label: "1+ yr in business", needs: "timeInBusiness", test: (r, d) => (monthsInBusiness(r.cells[d.fields.timeInBusiness] ?? "") ?? 0) >= 12 },
-  { key: "opted_out", label: "Opted out", test: (r) => r.status === "opted_out" },
 ];
 
 const REFRESH_MS = 30_000;
@@ -167,7 +143,7 @@ export function DataGrid() {
     () =>
       (data?.rows ?? [])
         .map((r, index) => ({ ...r, index }))
-        .filter((r) => !data || (VIEWS.find((v) => v.key === view) ?? VIEWS[0]).test(r, data)),
+        .filter((r) => (VIEWS.find((v) => v.key === view) ?? VIEWS[0]).test(r)),
     [data, view],
   );
 
@@ -277,9 +253,9 @@ export function DataGrid() {
     );
   }
 
-  const views = VIEWS.filter((v) => !v.needs || !data || (v.needs === "phones" ? data.fields.phones.length >= 2 : data.fields[v.needs] >= 0));
+  const views = VIEWS;
   const indexed = (data?.rows ?? []).map((r, index) => ({ ...r, index }));
-  const counts = Object.fromEntries(views.map((v) => [v.key, data ? indexed.filter((r) => v.test(r, data)).length : 0]));
+  const counts = Object.fromEntries(views.map((v) => [v.key, indexed.filter((r) => v.test(r)).length]));
 
   return (
     <div className="space-y-3">
