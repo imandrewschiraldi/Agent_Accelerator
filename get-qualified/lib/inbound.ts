@@ -35,6 +35,8 @@ export interface SendbluePayload {
   error_message?: string | null;
   type?: string;
   media_url?: string | string[] | null;
+  /** Sendblue's own opt-out flag for this number. */
+  opted_out?: boolean;
   [key: string]: unknown;
 }
 
@@ -45,10 +47,36 @@ async function alert(orgId: string, agentId: string, contactId: string | null, k
 /** Outbound delivery updates from Sendblue. */
 export async function handleStatusCallback(p: SendbluePayload) {
   if (!p.message_handle) return;
-  await adminDb()
+  const { data: comm } = await adminDb()
     .from("communications")
     .update({ status: p.status ?? null, error: p.error_message ?? null })
-    .eq("provider_id", p.message_handle);
+    .eq("provider_id", p.message_handle)
+    .select("org_id, contact_id, phone_id, contact_phones(phone_e164)")
+    .maybeSingle();
+  // Sendblue says this number has opted out: block it here too.
+  if (p.opted_out === true && comm) {
+    const phone = (comm.contact_phones as { phone_e164?: string } | { phone_e164?: string }[] | null);
+    const e164 = Array.isArray(phone) ? phone[0]?.phone_e164 : phone?.phone_e164;
+    if (e164) await optOutNumber(comm.org_id as string, e164, comm.contact_id as string, "Opted out (reported by Sendblue)");
+  }
+}
+
+/**
+ * Last check before the AI answers: this inbound text is still the newest
+ * one (a later text gets its own, better-informed reply), nobody has texted
+ * the lead since it arrived, and the number isn't opted out. Stops double
+ * replies when a lead sends several texts in a row.
+ */
+async function stillMyTurn(contactId: string, inboundId: string, orgId: string, phone: string): Promise<boolean> {
+  const db = adminDb();
+  const { data: mine } = await db.from("communications").select("created_at").eq("id", inboundId).single();
+  if (!mine) return false;
+  const [{ data: newerIn }, { data: outSince }, { data: optOut }] = await Promise.all([
+    db.from("communications").select("id").eq("contact_id", contactId).eq("direction", "inbound").gt("created_at", mine.created_at).limit(1),
+    db.from("communications").select("id").eq("contact_id", contactId).eq("direction", "outbound").eq("type", "sms").gt("created_at", mine.created_at).limit(1),
+    db.from("opt_outs").select("phone_e164").eq("org_id", orgId).eq("phone_e164", phone).maybeSingle(),
+  ]);
+  return !newerIn?.length && !outSince?.length && !optOut;
 }
 
 /** Finds which agent's contact an inbound number belongs to. */
@@ -98,7 +126,7 @@ export async function handleInbound(p: SendbluePayload) {
   if (!org) return;
 
   // Idempotent: the same message_handle may be delivered more than once.
-  const { error: dupErr } = await db.from("communications").insert({
+  const { data: inbound, error: dupErr } = await db.from("communications").insert({
     org_id: org.id,
     agent_id: agent.id,
     contact_id: contact.id,
@@ -109,8 +137,14 @@ export async function handleInbound(p: SendbluePayload) {
     media_urls: mediaUrls.length ? mediaUrls : null,
     status: "RECEIVED",
     provider_id: p.message_handle ?? null,
-  });
-  if (dupErr?.code === "23505") return;
+  }).select("id").single();
+  if (dupErr?.code === "23505" || !inbound) return;
+
+  // Sendblue already treats this number as opted out: record it and stop.
+  if (p.opted_out === true) {
+    await optOutNumber(org.id, from, contact.id, "Opted out (reported by Sendblue)");
+    return;
+  }
 
   // Number waterfall lock: any reply stops all automated sequence texts.
   await haltContact(contact.id, "replied");
@@ -213,6 +247,8 @@ export async function handleInbound(p: SendbluePayload) {
   if (!creds) return;
   try {
     const draft = await writeReply({ agent, orgName: org.name, contact, history, billing: { agentId: agent.id, orgId: org.id }, slots });
+    // Another text arrived, someone replied, or they opted out while we were writing.
+    if (!(await stillMyTurn(contact.id, inbound.id as string, org.id, from))) return;
     const chosen = draft.book_slot_id ? slots.find((x) => x.id === draft.book_slot_id) : undefined;
     if (draft.book_slot_id && !chosen) {
       draft.hand_off = true;
@@ -235,6 +271,8 @@ export async function handleInbound(p: SendbluePayload) {
       await alert(org.id, agent.id, contact.id, "needs_human", `${contact.business_name || from}: ${draft.hand_off_reason}`);
       return;
     }
+    // Checked again unless a call was just booked (that confirmation must go out).
+    if (!booking && !(await stillMyTurn(contact.id, inbound.id as string, org.id, from))) return;
     const r = await sendText(creds, from, draft.reply.trim());
     await db.from("communications").insert({
       org_id: org.id, agent_id: agent.id, contact_id: contact.id, phone_id: match.id, type: "sms",

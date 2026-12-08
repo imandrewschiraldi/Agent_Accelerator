@@ -1,3 +1,4 @@
+import { tokenMatches } from "@/lib/webhook-auth";
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/supabase/admin";
 import { toE164 } from "@/lib/phone";
@@ -25,7 +26,7 @@ function findPhones(value: unknown, key = "", out: string[] = []): string[] {
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  if (!process.env.BOOKING_WEBHOOK_SECRET || url.searchParams.get("token") !== process.env.BOOKING_WEBHOOK_SECRET) {
+  if (!tokenMatches(url.searchParams.get("token"), process.env.BOOKING_WEBHOOK_SECRET)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const agentId = url.searchParams.get("agent");

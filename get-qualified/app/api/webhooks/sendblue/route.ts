@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { tokenMatches } from "@/lib/webhook-auth";
 import { handleCallLog, handleInbound, handleStatusCallback, type SendbluePayload } from "@/lib/inbound";
 
 export const maxDuration = 300;
@@ -6,7 +7,7 @@ export const maxDuration = 300;
 // Configure in Sendblue as https://<app>/api/webhooks/sendblue?token=<SENDBLUE_WEBHOOK_SECRET>
 export async function POST(request: Request) {
   const token = new URL(request.url).searchParams.get("token");
-  if (!process.env.SENDBLUE_WEBHOOK_SECRET || token !== process.env.SENDBLUE_WEBHOOK_SECRET) {
+  if (!tokenMatches(token, process.env.SENDBLUE_WEBHOOK_SECRET)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const payload = (await request.json().catch(() => null)) as SendbluePayload | null;

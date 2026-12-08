@@ -145,6 +145,39 @@ review how consent is collected for bought leads.
 - Texts only go out 8 AM–8 PM in the lead's state's time zone (configurable in Admin).
 - The AI never promises approval, amounts or rates, and admits it is an assistant if sincerely asked.
 
+## Sendblue: live loop and building with Claude Code
+
+**Live loop (the app).** Sendblue posts every inbound text and every delivery update to
+`/api/webhooks/sendblue?token=…` (checked in constant time against `SENDBLUE_WEBHOOK_SECRET`). The
+route answers 200 at once and does the work afterwards:
+
+- **No double processing:** each message is stored under Sendblue's `message_handle`, which is unique
+  in the database, so a redelivered webhook is ignored.
+- **No double replies:** just before the AI answers, it checks that this is still the lead's newest
+  text, that nobody has texted them since, and that the number isn't opted out. If a lead sends three
+  texts in a row, they get one reply, written with all three in view.
+- **Opt-outs everywhere:** stop words and negative replies opt the number out company-wide, and so does
+  Sendblue's own `opted_out` flag on inbound messages and delivery updates. Every path that sends (the
+  campaign queue, AI replies, manual inbox texts, payment notices) checks the opt-out list first; the only exception is the one
+  confirmation sent after an explicit stop request.
+- **Texting hours:** campaign texts only go out in the campaign's hours and days, inside the company's
+  legal window, in each lead's own time zone. AI replies answer a text the lead just sent.
+
+**Building with Claude Code (optional).** Sendblue's official MCP server (`sendblue-mcp`, from
+Sendblue's own repository) lets Claude Code read live threads, check delivery statuses, run number
+lookups and inspect webhooks while you build. Add it read-only, so Claude Code can look but can't text
+anyone outside the app's opt-out and hours checks. Put the keys in your shell environment, not in a file:
+
+```bash
+claude mcp add sendblue --scope user --env SENDBLUE_API_API_KEY="$SENDBLUE_API_API_KEY" --env SENDBLUE_API_API_SECRET="$SENDBLUE_API_API_SECRET" -- npx -y sendblue-mcp@2.1.0 --client=claude-code --operation=read
+```
+
+Read-only gives these tools: list and retrieve messages, message status, number lookups, contacts,
+and webhook settings. To fire test texts, send them from the app's inbox to your own number instead,
+so they're logged and go through the same guards. If you ever enable the write tools
+(drop `--operation=read`), only text numbers you own: the MCP talks to Sendblue directly and does not
+see this app's opt-out list or texting hours.
+
 ## Notes
 
 - Sendblue and Twilio credentials are AES-256-GCM encrypted in `agent_secrets`, which has no RLS
