@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { HierarchyAgentDrilldown } from "@/components/portal/HierarchyAgentDrilldown";
 
 type HierarchyUser = {
   id: string;
@@ -19,6 +20,7 @@ export function HierarchyAdminPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [drilldownId, setDrilldownId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/hierarchy")
@@ -60,10 +62,14 @@ export function HierarchyAdminPanel() {
   function AgentRow({ agent }: { agent: HierarchyUser }) {
     return (
       <div className="flex items-center justify-between gap-4 py-2">
-        <div className="min-w-0">
+        <button
+          type="button"
+          onClick={() => setDrilldownId(agent.id)}
+          className="min-w-0 text-left hover:underline"
+        >
           <p className="truncate text-sm text-white">{agent.name}</p>
           <p className="truncate text-xs text-muted">{agent.email}</p>
-        </div>
+        </button>
         <div className="flex shrink-0 items-center gap-2">
           <Select
             className="w-44 py-1 text-xs"
@@ -106,15 +112,24 @@ export function HierarchyAdminPanel() {
             return (
               <div key={manager.id} className="rounded-[10px] border border-border p-3">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      {manager.name}
-                      {manager.role === "ADMIN" && <span className="text-muted"> (Admin)</span>}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {manager.email} · {downline.length} agent{downline.length === 1 ? "" : "s"}
-                    </p>
-                  </div>
+                  {manager.role === "MANAGER" ? (
+                    <button type="button" onClick={() => setDrilldownId(manager.id)} className="text-left hover:underline">
+                      <p className="text-sm font-semibold text-white">{manager.name}</p>
+                      <p className="text-xs text-muted">
+                        {manager.email} · {downline.length} agent{downline.length === 1 ? "" : "s"}
+                      </p>
+                    </button>
+                  ) : (
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        {manager.name}
+                        <span className="text-muted"> (Admin)</span>
+                      </p>
+                      <p className="text-xs text-muted">
+                        {manager.email} · {downline.length} agent{downline.length === 1 ? "" : "s"}
+                      </p>
+                    </div>
+                  )}
                   {/* Admin status isn't managed through this panel, so there's
                       no equivalent "demote" action for an admin supervisor. */}
                   {manager.role === "MANAGER" && (
@@ -156,6 +171,8 @@ export function HierarchyAdminPanel() {
           </div>
         )}
       </Card>
+
+      {drilldownId && <HierarchyAgentDrilldown agentId={drilldownId} onClose={() => setDrilldownId(null)} />}
     </div>
   );
 }

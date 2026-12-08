@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
+import { logCommissionLevelChange } from "@/lib/commissionLevelHistory";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireAdmin();
@@ -46,6 +47,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "You can't deactivate your own account." }, { status: 400 });
   }
 
+  const existing = compLevel !== undefined ? await db.user.findUnique({ where: { id }, select: { compLevel: true } }) : null;
+
   const agent = await db.user.update({
     where: { id, role: { in: ["AGENT", "ADMIN"] } },
     data: {
@@ -77,6 +80,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       f90CompletedSteps: true,
     },
   });
+
+  if (compLevel !== undefined && existing) {
+    await logCommissionLevelChange(id, existing.compLevel, compLevel, guard.session.user.id);
+  }
 
   return NextResponse.json({ agent });
 }

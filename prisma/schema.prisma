@@ -220,6 +220,8 @@ model User {
   automationRulesCreated AutomationRule[]               @relation("AutomationRulesCreated")
   carrierWritingNumbers  AgentCarrierWritingNumber[]
   commissionImportPresets CommissionImportPreset[]
+  commissionLevelHistory CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryForUser")
+  commissionLevelChangesMade CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
 
   @@map("users")
 }
@@ -1112,6 +1114,25 @@ model CommissionImportPreset {
   updatedAt         DateTime @updatedAt
 
   @@map("commission_import_presets")
+}
+
+/// Audit trail for User.compLevel changes — the Hierarchy page's
+/// interactive drill-down (an admin or a manager editing one of their
+/// direct reports' commission level) and the admin Agents page both write
+/// through this, so there's one clean paper trail matching the agent's
+/// Pinnacle Agent Form no matter which screen the edit came from.
+model CommissionLevelChangeHistory {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation("CommissionLevelHistoryForUser", fields: [userId], references: [id], onDelete: Cascade)
+  fromCompLevel String?
+  toCompLevel   String?
+  changedById   String?
+  changedBy     User?    @relation("CommissionLevelHistoryChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("commission_level_change_history")
 }
 
 /// One rated plan under a carrier (e.g. Americo "HMS 125"), carrying how
