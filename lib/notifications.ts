@@ -21,6 +21,7 @@ export type NotificationRecord = {
     zeroProductionNames?: string[];
     milestone?: number;
   };
+  // F90_STALLED reuses `day` above; BOOK_SCRUB_REMINDER carries no payload.
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
   // by BIG_DEAL_SUBMITTED/AUTOMATION_RULE respectively).
   read: boolean;
@@ -75,6 +76,12 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "PREMIUM_MILESTONE") {
     return `You've crossed $${(n.payload?.milestone ?? 0).toLocaleString()} in issued premium!`;
   }
+  if (n.type === "F90_STALLED") {
+    return `No onboarding progress in ${n.payload?.day ?? 3}+ days — pick up where you left off on your First 90 Days.`;
+  }
+  if (n.type === "BOOK_SCRUB_REMINDER") {
+    return "Take a few minutes to scrub your Book of Business before the weekend — follow up on stale leads and clear anything stuck.";
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -89,19 +96,25 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "AUTOMATION_RULE") {
     if (n.payload?.leadId) return `/agent/leads/${n.payload.leadId}`;
-    if (n.payload?.policyId) return `/agent/book-of-business`;
+    if (n.payload?.policyId) return `/book-of-business`;
   }
   if (n.type === "COMPLIANCE_NUDGE" || n.type === "COMPLIANCE_EXPIRING") {
     return "/profile";
   }
   if (n.type === "ANNUITY_CROSS_SELL") {
-    return "/agent/book-of-business";
+    return "/book-of-business";
   }
   if (n.type === "DOWNLINE_DIGEST") {
     return "/hierarchy";
   }
   if (n.type === "PREMIUM_MILESTONE") {
     return "/dashboard";
+  }
+  if (n.type === "F90_STALLED") {
+    return "/f90";
+  }
+  if (n.type === "BOOK_SCRUB_REMINDER") {
+    return "/book-of-business";
   }
   return null;
 }

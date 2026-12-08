@@ -37,6 +37,6 @@ export async function notifyManagerOfBigDeal(policy: Policy) {
   await sendPushToUser(agent.managerId, {
     title: "Big Deal Submitted",
     body: `${agentName} just submitted a $${annualPremium.toLocaleString()} AP policy for ${policy.clientName}`,
-    url: "/agent/book-of-business",
+    url: "/book-of-business",
   });
 }

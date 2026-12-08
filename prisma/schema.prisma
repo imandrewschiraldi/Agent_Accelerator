@@ -33,6 +33,8 @@ enum NotificationType {
   ANNUITY_CROSS_SELL
   DOWNLINE_DIGEST
   PREMIUM_MILESTONE
+  F90_STALLED
+  BOOK_SCRUB_REMINDER
 }
 
 enum LeadType {
@@ -141,6 +143,12 @@ model User {
   /// admin-editable, so a plain string array is enough; no separate step
   /// table needed.
   f90CompletedSteps      String[]  @default([])
+  /// Set to now() every time a NEW step is checked off (not on uncheck) —
+  /// the one per-agent timestamp the 72-hour stalled-onboarding nudge
+  /// (lib/complianceCheck.ts) measures inactivity against. Null until the
+  /// first step is ever completed, in which case f90EnrolledAt is used as
+  /// the baseline instead.
+  f90LastStepCompletedAt DateTime?
   /// Uploaded compliance document URLs for the F90 roadmap's Phase 1/2
   /// upload nodes (Blob storage, public-access URL — same trust model as
   /// every other upload in this app, e.g. profile pictures). Null until

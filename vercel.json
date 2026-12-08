@@ -39,6 +39,10 @@
     {
       "path": "/api/cron/downline-digest",
       "schedule": "0 13 * * 1"
+    },
+    {
+      "path": "/api/cron/book-scrub-reminder",
+      "schedule": "0 15 * * 5"
     }
   ]
 }

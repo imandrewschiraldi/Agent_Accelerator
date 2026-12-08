@@ -100,7 +100,7 @@ export async function transitionDueAnnualReviews() {
     await sendPushToUser(policy.agentId, {
       title: "Annuity Cross-Sell Candidate",
       body: `${policy.clientName} is due for their annual review and is age ${age}+ — a good fit to discuss an annuity.`,
-      url: "/agent/book-of-business",
+      url: "/book-of-business",
     });
     annuityCandidatesFlagged++;
   }

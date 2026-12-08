@@ -1,6 +1,7 @@
 import { differenceInCalendarDays } from "date-fns";
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
+import { F90_TOTAL_STEPS } from "@/lib/f90Content";
 
 // Exact-day matches (not >=) so a once-daily cron fires each nudge/warning
 // exactly once per agent per milestone, instead of every day from that
@@ -9,6 +10,7 @@ import { sendPushToUser } from "@/lib/push";
 // state transition.
 const ONBOARDING_NUDGE_DAYS = [7, 14];
 const EXPIRATION_WARNING_DAYS_OUT = 30;
+const F90_STALL_DAYS = 3; // 72 hours
 
 /** Day 7 & Day 14 after F90 enrollment: if the agent still has zero carrier
  *  writing numbers on file, nudge them to add some on Profile. */
@@ -79,6 +81,38 @@ export async function runComplianceExpirationWarnings(now: Date = new Date()) {
       });
       sent++;
     }
+  }
+  return { sent };
+}
+
+/** Nudges an enrolled-but-not-finished F90 agent who hasn't checked off a
+ *  new step in 72+ hours — measured from f90LastStepCompletedAt, falling
+ *  back to f90EnrolledAt for someone who's never completed a single step.
+ *  Repeats every 3 days of continued inactivity (not just once) so a
+ *  genuinely stalled agent keeps getting nudged, but not daily. */
+export async function runF90StalledOnboardingNudge(now: Date = new Date()) {
+  const candidates = await db.user.findMany({
+    where: { f90EnrolledAt: { not: null }, active: true },
+    select: { id: true, f90EnrolledAt: true, f90LastStepCompletedAt: true, f90CompletedSteps: true },
+  });
+
+  let sent = 0;
+  for (const user of candidates) {
+    if (user.f90CompletedSteps.length >= F90_TOTAL_STEPS) continue; // already finished
+
+    const lastActivity = user.f90LastStepCompletedAt ?? user.f90EnrolledAt!;
+    const daysStalled = differenceInCalendarDays(now, lastActivity);
+    if (daysStalled <= 0 || daysStalled % F90_STALL_DAYS !== 0) continue;
+
+    await db.notification.create({
+      data: { userId: user.id, type: "F90_STALLED", payload: { day: daysStalled } },
+    });
+    await sendPushToUser(user.id, {
+      title: "Pick Up Your First 90 Days",
+      body: `No onboarding progress in ${daysStalled}+ days — pick up where you left off.`,
+      url: "/f90",
+    });
+    sent++;
   }
   return { sent };
 }

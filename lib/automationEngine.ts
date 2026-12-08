@@ -95,7 +95,7 @@ async function applyAction(rule: AutomationRule, ref: RecordRef, context: Record
     await sendPushToUser(userId, {
       title: rule.name,
       body: message,
-      url: ref.leadId ? `/agent/leads/${ref.leadId}` : "/agent/book-of-business",
+      url: ref.leadId ? `/agent/leads/${ref.leadId}` : "/book-of-business",
     });
   }
 }

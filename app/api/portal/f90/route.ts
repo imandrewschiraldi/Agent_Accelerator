@@ -30,13 +30,19 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  const isNewCompletion = completed && !user.f90CompletedSteps.includes(stepKey);
   const nextSteps = completed
     ? Array.from(new Set([...user.f90CompletedSteps, stepKey]))
     : user.f90CompletedSteps.filter((k) => k !== stepKey);
 
   const updated = await db.user.update({
     where: { id: userId },
-    data: { f90CompletedSteps: nextSteps },
+    data: {
+      f90CompletedSteps: nextSteps,
+      // Only forward progress resets the stalled-onboarding clock — an
+      // uncheck doesn't look like new activity.
+      ...(isNewCompletion ? { f90LastStepCompletedAt: new Date() } : {}),
+    },
     select: { f90CompletedSteps: true },
   });
 
