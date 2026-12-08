@@ -29,18 +29,5 @@ alter table public.communications
   add column ai_summary text,
   add column media_urls text[];
 
--- Live transcription arrives in pieces; they're joined when the call ends.
-create table public.call_transcript_lines (
-  id bigint generated always as identity primary key,
-  communication_id uuid not null references public.communications (id) on delete cascade,
-  seq int not null,
-  speaker text not null,
-  text text not null,
-  created_at timestamptz not null default now(),
-  unique (communication_id, seq, speaker)
-);
--- Service role only: no policies, so agents can't read it directly.
-alter table public.call_transcript_lines enable row level security;
-
 -- Meetings the AI booked, so the same slot isn't booked twice.
 alter table public.calendar_events add column google_event_id text;

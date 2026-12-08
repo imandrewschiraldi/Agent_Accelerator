@@ -59,7 +59,7 @@ export default async function AiAgentPage({ searchParams }: { searchParams: Prom
                   ["ai_move_stages", agent.ai_move_stages, "Move stages automatically", "Contacted when they reply; Statements Requested when they agree to send them."],
                   ["ai_create_tasks", agent.ai_create_tasks, "Callback tasks from texts", "\u201cCall me Thursday after 2\u201d becomes a task at that time."],
                   ["ai_read_statements", agent.ai_read_statements, "Read bank statements", "Averages deposits and daily balance, counts NSFs and existing funders from uploaded or texted statements."],
-                  ["ai_call_summaries", agent.ai_call_summaries, "Call summaries", "Transcribes browser calls live (extra Twilio cost) and writes a summary and next steps."],
+                  ["ai_call_summaries", agent.ai_call_summaries, "Call summaries", "When Sendblue sends a call transcript, writes a summary and next steps. Calls aren\u2019t transcribed otherwise."],
                 ] as const
               ).map(([name, on, label, hint]) => (
                 <label key={name} className="flex items-start gap-2 text-sm">
@@ -71,8 +71,7 @@ export default async function AiAgentPage({ searchParams }: { searchParams: Prom
                 </label>
               ))}
               <p className="text-xs text-muted">
-                Texted files are always saved to the lead&apos;s document vault. Recording or transcribing calls may need the
-                other person&apos;s consent in your state.
+                Texted files are always saved to the lead&apos;s document vault.
               </p>
             </div>
             <div className="space-y-4">

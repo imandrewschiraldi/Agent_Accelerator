@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/login", "/api/webhooks", "/api/cron", "/api/twilio/voice", "/api/twilio/status", "/api/twilio/transcription"];
+const PUBLIC_PATHS = ["/login", "/api/webhooks", "/api/cron", "/api/twilio/voice", "/api/twilio/status"];
 
 export async function proxy(request: NextRequest) {
   // Passes the path on so the app layout can tell which page it's rendering.

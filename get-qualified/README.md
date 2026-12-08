@@ -65,14 +65,12 @@ Set per agent on **AI Agent → Automations**. Each is on by default except book
 | Read bank statements | PDFs and photos in Bank Statements or Other are read by Claude: deposits, average daily balance, NSFs, existing funders, warning flags. Fills the underwriting numbers and alerts you. | Shown per file in the vault. Always verify before submitting to lenders. |
 | Statements by text | Files a lead texts (iMessage/MMS) are saved to their document vault and then read. | Always on. |
 | Book calls in the chat | Offers open times from the agent's Google Calendar and books the one the lead picks, instead of sending the booking link. Then pauses the AI, tags Booked, stops the drip and alerts you. | Rechecks the calendar before booking; falls back to the link if the calendar fails. |
-| Call summaries | Browser calls are transcribed live by Twilio, then summarized with next steps; facts, stage and callback are applied as above. | Calls under 8 words are skipped. |
+| Call summaries | When a Sendblue call log arrives with a transcript, it is summarized with next steps; facts, stage and callback are applied as above. We don't transcribe calls ourselves (no Twilio transcription). | Calls under 8 words are skipped. |
 
 **Calendar setup (per agent):** the company's Google service account needs the **Google Calendar API**
 enabled in Google Cloud. The agent shares their calendar with the service account email ("Make changes
 to events"), enters the calendar ID (usually their Gmail address) and turns booking on. It's tested on save.
 
-**Call transcription** is billed by Twilio per minute, on top of the call. Some states require
-everyone's consent to record or transcribe a call; tell the lead at the start of the call.
 
 ## How the day runs
 
