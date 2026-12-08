@@ -11,11 +11,23 @@ export async function PATCH(
 
   const { id } = await params;
   const body = await req.json();
-  const { title, description, thumbnailUrl } = body as {
+  const { title, description, thumbnailUrl, isAnnuityReadinessModule } = body as {
     title?: string;
     description?: string;
     thumbnailUrl?: string;
+    isAnnuityReadinessModule?: boolean;
   };
+
+  // At most one module should carry this flag — picking a new one for a
+  // module clears it off whichever module had it before, so there's never
+  // ambiguity about which module's completion fires the Annuity Readiness
+  // notification (lib/complianceCheck.ts).
+  if (isAnnuityReadinessModule === true) {
+    await db.trainingModule.updateMany({
+      where: { isAnnuityReadinessModule: true, id: { not: id } },
+      data: { isAnnuityReadinessModule: false },
+    });
+  }
 
   const module_ = await db.trainingModule.update({
     where: { id },
@@ -25,6 +37,7 @@ export async function PATCH(
       ...(thumbnailUrl !== undefined
         ? { thumbnailUrl: thumbnailUrl || null }
         : {}),
+      ...(isAnnuityReadinessModule !== undefined ? { isAnnuityReadinessModule } : {}),
     },
   });
 

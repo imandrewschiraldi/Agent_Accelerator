@@ -22,6 +22,9 @@ export async function GET() {
       residentState: true,
       timeZone: true,
       demoModeEnabled: true,
+      licenseExpiresAt: true,
+      eoExpiresAt: true,
+      amlExpiresAt: true,
       createdAt: true,
       vaultEnabled: true,
       vaultAccessStartedAt: true,
@@ -63,14 +66,25 @@ export async function PATCH(req: NextRequest) {
   if ("error" in guard) return guard.error;
 
   const body = await req.json();
-  const { licensedStates, npn, residentState, timeZone, demoModeEnabled } =
-    body as {
-      licensedStates?: string[];
-      npn?: string | null;
-      residentState?: string | null;
-      timeZone?: string | null;
-      demoModeEnabled?: boolean;
-    };
+  const {
+    licensedStates,
+    npn,
+    residentState,
+    timeZone,
+    demoModeEnabled,
+    licenseExpiresAt,
+    eoExpiresAt,
+    amlExpiresAt,
+  } = body as {
+    licensedStates?: string[];
+    npn?: string | null;
+    residentState?: string | null;
+    timeZone?: string | null;
+    demoModeEnabled?: boolean;
+    licenseExpiresAt?: string | null;
+    eoExpiresAt?: string | null;
+    amlExpiresAt?: string | null;
+  };
 
   if (timeZone) {
     try {
@@ -80,6 +94,21 @@ export async function PATCH(req: NextRequest) {
     } catch {
       return NextResponse.json({ error: "Invalid time zone" }, { status: 400 });
     }
+  }
+
+  function parseExpiration(raw: string | null | undefined): { value: Date | null | undefined; error?: string } {
+    if (raw === undefined) return { value: undefined };
+    if (raw === null || raw === "") return { value: null };
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return { value: undefined, error: "Invalid expiration date" };
+    return { value: date };
+  }
+  const parsedLicense = parseExpiration(licenseExpiresAt);
+  const parsedEo = parseExpiration(eoExpiresAt);
+  const parsedAml = parseExpiration(amlExpiresAt);
+  const expirationError = parsedLicense.error ?? parsedEo.error ?? parsedAml.error;
+  if (expirationError) {
+    return NextResponse.json({ error: expirationError }, { status: 400 });
   }
 
   // Comp level and role are admin-only (set via /api/admin/agents/[id]) and
@@ -97,6 +126,9 @@ export async function PATCH(req: NextRequest) {
         : {}),
       ...(timeZone !== undefined ? { timeZone: timeZone || null } : {}),
       ...(demoModeEnabled !== undefined ? { demoModeEnabled } : {}),
+      ...(parsedLicense.value !== undefined ? { licenseExpiresAt: parsedLicense.value } : {}),
+      ...(parsedEo.value !== undefined ? { eoExpiresAt: parsedEo.value } : {}),
+      ...(parsedAml.value !== undefined ? { amlExpiresAt: parsedAml.value } : {}),
     },
     select: {
       id: true,
@@ -112,6 +144,9 @@ export async function PATCH(req: NextRequest) {
       demoModeEnabled: true,
       agencyDashboardEnabled: true,
       recruitingRadarEnabled: true,
+      licenseExpiresAt: true,
+      eoExpiresAt: true,
+      amlExpiresAt: true,
     },
   });
 

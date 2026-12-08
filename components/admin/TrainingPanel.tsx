@@ -68,6 +68,7 @@ type Module = {
   description: string | null;
   thumbnailUrl: string | null;
   order: number;
+  isAnnuityReadinessModule: boolean;
   chapters: Chapter[];
 };
 
@@ -1124,6 +1125,7 @@ export function TrainingPanel({
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editThumbnailUrl, setEditThumbnailUrl] = useState<string | null>(null);
+  const [editIsAnnuityReadinessModule, setEditIsAnnuityReadinessModule] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor),
@@ -1156,7 +1158,12 @@ export function TrainingPanel({
 
   async function updateModule(
     id: string,
-    data: { title: string; description: string; thumbnailUrl: string | null },
+    data: {
+      title: string;
+      description: string;
+      thumbnailUrl: string | null;
+      isAnnuityReadinessModule: boolean;
+    },
   ) {
     await fetch(`/api/admin/training/modules/${id}`, {
       method: "PATCH",
@@ -1393,6 +1400,14 @@ export function TrainingPanel({
                   url={editThumbnailUrl}
                   onChange={setEditThumbnailUrl}
                 />
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={editIsAnnuityReadinessModule}
+                    onChange={(e) => setEditIsAnnuityReadinessModule(e.target.checked)}
+                  />
+                  Completing this module fires the Annuity Readiness notification
+                </label>
                 <div className="flex gap-2">
                   <Button
                     variant="secondary"
@@ -1401,6 +1416,7 @@ export function TrainingPanel({
                         title: editTitle,
                         description: editDescription,
                         thumbnailUrl: editThumbnailUrl,
+                        isAnnuityReadinessModule: editIsAnnuityReadinessModule,
                       });
                       setEditingModuleId(null);
                     }}
@@ -1427,7 +1443,14 @@ export function TrainingPanel({
                     />
                   )}
                   <div className="min-w-0">
-                    <CardTitle>{module_.title}</CardTitle>
+                    <CardTitle>
+                      {module_.title}
+                      {module_.isAnnuityReadinessModule && (
+                        <span className="ml-2 rounded bg-copper-gradient-10 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-copper uppercase">
+                          Annuity Readiness
+                        </span>
+                      )}
+                    </CardTitle>
                     {module_.description && (
                       <p className="mt-1 text-sm text-muted">
                         {module_.description}
@@ -1455,6 +1478,7 @@ export function TrainingPanel({
                       setEditTitle(module_.title);
                       setEditDescription(module_.description ?? "");
                       setEditThumbnailUrl(module_.thumbnailUrl);
+                      setEditIsAnnuityReadinessModule(module_.isAnnuityReadinessModule);
                     }}
                   >
                     Edit

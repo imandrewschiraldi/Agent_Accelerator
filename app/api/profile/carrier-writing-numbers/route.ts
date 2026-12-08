@@ -25,7 +25,7 @@ export async function GET() {
   const entries = await db.agentCarrierWritingNumber.findMany({
     where: { userId: guard.session.user.id },
     orderBy: { carrier: { name: "asc" } },
-    select: { id: true, writingNumber: true, carrier: { select: { id: true, name: true } } },
+    select: { id: true, writingNumber: true, wholesaler: true, carrier: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json({ entries });
@@ -39,10 +39,15 @@ export async function POST(req: NextRequest) {
   if ("error" in guard) return guard.error;
 
   const body = await req.json().catch(() => null);
-  const { carrierId, writingNumber } = (body ?? {}) as { carrierId?: string; writingNumber?: string };
+  const { carrierId, writingNumber, wholesaler } = (body ?? {}) as {
+    carrierId?: string;
+    writingNumber?: string;
+    wholesaler?: string | null;
+  };
 
   if (!carrierId) return NextResponse.json({ error: "Pick a carrier." }, { status: 400 });
   const cleaned = writingNumber?.trim() ?? "";
+  const cleanedWholesaler = wholesaler?.trim() || null;
 
   const error = writingNumberError(cleaned);
   if (error) return NextResponse.json({ error }, { status: 400 });
@@ -52,9 +57,9 @@ export async function POST(req: NextRequest) {
 
   const entry = await db.agentCarrierWritingNumber.upsert({
     where: { userId_carrierId: { userId: guard.session.user.id, carrierId } },
-    create: { userId: guard.session.user.id, carrierId, writingNumber: cleaned },
-    update: { writingNumber: cleaned },
-    select: { id: true, writingNumber: true, carrier: { select: { id: true, name: true } } },
+    create: { userId: guard.session.user.id, carrierId, writingNumber: cleaned, wholesaler: cleanedWholesaler },
+    update: { writingNumber: cleaned, wholesaler: cleanedWholesaler },
+    select: { id: true, writingNumber: true, wholesaler: true, carrier: { select: { id: true, name: true } } },
   });
 
   return NextResponse.json({ entry }, { status: 201 });

@@ -18,6 +18,13 @@ import { togglePageLayoutBetaAction } from "@/lib/actions/pageLayoutBeta";
 
 const PIN_PATTERN = /^\d{4}$/;
 
+/** ISO datetime from the server -> the yyyy-mm-dd shape <input type="date">
+ *  expects, or "" for null/undefined. */
+function toDateInputValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return iso.slice(0, 10);
+}
+
 type Profile = {
   id: string;
   name: string;
@@ -30,6 +37,9 @@ type Profile = {
   residentState: string | null;
   timeZone: string | null;
   demoModeEnabled: boolean;
+  licenseExpiresAt: string | null;
+  eoExpiresAt: string | null;
+  amlExpiresAt: string | null;
 };
 
 export function ProfilePanel() {
@@ -64,12 +74,19 @@ export function ProfilePanel() {
 
   const [carriers, setCarriers] = useState<{ id: string; name: string }[]>([]);
   const [writingEntries, setWritingEntries] = useState<
-    { id: string; writingNumber: string; carrier: { id: string; name: string } }[]
+    { id: string; writingNumber: string; wholesaler: string | null; carrier: { id: string; name: string } }[]
   >([]);
   const [selectedCarrierId, setSelectedCarrierId] = useState("");
   const [writingNumberInput, setWritingNumberInput] = useState("");
+  const [wholesalerInput, setWholesalerInput] = useState("");
   const [savingWritingNumber, setSavingWritingNumber] = useState(false);
   const [writingNumberError, setWritingNumberError] = useState<string | null>(null);
+
+  const [editLicenseExpiresAt, setEditLicenseExpiresAt] = useState("");
+  const [editEoExpiresAt, setEditEoExpiresAt] = useState("");
+  const [editAmlExpiresAt, setEditAmlExpiresAt] = useState("");
+  const [savingCompliance, setSavingCompliance] = useState(false);
+  const [complianceMessage, setComplianceMessage] = useState<string | null>(null);
 
   const [togglingDemoMode, setTogglingDemoMode] = useState(false);
   // Agency-wide now (see lib/actions/pageLayoutBeta.ts), not part of this
@@ -87,6 +104,9 @@ export function ProfilePanel() {
         setEditNpn(data.profile?.npn ?? "");
         setEditResidentState(data.profile?.residentState ?? "");
         setEditTimeZone(data.profile?.timeZone ?? "");
+        setEditLicenseExpiresAt(toDateInputValue(data.profile?.licenseExpiresAt));
+        setEditEoExpiresAt(toDateInputValue(data.profile?.eoExpiresAt));
+        setEditAmlExpiresAt(toDateInputValue(data.profile?.amlExpiresAt));
         setPageLayoutBetaEnabled(Boolean(data.profile?.pageLayoutBetaEnabled));
         setHasGoldenInfoPin(Boolean(data.profile?.hasGoldenInfoPin));
       });
@@ -119,15 +139,42 @@ export function ProfilePanel() {
     const res = await fetch("/api/profile/carrier-writing-numbers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ carrierId: selectedCarrierId, writingNumber: writingNumberInput.trim() }),
+      body: JSON.stringify({
+        carrierId: selectedCarrierId,
+        writingNumber: writingNumberInput.trim(),
+        wholesaler: wholesalerInput.trim() || null,
+      }),
     });
     const data = await res.json().catch(() => null);
     setSavingWritingNumber(false);
     if (res.ok) {
       setWritingNumberInput("");
+      setWholesalerInput("");
       loadWritingEntries();
     } else {
       setWritingNumberError(data?.error ?? "Failed to save writing number.");
+    }
+  }
+
+  async function saveCompliance(e: React.FormEvent) {
+    e.preventDefault();
+    setComplianceMessage(null);
+    setSavingCompliance(true);
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        licenseExpiresAt: editLicenseExpiresAt || null,
+        eoExpiresAt: editEoExpiresAt || null,
+        amlExpiresAt: editAmlExpiresAt || null,
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    setSavingCompliance(false);
+    if (res.ok) {
+      setComplianceMessage("Saved.");
+    } else {
+      setComplianceMessage(data?.error ?? "Failed to save.");
     }
   }
 
@@ -731,12 +778,53 @@ export function ProfilePanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Carrier Writing Numbers</CardTitle>
+          <CardTitle>Licenses, E&amp;O &amp; Writing Numbers</CardTitle>
         </CardHeader>
         <p className="mb-4 max-w-sm text-sm text-muted">
-          Keep your producer/writing number on file per carrier here — it shows on your Overview
-          page (hover a carrier logo) as a quick reference when filling out applications.
+          Keep your license, E&amp;O, and AML expiration dates and your per-carrier producer/writing
+          numbers on file here — the notification bell reminds you before any of these lapse.
         </p>
+
+        <form onSubmit={saveCompliance} className="mb-6 max-w-sm space-y-3 border-b border-border pb-5">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              License Expires
+            </span>
+            <input
+              type="date"
+              value={editLicenseExpiresAt}
+              onChange={(e) => setEditLicenseExpiresAt(e.target.value)}
+              className="h-9 w-full rounded-lg border-copper-focus-gradient bg-surface px-2 text-sm text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              E&amp;O Expires
+            </span>
+            <input
+              type="date"
+              value={editEoExpiresAt}
+              onChange={(e) => setEditEoExpiresAt(e.target.value)}
+              className="h-9 w-full rounded-lg border-copper-focus-gradient bg-surface px-2 text-sm text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+              AML Expires
+            </span>
+            <input
+              type="date"
+              value={editAmlExpiresAt}
+              onChange={(e) => setEditAmlExpiresAt(e.target.value)}
+              className="h-9 w-full rounded-lg border-copper-focus-gradient bg-surface px-2 text-sm text-foreground focus:outline-none"
+            />
+          </label>
+          <Button type="submit" disabled={savingCompliance}>
+            {savingCompliance ? "Saving..." : "Save"}
+          </Button>
+          {complianceMessage && <p className="text-sm text-muted">{complianceMessage}</p>}
+        </form>
+
         <form onSubmit={saveCarrierWritingNumber} className="mb-5 flex max-w-sm flex-col gap-3">
           <Select value={selectedCarrierId} onChange={(e) => setSelectedCarrierId(e.target.value)}>
             {carriers.map((c) => (
@@ -749,6 +837,11 @@ export function ProfilePanel() {
             placeholder="Writing number"
             value={writingNumberInput}
             onChange={(e) => setWritingNumberInput(e.target.value)}
+          />
+          <Input
+            placeholder="Wholesaler / upline (optional, e.g. Pinnacle)"
+            value={wholesalerInput}
+            onChange={(e) => setWholesalerInput(e.target.value)}
           />
           <Button type="submit" disabled={savingWritingNumber || !selectedCarrierId}>
             {savingWritingNumber ? "Saving..." : "Save"}
@@ -765,6 +858,7 @@ export function ProfilePanel() {
               >
                 <span className="flex-1 text-white">
                   {entry.carrier.name} <span className="text-muted">— {entry.writingNumber}</span>
+                  {entry.wholesaler && <span className="text-muted"> ({entry.wholesaler})</span>}
                 </span>
                 <button
                   type="button"

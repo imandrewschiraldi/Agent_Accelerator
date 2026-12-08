@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAgent } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
+import { checkAnnuityReadiness } from "@/lib/complianceCheck";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireAgent();
@@ -13,6 +14,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     create: { agentId: guard.session.user.id, lessonId },
     update: {},
   });
+
+  await checkAnnuityReadiness(guard.session.user.id, lessonId);
 
   return NextResponse.json({ ok: true });
 }

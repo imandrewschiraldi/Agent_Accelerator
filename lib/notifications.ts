@@ -13,6 +13,10 @@ export type NotificationRecord = {
     policyId?: string;
     ruleName?: string;
     message?: string;
+    day?: number;
+    docType?: string;
+    expiresAt?: string;
+    moduleName?: string;
   };
   read: boolean;
   createdAt: string;
@@ -45,6 +49,16 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "AUTOMATION_RULE") {
     return n.payload?.message ?? n.payload?.ruleName ?? "An automation fired";
   }
+  if (n.type === "COMPLIANCE_NUDGE") {
+    return `Day ${n.payload?.day ?? 7}: you still haven't logged any carrier writing numbers — add them on your Profile to stay compliant.`;
+  }
+  if (n.type === "COMPLIANCE_EXPIRING") {
+    const date = n.payload?.expiresAt ? new Date(n.payload.expiresAt).toLocaleDateString() : "soon";
+    return `Your ${n.payload?.docType ?? "compliance document"} expires ${date} — renew it to stay compliant.`;
+  }
+  if (n.type === "ANNUITY_READINESS") {
+    return `You've completed ${n.payload?.moduleName ?? "the annuity training module"} — you're annuity-ready. Start flagging annuity candidates in your Book of Business.`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -60,6 +74,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   if (n.type === "AUTOMATION_RULE") {
     if (n.payload?.leadId) return `/agent/leads/${n.payload.leadId}`;
     if (n.payload?.policyId) return `/agent/book-of-business`;
+  }
+  if (n.type === "COMPLIANCE_NUDGE" || n.type === "COMPLIANCE_EXPIRING") {
+    return "/profile";
   }
   return null;
 }

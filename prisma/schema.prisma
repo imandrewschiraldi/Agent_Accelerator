@@ -27,6 +27,9 @@ enum NotificationType {
   BIG_DEAL_SUBMITTED
   CLIENT_INFO_SUBMITTED
   AUTOMATION_RULE
+  COMPLIANCE_NUDGE
+  COMPLIANCE_EXPIRING
+  ANNUITY_READINESS
 }
 
 enum LeadType {
@@ -142,6 +145,14 @@ model User {
   f90LicenseDocUrl       String?
   f90EoDocUrl            String?
   f90AmlDocUrl           String?
+  /// Ongoing compliance expiration dates for the Licenses, E&O & Writing
+  /// Numbers card (Profile) — distinct from the f90*DocUrl fields above,
+  /// which are the one-time F90 onboarding document uploads. Agent-set
+  /// (or admin-set on their behalf); null means not on file yet. Drives
+  /// the 30-day-out expiration warning notification (lib/complianceCheck.ts).
+  licenseExpiresAt       DateTime?
+  eoExpiresAt            DateTime?
+  amlExpiresAt           DateTime?
   npn                    String?
   residentState          String?
   /// IANA zone name (e.g. "America/New_York") — null means "use the
@@ -774,6 +785,12 @@ model TrainingModule {
   /// optional, falls back to a plain placeholder tile when unset.
   thumbnailUrl String?
   order        Int      @default(0)
+  /// Admin-flagged: completing every lesson in this module fires the
+  /// Annuity Readiness notification (lib/complianceCheck.ts) to the agent.
+  /// A flag rather than matching on title/order so it stays correct no
+  /// matter how modules get renamed or reordered later. At most one module
+  /// should carry this, but it's not enforced at the DB level.
+  isAnnuityReadinessModule Boolean @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -1060,6 +1077,11 @@ model AgentCarrierWritingNumber {
   carrierId     String
   carrier       Carrier  @relation(fields: [carrierId], references: [id], onDelete: Cascade)
   writingNumber String
+  /// Which wholesaler/IMO this writing number was issued under (e.g.
+  /// "Pinnacle" vs. a separate annuity BGA) — free text since an agent can
+  /// be appointed through more than one upline on the same carrier. Null
+  /// for every writing number entered before this field existed.
+  wholesaler    String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
