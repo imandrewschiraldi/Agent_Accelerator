@@ -17,6 +17,8 @@ export type NotificationRecord = {
     docType?: string;
     expiresAt?: string;
     moduleName?: string;
+    totalAgents?: number;
+    zeroProductionNames?: string[];
   };
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
   // by BIG_DEAL_SUBMITTED/AUTOMATION_RULE respectively).
@@ -64,6 +66,11 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "ANNUITY_CROSS_SELL") {
     return `${n.payload?.clientName ?? "A client"} is due for their annual review — a good fit to discuss an annuity.`;
   }
+  if (n.type === "DOWNLINE_DIGEST") {
+    const base = `${n.payload?.count ?? 0} of ${n.payload?.totalAgents ?? 0} agents on your team submitted business this week.`;
+    const zero = n.payload?.zeroProductionNames ?? [];
+    return zero.length > 0 ? `${base} No activity from: ${zero.join(", ")}.` : base;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -85,6 +92,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "ANNUITY_CROSS_SELL") {
     return "/agent/book-of-business";
+  }
+  if (n.type === "DOWNLINE_DIGEST") {
+    return "/hierarchy";
   }
   return null;
 }

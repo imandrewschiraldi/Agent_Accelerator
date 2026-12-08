@@ -31,6 +31,7 @@ enum NotificationType {
   COMPLIANCE_EXPIRING
   ANNUITY_READINESS
   ANNUITY_CROSS_SELL
+  DOWNLINE_DIGEST
 }
 
 enum LeadType {
