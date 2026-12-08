@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
-import { computePersonalKpis, activeGoalsFor, recentWinsFor, computeCommissionsPaidCard } from "@/lib/personalDashboard";
+import { computePersonalKpis, activeGoalsFor, recentWinsFor, recentPremiumMilestonesFor, computeCommissionsPaidCard } from "@/lib/personalDashboard";
 import { DASHBOARD_RANGES, DashboardRange } from "@/lib/dashboardRange";
 import { computeProductionTimeline, computeCarrierAnalytics, computeProductAnalytics, computePolicyStatusAnalytics } from "@/lib/productionAnalytics";
 import {
@@ -47,15 +47,17 @@ export async function GET(req: NextRequest) {
       // Completion / Goal Remaining KpiGrid tiles agree with the Goals
       // section below — only its AP-derived tiles are then overridden by
       // demoPersonalKpis' own fake totals.
-      const [goals, recentWins, realKpis] = await Promise.all([
+      const [goals, recentWins, recentMilestones, realKpis] = await Promise.all([
         activeGoalsFor(userId, new Date(), demoPolicies),
         recentWinsFor(userId),
+        recentPremiumMilestonesFor(userId),
         computePersonalKpis(userId, range, new Date(), demoPolicies),
       ]);
       return NextResponse.json({
         kpis: { ...realKpis, ...demoPersonalKpis(demoPolicies, range) },
         goals,
         recentWins,
+        recentMilestones,
         analytics: {
           timeline: demoProductionTimeline(demoPolicies, range),
           carriers: demoCarrierAnalytics(demoPolicies, range),
@@ -66,9 +68,10 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const [goals, recentWins, kpis, timeline, carriers, products, statusAnalytics, commissionsPaid] = await Promise.all([
+    const [goals, recentWins, recentMilestones, kpis, timeline, carriers, products, statusAnalytics, commissionsPaid] = await Promise.all([
       activeGoalsFor(userId),
       recentWinsFor(userId),
+      recentPremiumMilestonesFor(userId),
       computePersonalKpis(userId, range),
       computeProductionTimeline(userId, range),
       computeCarrierAnalytics(userId, range),
@@ -81,6 +84,7 @@ export async function GET(req: NextRequest) {
       kpis,
       goals,
       recentWins,
+      recentMilestones,
       analytics: { timeline, carriers, products, statusAnalytics },
       commissionsPaid,
     });

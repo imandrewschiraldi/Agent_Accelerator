@@ -17,6 +17,7 @@ type Overview = {
   kpis: PersonalKpiData;
   goals: GoalWithProgress[];
   recentWins: { id: string; category: string; achievedAt: string | null }[];
+  recentMilestones: { id: string; milestone: number }[];
   analytics: {
     timeline: { label: string; ap: number; count: number }[];
     carriers: { carrier: string; ap: number; count: number; avgPremium: number }[];
@@ -32,9 +33,10 @@ export function PersonalDashboardClient() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [range, setRange] = useState<DashboardRange>("daily");
-  const [celebration, setCelebration] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<{ label: string; title: string } | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const seenWinIds = useRef<Set<string> | null>(null);
+  const seenMilestoneIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -52,10 +54,22 @@ export function PersonalDashboardClient() {
         if (seenWinIds.current) {
           const newlyWon = data.recentWins.find((w) => !seenWinIds.current!.has(w.id));
           if (newlyWon) {
-            setCelebration(GOAL_CATEGORY_LABELS[newlyWon.category] ?? newlyWon.category);
+            setCelebration({ label: GOAL_CATEGORY_LABELS[newlyWon.category] ?? newlyWon.category, title: "Goal Reached" });
           }
         }
         seenWinIds.current = currentIds;
+
+        const currentMilestoneIds = new Set(data.recentMilestones.map((m) => m.id));
+        if (seenMilestoneIds.current) {
+          const newlyHit = data.recentMilestones.find((m) => !seenMilestoneIds.current!.has(m.id));
+          if (newlyHit) {
+            setCelebration({
+              label: `You've crossed $${newlyHit.milestone.toLocaleString()} in issued premium!`,
+              title: "Premium Milestone!",
+            });
+          }
+        }
+        seenMilestoneIds.current = currentMilestoneIds;
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : "Failed to load dashboard.");
       }
@@ -117,7 +131,11 @@ export function PersonalDashboardClient() {
         </>
       )}
 
-      <CelebrationOverlay label={celebration} onDismiss={() => setCelebration(null)} />
+      <CelebrationOverlay
+        label={celebration?.label ?? null}
+        title={celebration?.title}
+        onDismiss={() => setCelebration(null)}
+      />
     </div>
   );
 }

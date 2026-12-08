@@ -280,6 +280,47 @@ export async function recentWinsFor(userId: string, limit = 6) {
   });
 }
 
+// Fixed, shared-across-every-agent milestones (not an agent-configurable
+// Goal) — a career achievement badge, same list for everyone.
+export const PREMIUM_MILESTONES = [5000, 10000, 20000, 30000];
+
+export async function recentPremiumMilestonesFor(userId: string, limit = 6) {
+  return db.issuedPremiumMilestoneAward.findMany({
+    where: { userId },
+    orderBy: { achievedAt: "desc" },
+    take: limit,
+  });
+}
+
+/**
+ * Re-checks an agent's all-time issued premium against PREMIUM_MILESTONES
+ * and awards (+ celebrates) any newly-crossed one. Called alongside
+ * checkAndAwardGoals at every policy create/status-change call site —
+ * cheap and idempotent (IssuedPremiumMilestoneAward's unique constraint
+ * means a milestone is only ever awarded once).
+ */
+export async function checkAndAwardIssuedPremiumMilestones(userId: string, now: Date = new Date()) {
+  const [{ _sum }, already] = await Promise.all([
+    db.policy.aggregate({ where: { agentId: userId, status: "ISSUED" }, _sum: { annualPremium: true } }),
+    db.issuedPremiumMilestoneAward.findMany({ where: { userId }, select: { milestone: true } }),
+  ]);
+  const totalIssued = Number(_sum.annualPremium ?? 0);
+  const alreadyAwarded = new Set(already.map((a) => a.milestone));
+  const newlyCrossed = PREMIUM_MILESTONES.filter((m) => totalIssued >= m && !alreadyAwarded.has(m));
+
+  for (const milestone of newlyCrossed) {
+    await db.$transaction([
+      db.issuedPremiumMilestoneAward.create({ data: { userId, milestone, achievedAt: now } }),
+      db.notification.create({ data: { userId, type: "PREMIUM_MILESTONE", payload: { milestone } } }),
+    ]);
+    await sendPushToUser(userId, {
+      title: "Premium Milestone!",
+      body: `You've crossed $${milestone.toLocaleString()} in issued premium!`,
+      url: "/dashboard",
+    });
+  }
+}
+
 /**
  * Re-checks every active goal for a user and marks any that have crossed
  * 100% as achieved, firing a GOAL_ACHIEVED notification the first time.

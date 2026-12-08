@@ -6,7 +6,15 @@ import { PartyPopper } from "lucide-react";
 
 const PARTICLE_ANGLES = Array.from({ length: 10 }, (_, i) => (i / 10) * 360);
 
-export function CelebrationOverlay({ label, onDismiss }: { label: string | null; onDismiss: () => void }) {
+export function CelebrationOverlay({
+  label,
+  title = "Goal Reached",
+  onDismiss,
+}: {
+  label: string | null;
+  title?: string;
+  onDismiss: () => void;
+}) {
   useEffect(() => {
     if (!label) return;
     const t = setTimeout(onDismiss, 3800);
@@ -46,7 +54,7 @@ export function CelebrationOverlay({ label, onDismiss }: { label: string | null;
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-copper-gradient-10">
               <PartyPopper className="h-7 w-7 text-[var(--copper-metal)]" />
             </div>
-            <p className="font-condensed text-lg font-extrabold tracking-wide text-white uppercase">Goal Reached</p>
+            <p className="font-condensed text-lg font-extrabold tracking-wide text-white uppercase">{title}</p>
             <p className="mt-1 text-sm text-muted">{label}</p>
           </motion.div>
         </motion.div>

@@ -2,7 +2,7 @@ import Papa from "papaparse";
 import { db } from "@/lib/db";
 import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { runStageEnteredAutomations } from "@/lib/automationEngine";
-import { checkAndAwardGoals } from "@/lib/personalDashboard";
+import { checkAndAwardGoals, checkAndAwardIssuedPremiumMilestones } from "@/lib/personalDashboard";
 import type { PolicyStatus } from "@prisma/client";
 
 // Which column in a carrier's commission/pending-business export holds the
@@ -231,6 +231,7 @@ export async function applyCommissionImport(
 
   for (const agentId of agentIdsToAward) {
     await checkAndAwardGoals(agentId);
+    await checkAndAwardIssuedPremiumMilestones(agentId);
   }
 
   return { updated, unmatched, unmapped };

@@ -19,6 +19,7 @@ export type NotificationRecord = {
     moduleName?: string;
     totalAgents?: number;
     zeroProductionNames?: string[];
+    milestone?: number;
   };
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
   // by BIG_DEAL_SUBMITTED/AUTOMATION_RULE respectively).
@@ -71,6 +72,9 @@ export function notificationMessage(n: NotificationRecord) {
     const zero = n.payload?.zeroProductionNames ?? [];
     return zero.length > 0 ? `${base} No activity from: ${zero.join(", ")}.` : base;
   }
+  if (n.type === "PREMIUM_MILESTONE") {
+    return `You've crossed $${(n.payload?.milestone ?? 0).toLocaleString()} in issued premium!`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -95,6 +99,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "DOWNLINE_DIGEST") {
     return "/hierarchy";
+  }
+  if (n.type === "PREMIUM_MILESTONE") {
+    return "/dashboard";
   }
   return null;
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
-import { checkAndAwardGoals } from "@/lib/personalDashboard";
+import { checkAndAwardGoals, checkAndAwardIssuedPremiumMilestones } from "@/lib/personalDashboard";
 import { postDailySaleAnnouncement } from "@/lib/chatBot";
 import { resolveCommissionAmount } from "@/lib/commissionServer";
 import { generateDemoPolicies, demoPoliciesAsApiRows } from "@/lib/demoData";
@@ -214,6 +214,7 @@ export async function POST(req: NextRequest) {
   });
   if (guard.session.user.id) {
     await checkAndAwardGoals(guard.session.user.id);
+    await checkAndAwardIssuedPremiumMilestones(guard.session.user.id);
   }
 
   // Submitting a policy off a lead is what actually moves that opportunity

@@ -32,6 +32,7 @@ enum NotificationType {
   ANNUITY_READINESS
   ANNUITY_CROSS_SELL
   DOWNLINE_DIGEST
+  PREMIUM_MILESTONE
 }
 
 enum LeadType {
@@ -223,6 +224,7 @@ model User {
   commissionImportPresets CommissionImportPreset[]
   commissionLevelHistory CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryForUser")
   commissionLevelChangesMade CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
+  premiumMilestoneAwards IssuedPremiumMilestoneAward[]
 
   @@map("users")
 }
@@ -1134,6 +1136,21 @@ model CommissionLevelChangeHistory {
 
   @@index([userId, createdAt])
   @@map("commission_level_change_history")
+}
+
+/// One-time award per agent per fixed all-time-issued-premium milestone
+/// ($5K/$10K/$20K/$30K — see PREMIUM_MILESTONES in lib/personalDashboard.ts)
+/// — the dedup table so crossing a milestone only ever celebrates once,
+/// no matter how many times checkAndAwardIssuedPremiumMilestones re-runs.
+model IssuedPremiumMilestoneAward {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone  Int
+  achievedAt DateTime @default(now())
+
+  @@unique([userId, milestone])
+  @@map("issued_premium_milestone_awards")
 }
 
 /// One rated plan under a carrier (e.g. Americo "HMS 125"), carrying how
