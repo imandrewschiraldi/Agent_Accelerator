@@ -1,14 +1,16 @@
--- Home CRM lock. Every company starts with the Outbound Suite only; the Home
--- CRM (dashboard, pipeline, contacts, tasks, calendar, funded advances) is
--- unlocked per company by the platform owner once they've paid for it.
+-- Plans. Every company starts on the Outbound Suite: Google Sheet sync, AI
+-- texting through Sendblue, the inbox and campaigns. The full platform adds the
+-- Home CRM (dashboard, pipeline, contacts, tasks, calendar, funded advances)
+-- and calling through Twilio. The platform owner turns it on per company once
+-- they've paid.
 --
 -- RLS is on with a read policy only, so nobody signed in to the app (not even
 -- a company admin) can change it. Unlock from the Supabase SQL editor:
---   insert into org_plans (org_id, crm_unlocked, note) values ('<org id>', true, 'Paid $5,000')
---   on conflict (org_id) do update set crm_unlocked = excluded.crm_unlocked, note = excluded.note, updated_at = now();
+--   insert into org_plans (org_id, full_platform, note) values ('<org id>', true, 'Paid $5,000')
+--   on conflict (org_id) do update set full_platform = excluded.full_platform, note = excluded.note, updated_at = now();
 create table org_plans (
   org_id uuid primary key references organizations(id) on delete cascade,
-  crm_unlocked boolean not null default false,
+  full_platform boolean not null default false,
   note text,
   updated_at timestamptz not null default now()
 );

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { agentOrNull } from "@/lib/session";
 import { getTwilioSecrets, voiceAccessToken } from "@/lib/twilio";
+import { LOCKED_MESSAGE, fullPlatform } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export async function GET() {
   const s = await agentOrNull();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { agent } = s;
+  if (!(await fullPlatform(agent.org_id))) return NextResponse.json({ error: LOCKED_MESSAGE }, { status: 403 });
   const { apiKeySecret } = await getTwilioSecrets(agent.id);
   if (!agent.twilio_account_sid || !agent.twilio_api_key_sid || !apiKeySecret || !agent.twilio_twiml_app_sid) {
     return NextResponse.json({ error: "Twilio calling isn't set up. Add your Twilio details on Integrations." }, { status: 400 });

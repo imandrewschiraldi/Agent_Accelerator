@@ -7,7 +7,7 @@ import { localParts, zonedTime } from "@/lib/time";
 import { markAlertsRead, signOut } from "@/lib/actions";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { crmUnlocked, isHomePath } from "@/lib/plan";
+import { fullPlatform, isHomePath } from "@/lib/plan";
 import { buttonClass } from "@/components/ui";
 
 function startOfToday(timeZone: string) {
@@ -17,7 +17,7 @@ function startOfToday(timeZone: string) {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, agent, org } = await requireAgent();
-  const unlocked = await crmUnlocked(org.id);
+  const unlocked = await fullPlatform(org.id);
   const locked = !unlocked && isHomePath((await headers()).get("x-pathname") ?? "");
   const { count: textsToday } = await supabase
     .from("communications")
@@ -73,12 +73,13 @@ function CrmLocked() {
       <div className="text-3xl">🔒</div>
       <h1 className="mt-3 text-xl font-semibold text-brand">The Home CRM isn&apos;t on your plan yet</h1>
       <p className="mt-2 text-sm text-muted">
-        Your account includes the Outbound Suite: AI texting, the inbox, campaigns and lead data. The Home CRM adds the
-        dashboard, deal pipeline, contact records with underwriting and documents, tasks, calendar and funded advances.
+        Your account includes the Outbound Suite: live Google Sheet sync, AI texting and replies through Sendblue, the
+        inbox and campaigns. The full platform adds the dashboard, deal pipeline, contact records with underwriting and
+        documents, tasks, calendar, funded advances, and calling from your number.
       </p>
       <p className="mt-2 text-sm text-muted">
-        Everything your outbound work creates is kept, so it&apos;s all waiting here when you unlock it. Contact us to add
-        the Home CRM.
+        Everything your outbound work creates is kept, so it&apos;s all waiting here when you unlock it. Contact us to
+        upgrade.
       </p>
       <Link href="/outbound" className={`${buttonClass("primary")} mt-6 inline-block`}>
         Go to the Outbound Suite

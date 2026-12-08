@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { randomUUID } from "node:crypto";
 import { agentOrNull } from "@/lib/session";
-import { crmUnlocked } from "@/lib/plan";
+import { fullPlatform } from "@/lib/plan";
 import { adminDb } from "@/lib/supabase/admin";
 import { DOC_CATEGORIES, type DocCategory } from "@/lib/stages";
 import { touchDeal } from "@/lib/deals";
@@ -15,7 +15,7 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const s = await agentOrNull();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!(await crmUnlocked(s.agent.org_id))) return NextResponse.json({ error: "The Home CRM isn't on your plan yet." }, { status: 403 });
+  if (!(await fullPlatform(s.agent.org_id))) return NextResponse.json({ error: "The Home CRM isn't on your plan yet." }, { status: 403 });
   const form = await request.formData();
   const contactId = String(form.get("contact_id") ?? "");
   const category = String(form.get("category") ?? "other") as DocCategory;

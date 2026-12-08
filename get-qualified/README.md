@@ -3,8 +3,8 @@
 Texting, calling and deal tracking for MCA / business-funding brokers. Each agent connects a Google
 Sheet of leads; every weekday morning the platform imports new rows and, at the blast time
 (default 10:30 AM Eastern), texts every consented, un-texted lead from the agent's Sendblue line.
-Claude writes the texts, sorts replies, and can answer them. Agents call leads from the browser
-from the same number through Twilio.
+Claude writes the texts, sorts replies, and can answer them. On the full platform, agents also
+call leads from the browser from the same number through Twilio.
 
 ## Stack
 
@@ -33,11 +33,21 @@ Interested or booked replies open a deal at **Contacted** automatically.
 
 **Outbound Suite** is the texting platform: Overview, Inbox (AI summary, Mark as, call, Opt them out), Outbound Leads (the live Google Sheet grid), Campaigns, AI Agent and Manage.
 
-### Home CRM lock (paid add-on)
+### Plans: Outbound Suite, then the full platform
 
-Every company starts with the **Outbound Suite** only. Home pages show a lock in the sidebar and an
-upgrade screen; Home server actions, document uploads and task notifications are refused. Background
-work (deals, tasks, statements, call summaries) still runs, so it's all there once unlocked.
+Every company starts on the **Outbound Suite**: live Google Sheet sync, AI texting to every new lead
+(the Phone 1 → 2 → 3 waterfall), AI auto-replies, custom campaigns and the inbox, all through Sendblue.
+No Twilio account is needed.
+
+The **full platform** (the paid upgrade) adds the Home CRM and calling. Until a company has it:
+
+- Home pages show a lock in the sidebar and an upgrade screen; Home actions, document uploads and
+  task notifications are refused, and the inbox has no "Open record" link.
+- Calling is off: no dialer in the inbox, no Twilio section or Voice URL on Integrations, and the
+  Twilio token and voice routes refuse calls.
+- On **AI Agent → Automations** only "Book calls in the chat" is shown. Statement reading and call
+  summaries don't run (no Claude cost). Deals, stages and tasks are still recorded quietly from
+  replies, and texted files are still saved, so the CRM is filled in on day one of the upgrade.
 
 Only the platform owner can unlock a company. `org_plans` has row-level security with a read policy
 and no write policy, so no one signed in to the app, company admins included, can change it. In the
@@ -46,12 +56,13 @@ Supabase SQL editor:
 ```sql
 -- find the company
 select id, name from organizations;
--- unlock (set crm_unlocked = false to lock again)
-insert into org_plans (org_id, crm_unlocked, note) values ('<org id>', true, 'Paid $5,000')
-on conflict (org_id) do update set crm_unlocked = excluded.crm_unlocked, note = excluded.note, updated_at = now();
+-- unlock the full platform (set full_platform = false to lock again)
+insert into org_plans (org_id, full_platform, note) values ('<org id>', true, 'Paid $5,000')
+on conflict (org_id) do update set full_platform = excluded.full_platform, note = excluded.note, updated_at = now();
 ```
 
-Unlock your own company the same way after setup.
+Unlock your own company the same way after setup. Once a company is unlocked, set up Twilio for it
+(steps 4–5 below).
 
 ## AI automations
 
@@ -102,10 +113,10 @@ to events"), enters the calendar ID (usually their Gmail address) and turns book
      Calendar API, create a service
      account, add a JSON key and paste the whole file. It's tested on save.
    - **Webhook addresses**: copy the Sendblue inbound webhook into every Sendblue account, and the
-     Twilio Voice URL into the TwiML App. Per-agent Calendly / Cal.com booking webhooks are listed too.
+     Twilio Voice URL into the TwiML App (full platform only). Per-agent Calendly / Cal.com booking webhooks are listed too.
 5. **Integrations → Your integrations (each agent)**: share their sheet with the service account email
-   and paste the link, enter their Sendblue number and keys, optionally their Twilio details (the
-   Sendblue number must be a verified Outgoing Caller ID in Twilio) and optionally their own Claude key.
+   and paste the link, enter their Sendblue number and keys, optionally their Twilio details (full
+   platform only; the Sendblue number must be a verified Outgoing Caller ID in Twilio) and optionally their own Claude key.
 6. **Manage** (each agent): check the column mapping, import files, set send pacing.
 7. Each agent creates a campaign on **Campaigns** (it starts as their morning campaign with a
    Day 1 / Day 2 / Day 4 waterfall).

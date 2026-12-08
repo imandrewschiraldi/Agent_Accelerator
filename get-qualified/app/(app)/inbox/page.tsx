@@ -1,6 +1,7 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { requireAgent } from "@/lib/session";
+import { fullPlatform } from "@/lib/plan";
 import { optOutPhone, saveUnderwritingNotes, setContactFlag } from "@/lib/actions";
 import { formatPhone } from "@/lib/phone";
 import { Thread } from "@/components/Thread";
@@ -17,7 +18,8 @@ const TABS = [
 ];
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ tag?: string; c?: string; q?: string }> }) {
-  const { supabase } = await requireAgent();
+  const { supabase, org } = await requireAgent();
+  const full = await fullPlatform(org.id);
   const { tag = "", c, q = "" } = await searchParams;
 
   let list = supabase
@@ -87,6 +89,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           <Thread
             key={selectedId}
             contactId={selectedId}
+            canCall={full}
             toolbar={
               selected ? (
                 <div className="flex flex-wrap items-center gap-3 border-b border-line bg-mint-50/60 px-5 py-2 text-sm">
@@ -104,7 +107,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                       ))}
                     </AutoSubmitSelect>
                   </form>
-                  <Link href={`/contacts/${selected.id}`} className="text-xs text-brand-600 hover:underline">Open record</Link>
+                  {full ? <Link href={`/contacts/${selected.id}`} className="text-xs text-brand-600 hover:underline">Open record</Link> : null}
                   {selected.texting_status !== "opted_out" ? (
                     <form action={setContactFlag}>
                       <input type="hidden" name="contact_id" value={selected.id} />

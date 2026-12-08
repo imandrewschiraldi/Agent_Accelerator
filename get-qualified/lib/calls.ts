@@ -1,4 +1,5 @@
 import "server-only";
+import { fullPlatform } from "@/lib/plan";
 import { adminDb } from "@/lib/supabase/admin";
 import { summarizeCall } from "@/lib/ai";
 import { advanceDeal, alert, applyFacts, createCallbackTask, describeChanges } from "@/lib/automation";
@@ -24,6 +25,8 @@ export async function summarizeCommunication(commId: string) {
     .eq("id", comm.agent_id)
     .single<Pick<Agent, "id" | "org_id" | "ai_call_summaries" | "ai_fill_fields" | "ai_move_stages" | "ai_create_tasks">>();
   if (!agent?.ai_call_summaries) return;
+  // Calling, and so call summaries, come with the full platform.
+  if (!(await fullPlatform(agent.org_id))) return;
 
   const transcript = (comm.body_or_transcript as string | null) ?? "";
   if (transcript.trim().split(/\s+/).length < 8) return; // voicemail / no answer

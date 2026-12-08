@@ -19,7 +19,7 @@ function duration(sec: number | null) {
 }
 
 /** Unified text + call timeline for one contact, with the dialer and a send box. */
-export function Thread({ contactId, toolbar }: { contactId: string; toolbar?: ReactNode }) {
+export function Thread({ contactId, toolbar, canCall = false }: { contactId: string; toolbar?: ReactNode; canCall?: boolean }) {
   const [data, setData] = useState<ThreadData | null>(null);
   const [body, setBody] = useState("");
   const [phoneId, setPhoneId] = useState("");
@@ -88,9 +88,11 @@ export function Thread({ contactId, toolbar }: { contactId: string; toolbar?: Re
         </div>
         <Pill value={contact.sentiment_tag} />
         {contact.ai_paused ? <span className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-800">AI paused</span> : null}
-        <div className="ml-auto">
-          <Dialer contactId={contact.id} phones={phones} onCallEnded={load} />
-        </div>
+        {canCall ? (
+          <div className="ml-auto">
+            <Dialer contactId={contact.id} phones={phones} onCallEnded={load} />
+          </div>
+        ) : null}
       </header>
       {toolbar}
 

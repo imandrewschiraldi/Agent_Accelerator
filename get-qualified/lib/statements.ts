@@ -1,4 +1,5 @@
 import "server-only";
+import { fullPlatform } from "@/lib/plan";
 import { randomUUID } from "node:crypto";
 import { adminDb } from "@/lib/supabase/admin";
 import { readDocument, type StatementExtract } from "@/lib/ai";
@@ -35,6 +36,8 @@ export async function analyzeDocument(documentId: string) {
   if (!doc) return;
   const { data: agent } = await db.from("agents").select(AGENT_COLS).eq("id", doc.agent_id).single<DocAgent>();
   if (!agent?.ai_read_statements) return;
+  // Reading statements is part of the full platform (underwriting lives in the Home CRM).
+  if (!(await fullPlatform(doc.org_id as string))) return;
   // Signed apps, IDs and contracts uploaded under their own category don't need reading.
   if (!["bank_statements", "other"].includes(doc.category as string)) return;
 

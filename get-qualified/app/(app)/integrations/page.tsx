@@ -4,6 +4,7 @@ import { requireAgent } from "@/lib/session";
 import { adminDb } from "@/lib/supabase/admin";
 import { connectSheet, saveAgentClaudeKey, saveCompanyIntegrations, saveSendblue, saveTwilio } from "@/lib/actions";
 import { googleServiceAccount, orgSecrets } from "@/lib/integrations";
+import { fullPlatform } from "@/lib/plan";
 import { Card, Field, Flash, Input, PageHeader, Textarea, buttonClass } from "@/components/ui";
 import { CopyButton } from "@/components/CopyButton";
 
@@ -41,7 +42,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const isAdmin = agent.role === "admin";
   const appUrl = process.env.APP_URL ?? "https://your-app";
 
-  const [{ data: secrets }, account, company] = await Promise.all([
+  const [{ data: secrets }, account, company, full] = await Promise.all([
     adminDb()
       .from("agent_secrets")
       .select("sendblue_api_key, sendblue_api_secret, twilio_auth_token, twilio_api_key_secret, anthropic_api_key")
@@ -49,6 +50,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       .maybeSingle(),
     googleServiceAccount(org.id),
     orgSecrets(org.id),
+    fullPlatform(org.id),
   ]);
   const has = (k: keyof NonNullable<typeof secrets>) => !!secrets?.[k];
   const savedHint = (k: keyof NonNullable<typeof secrets>) => (has(k) ? "Saved. Leave blank to keep it." : undefined);
@@ -71,7 +73,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
         {[
           ["Google Sheet", !!agent.google_sheet_id],
           ["Sendblue", sendblueOk],
-          ["Twilio calling", twilioOk],
+          ...(full ? [["Twilio calling", twilioOk]] : []),
           ["Claude AI", has("anthropic_api_key") || !!companyClaude],
         ].map(([label, ok]) => (
           <span key={label as string} className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5">
@@ -138,6 +140,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           </form>
         </Section>
 
+        {full ? (
         <Section title="Twilio (📞 calling from your number)" status={<Status ok={twilioOk} label={twilioOk ? "Connected" : "Optional"} />}>
           <form action={saveTwilio} className="grid grid-cols-2 gap-3">
             <Field label="Account SID"><Input name="twilio_account_sid" defaultValue={agent.twilio_account_sid ?? ""} /></Field>
@@ -154,6 +157,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
             <div className="col-span-2"><button className={buttonClass("primary")}>Save Twilio</button></div>
           </form>
         </Section>
+        ) : null}
 
         <Section
           title="Claude AI (your own key)"
@@ -229,7 +233,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
               <p className="mb-3 text-sm text-muted">Paste these into each service so replies, calls and bookings reach Get Qualified.</p>
               <div className="space-y-3">
                 <CopyRow label="Sendblue → inbound message webhook (every Sendblue account)" value={`${appUrl}/api/webhooks/sendblue?token=${process.env.SENDBLUE_WEBHOOK_SECRET ?? "SET_SENDBLUE_WEBHOOK_SECRET"}`} />
-                <CopyRow label="Twilio → TwiML App Voice URL (POST)" value={`${appUrl}/api/twilio/voice`} />
+                {full ? <CopyRow label="Twilio → TwiML App Voice URL (POST)" value={`${appUrl}/api/twilio/voice`} /> : null}
                 <p className="text-xs text-muted">Google Drive change alerts register themselves when an agent connects a sheet.</p>
               </div>
             </Section>

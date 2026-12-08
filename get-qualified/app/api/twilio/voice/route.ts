@@ -1,6 +1,7 @@
 import { adminDb } from "@/lib/supabase/admin";
 import { getTwilioSecrets, twiml, validTwilioSignature } from "@/lib/twilio";
 import { toE164 } from "@/lib/phone";
+import { fullPlatform } from "@/lib/plan";
 
 // Voice URL of each agent's TwiML App: https://<app>/api/twilio/voice
 // Twilio calls this when the browser dialer connects. It dials the contact
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
   if (!agent || !agent.active || !authToken || !validTwilioSignature(authToken, request.headers.get("x-twilio-signature"), url, params)) {
     return xml("<Response><Reject/></Response>", 403);
   }
+  // Calling comes with the full platform.
+  if (!(await fullPlatform(agent.org_id as string))) return xml("<Response><Reject/></Response>", 403);
 
   const vr = twiml();
   const to = toE164(params.To);

@@ -18,6 +18,7 @@ import { haltContact } from "@/lib/campaigns";
 import { ensureDeal } from "@/lib/deals";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
 import { testCalendar } from "@/lib/calendar";
+import { requireFullPlatform } from "@/lib/plan";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string, fallback: number) => {
@@ -113,6 +114,7 @@ export async function saveSendblue(fd: FormData) {
 
 export async function saveTwilio(fd: FormData) {
   const { agent } = await requireAgent();
+  await requireFullPlatform(agent.org_id);
   await adminDb()
     .from("agents")
     .update({

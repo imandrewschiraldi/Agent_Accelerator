@@ -1,12 +1,14 @@
 import { requireAgent } from "@/lib/session";
 import { saveAiStudio, saveAutomations } from "@/lib/actions";
 import { googleServiceAccount } from "@/lib/integrations";
+import { fullPlatform } from "@/lib/plan";
 import { Card, Field, Flash, Input, PageHeader, Textarea, buttonClass } from "@/components/ui";
 import { Sandbox } from "@/components/Sandbox";
 
 export default async function AiAgentPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const { agent, org } = await requireAgent();
   const serviceEmail = (await googleServiceAccount(org.id).catch(() => null))?.email ?? null;
+  const full = await fullPlatform(org.id);
   const sp = await searchParams;
   return (
     <>
@@ -48,6 +50,7 @@ export default async function AiAgentPage({ searchParams }: { searchParams: Prom
         <Sandbox formId="ai-form" />
         <Card title="Automations" className="xl:col-span-2">
           <form action={saveAutomations} className="grid gap-6 lg:grid-cols-2">
+            {full ? (
             <div className="space-y-3">
               <p className="text-xs text-muted">
                 What the AI updates on its own. It only fills fields that are empty, only moves deals forward (never past
@@ -74,6 +77,19 @@ export default async function AiAgentPage({ searchParams }: { searchParams: Prom
                 Texted files are always saved to the lead&apos;s document vault.
               </p>
             </div>
+            ) : (
+              <div className="space-y-2 rounded-lg border border-dashed border-line p-4 text-sm text-muted">
+                <div className="font-medium text-brand">🔒 CRM automations come with the full platform</div>
+                <p className="text-xs">
+                  Filling in deal fields, moving pipeline stages, callback tasks, reading bank statements and call
+                  summaries work inside the Home CRM. Texted files are still saved for when you upgrade.
+                </p>
+                {/* Keep the saved switches as they are. */}
+                {(["ai_fill_fields", "ai_move_stages", "ai_create_tasks", "ai_read_statements", "ai_call_summaries"] as const).map((k) =>
+                  agent[k] ? <input key={k} type="hidden" name={k} value="on" /> : null,
+                )}
+              </div>
+            )}
             <div className="space-y-4">
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="ai_books_calls" defaultChecked={agent.ai_books_calls} className="mt-0.5 h-4 w-4 accent-mint" />

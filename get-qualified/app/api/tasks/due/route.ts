@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentOrNull } from "@/lib/session";
-import { crmUnlocked } from "@/lib/plan";
+import { fullPlatform } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const s = await agentOrNull();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!(await crmUnlocked(s.agent.org_id))) return NextResponse.json({ error: "The Home CRM isn't on your plan yet." }, { status: 403 });
+  if (!(await fullPlatform(s.agent.org_id))) return NextResponse.json({ error: "The Home CRM isn't on your plan yet." }, { status: 403 });
   const { data: due } = await s.supabase
     .from("tasks")
     .select("id, title, due_at, contact_id")
