@@ -13,6 +13,7 @@ import { renewDriveWatch } from "@/lib/drive-watch";
 import { toE164 } from "@/lib/phone";
 import { optOutNumber } from "@/lib/inbound";
 import { haltContact } from "@/lib/campaigns";
+import { ensureDeal } from "@/lib/deals";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -160,10 +161,13 @@ export async function saveAiStudio(fd: FormData) {
 // ───────────── Contacts ─────────────
 
 export async function setContactFlag(fd: FormData) {
-  const { supabase } = await requireAgent();
+  const { supabase, agent, org } = await requireAgent();
   const id = str(fd, "contact_id");
   const action = str(fd, "action");
   const back = str(fd, "back") || "/contacts";
+  // RLS check first: some steps below use the service-role client.
+  const { data: visible } = await supabase.from("contacts").select("id").eq("id", id).maybeSingle();
+  if (!visible) redirect(back);
   if (action === "pause_ai") await supabase.from("contacts").update({ ai_paused: true }).eq("id", id);
   if (action === "resume_ai") await supabase.from("contacts").update({ ai_paused: false }).eq("id", id);
   if (action === "mark_texted") await supabase.from("contacts").update({ is_texted: true, texting_status: "texted" }).eq("id", id);
@@ -171,7 +175,19 @@ export async function setContactFlag(fd: FormData) {
     await supabase.from("contacts").update({ is_texted: false, texting_status: "untexted", skip_reason: null }).eq("id", id).neq("texting_status", "opted_out");
   }
   if (action === "stop_sequence") await haltContact(id, "stopped by agent");
-  if (action === "set_tag") await supabase.from("contacts").update({ sentiment_tag: str(fd, "tag") }).eq("id", id);
+  if (action === "set_tag") {
+    const tag = str(fd, "tag");
+    if (["new", "positive", "interested", "neutral", "negative", "booked"].includes(tag)) {
+      await supabase.from("contacts").update({ sentiment_tag: tag }).eq("id", id);
+      // Booked or interested leads get a deal on the pipeline; booked leads stop the drip.
+      if (tag === "booked") await haltContact(id, "booked");
+      if (tag === "booked" || tag === "interested") await ensureDeal(id, "contacted", agent.id);
+    }
+  }
+  if (action === "opt_out_all") {
+    const { data: phones } = await supabase.from("contact_phones").select("phone_e164").eq("contact_id", id);
+    for (const p of phones ?? []) await optOutNumber(org.id, p.phone_e164 as string, id, "Marked by agent");
+  }
   revalidatePath(back);
   redirect(back);
 }
@@ -415,6 +431,16 @@ export async function createAgentAccount(fd: FormData) {
   if (agentErr) flash("/admin", "error", agentErr.message);
   revalidatePath("/admin");
   flash("/admin", "ok", `Created ${fullName}. Share the temporary password with them securely.`);
+}
+
+export async function setAgentSplit(fd: FormData) {
+  const { org } = await requireAdmin();
+  const pct = Number(str(fd, "commission_split_pct").replace("%", ""));
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) flash("/admin", "error", "Split must be between 0 and 100.");
+  await adminDb().from("agents").update({ commission_split_pct: pct }).eq("id", str(fd, "agent_id")).eq("org_id", org.id);
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  flash("/admin", "ok", "Commission split saved.");
 }
 
 export async function setAgentStatus(fd: FormData) {

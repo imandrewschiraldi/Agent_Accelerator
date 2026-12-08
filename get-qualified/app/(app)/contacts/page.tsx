@@ -60,7 +60,7 @@ export default async function ContactsPage({
               {(contacts ?? []).map((c) => (
                 <tr key={c.id} className="border-t border-line align-top">
                   <td className="px-4 py-2.5">
-                    <Link href={`/inbox?c=${c.id}`} className="font-medium text-brand hover:underline">
+                    <Link href={`/contacts/${c.id}`} className="font-medium text-brand hover:underline">
                       {c.business_name || "(no name)"}
                     </Link>
                     {c.notes ? <div className="max-w-xs truncate text-xs text-muted">{c.notes}</div> : null}

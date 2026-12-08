@@ -5,6 +5,7 @@ import { classifyReply, writeReply, type Classification } from "@/lib/ai";
 import { getSendblueCreds, sendText } from "@/lib/sendblue";
 import { haltContact } from "@/lib/campaigns";
 import { recentHistory } from "@/lib/queue";
+import { ensureDeal, touchDeal } from "@/lib/deals";
 import type { Agent, Contact, Organization } from "@/lib/types";
 
 // Clear opt-out wording is handled without waiting on the AI.
@@ -141,8 +142,14 @@ export async function handleInbound(p: SendbluePayload) {
     return;
   }
 
-  if (label && contact.sentiment_tag !== "booked") {
-    await db.from("contacts").update({ sentiment_tag: label.sentiment }).eq("id", contact.id);
+  if (label) {
+    await db
+      .from("contacts")
+      .update({ ai_summary: label.summary, ...(contact.sentiment_tag !== "booked" ? { sentiment_tag: label.sentiment } : {}) })
+      .eq("id", contact.id);
+    // Interested leads land on the Home pipeline automatically.
+    if (["interested", "booked"].includes(label.sentiment)) await ensureDeal(contact.id, "contacted");
+    await touchDeal(contact.id);
   }
   if (label?.needs_human) {
     await db.from("contacts").update({ ai_paused: true }).eq("id", contact.id);

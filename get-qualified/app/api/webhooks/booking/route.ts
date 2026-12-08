@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/supabase/admin";
 import { toE164 } from "@/lib/phone";
 import { haltContact } from "@/lib/campaigns";
+import { ensureDeal } from "@/lib/deals";
 
 // Calendly / Cal.com "booking created" webhook:
 //   https://<app>/api/webhooks/booking?token=<BOOKING_WEBHOOK_SECRET>&agent=<agent id>
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
   for (const r of rows ?? []) {
     await db.from("contacts").update({ sentiment_tag: "booked", ai_paused: true }).eq("id", r.contact_id);
     await haltContact(r.contact_id as string, "booked");
+    await ensureDeal(r.contact_id as string, "contacted");
     await db.from("alerts").insert({
       org_id: r.org_id,
       agent_id: agentId,

@@ -2,10 +2,24 @@ import { requireAgent } from "@/lib/session";
 import { Logo } from "@/components/Logo";
 import { Nav } from "@/components/Nav";
 import { SyncBanner } from "@/components/SyncBanner";
+import { TaskNotifier } from "@/components/TaskNotifier";
+import { localParts, zonedTime } from "@/lib/time";
 import { markAlertsRead, signOut } from "@/lib/actions";
 
+function startOfToday(timeZone: string) {
+  const p = localParts(new Date(), timeZone);
+  return zonedTime(p.year, p.month, p.day, 0, 0, timeZone).toISOString();
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, agent } = await requireAgent();
+  const { supabase, agent, org } = await requireAgent();
+  const { count: textsToday } = await supabase
+    .from("communications")
+    .select("id", { count: "exact", head: true })
+    .eq("agent_id", agent.id)
+    .eq("type", "sms")
+    .eq("direction", "outbound")
+    .gte("created_at", startOfToday(org.timezone));
   const { data: alerts } = await supabase
     .from("alerts")
     .select("id, kind, message, contact_id, created_at")
@@ -20,8 +34,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="px-2 pb-6">
           <Logo light />
         </div>
-        <Nav isAdmin={agent.role === "admin"} unread={alerts?.length ?? 0} />
-        <div className="mt-auto space-y-2 border-t border-white/10 px-2 pt-4 text-xs text-white/60">
+        <Nav isAdmin={agent.role === "admin"} unread={alerts?.length ?? 0} textsToday={textsToday ?? 0} dailyCap={agent.daily_send_cap} />
+        <div className="mt-4 space-y-2 border-t border-white/10 px-2 pt-4 text-xs text-white/60">
           <div className="truncate font-medium text-white">{agent.full_name}</div>
           <div className="truncate">{agent.email}</div>
           <form action={signOut}>
@@ -41,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         ) : null}
         <main className="flex-1 px-6 py-6">{children}</main>
+        <TaskNotifier />
       </div>
     </div>
   );

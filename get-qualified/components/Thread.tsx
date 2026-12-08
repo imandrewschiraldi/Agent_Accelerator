@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Button, Pill, Select, Textarea } from "@/components/ui";
 import { Dialer } from "@/components/Dialer";
@@ -19,7 +19,7 @@ function duration(sec: number | null) {
 }
 
 /** Unified text + call timeline for one contact, with the dialer and a send box. */
-export function Thread({ contactId }: { contactId: string }) {
+export function Thread({ contactId, toolbar }: { contactId: string; toolbar?: ReactNode }) {
   const [data, setData] = useState<ThreadData | null>(null);
   const [body, setBody] = useState("");
   const [phoneId, setPhoneId] = useState("");
@@ -92,6 +92,7 @@ export function Thread({ contactId }: { contactId: string }) {
           <Dialer contactId={contact.id} phones={phones} onCallEnded={load} />
         </div>
       </header>
+      {toolbar}
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-canvas px-5 py-4">
         {communications.length === 0 ? <p className="text-center text-sm text-muted">No messages or calls yet.</p> : null}
@@ -127,7 +128,7 @@ export function Thread({ contactId }: { contactId: string }) {
       </div>
 
       <footer className="space-y-2 border-t border-line bg-white px-5 py-3">
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <Select value={phoneId} onChange={(e) => setPhoneId(e.target.value)} className="w-auto text-xs">
             {phones.map((p) => (
               <option key={p.id} value={p.id} disabled={p.status === "opted_out"}>
@@ -135,7 +136,8 @@ export function Thread({ contactId }: { contactId: string }) {
               </option>
             ))}
           </Select>
-          {error ? <span className="self-center text-xs text-red-700">{error}</span> : null}
+          {error ? <span className="text-xs text-red-700">{error}</span> : null}
+          <span className="ml-auto text-xs text-muted">Enter sends, Shift+Enter new line</span>
         </div>
         <div className="flex gap-2">
           <Textarea
@@ -144,7 +146,10 @@ export function Thread({ contactId }: { contactId: string }) {
             onChange={(e) => setBody(e.target.value)}
             placeholder="Type a text…"
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (!sending && body.trim()) send();
+              }
             }}
           />
           <Button onClick={send} disabled={sending || !body.trim()}>

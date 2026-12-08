@@ -5,6 +5,7 @@ import { optOutPhone, saveUnderwritingNotes, setContactFlag } from "@/lib/action
 import { formatPhone } from "@/lib/phone";
 import { Thread } from "@/components/Thread";
 import { Pill, Textarea, buttonClass } from "@/components/ui";
+import { AutoSubmitSelect } from "@/components/AutoSubmitSelect";
 
 const TABS = [
   { key: "", label: "All" },
@@ -15,9 +16,9 @@ const TABS = [
   { key: "booked", label: "Booked" },
 ];
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ tag?: string; c?: string }> }) {
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ tag?: string; c?: string; q?: string }> }) {
   const { supabase } = await requireAgent();
-  const { tag = "", c } = await searchParams;
+  const { tag = "", c, q = "" } = await searchParams;
 
   let list = supabase
     .from("contacts")
@@ -27,23 +28,30 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     .order("last_outbound_at", { ascending: false })
     .limit(200);
   if (tag) list = list.eq("sentiment_tag", tag);
+  const term = q.replace(/[%,()]/g, " ").trim();
+  if (term) list = list.or(`business_name.ilike.%${term}%,owner_name.ilike.%${term}%`);
   const { data: contacts } = await list;
 
   const selectedId = c ?? contacts?.[0]?.id;
   const { data: selected } = selectedId
     ? await supabase.from("contacts").select("*, contact_phones(*)").eq("id", selectedId).maybeSingle()
     : { data: null };
-  const back = `/inbox?${new URLSearchParams({ ...(tag ? { tag } : {}), ...(selectedId ? { c: selectedId } : {}) })}`;
+  const keep = { ...(tag ? { tag } : {}), ...(term ? { q: term } : {}) };
+  const back = `/inbox?${new URLSearchParams({ ...keep, ...(selectedId ? { c: selectedId } : {}) })}`;
 
   return (
     <div className="-mx-6 -my-6 flex h-[calc(100vh-41px)]">
       {/* Conversation list */}
       <div className="flex w-80 shrink-0 flex-col border-r border-line bg-white">
+        <form className="border-b border-line p-2">
+          {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+          <input name="q" defaultValue={term} placeholder="Search conversations" className="w-full rounded-md border border-line bg-canvas px-3 py-1.5 text-sm outline-none focus:border-mint" />
+        </form>
         <div className="flex flex-wrap gap-1 border-b border-line p-2">
           {TABS.map((t) => (
             <Link
               key={t.key}
-              href={`/inbox${t.key ? `?tag=${t.key}` : ""}`}
+              href={`/inbox?${new URLSearchParams({ ...(t.key ? { tag: t.key } : {}), ...(term ? { q: term } : {}) })}`}
               className={clsx(
                 "rounded-full px-2.5 py-1 text-xs font-medium",
                 tag === t.key ? "bg-brand text-white" : "text-muted hover:bg-canvas",
@@ -57,7 +65,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           {(contacts ?? []).map((ct) => (
             <Link
               key={ct.id}
-              href={`/inbox?${new URLSearchParams({ ...(tag ? { tag } : {}), c: ct.id })}`}
+              href={`/inbox?${new URLSearchParams({ ...keep, c: ct.id })}`}
               className={clsx("block border-b border-line px-4 py-3 hover:bg-canvas", ct.id === selectedId && "bg-mint-50")}
             >
               <div className="flex items-center justify-between gap-2">
@@ -75,7 +83,40 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       </div>
 
       {/* Thread */}
-      <div className="min-w-0 flex-1 bg-white">{selectedId ? <Thread key={selectedId} contactId={selectedId} /> : null}</div>
+      <div className="min-w-0 flex-1 bg-white">{selectedId ? (
+          <Thread
+            key={selectedId}
+            contactId={selectedId}
+            toolbar={
+              selected ? (
+                <div className="flex flex-wrap items-center gap-3 border-b border-line bg-mint-50/60 px-5 py-2 text-sm">
+                  <span className="min-w-0 flex-1 text-brand-800">
+                    <b>AI summary:</b> {selected.ai_summary ?? "No replies yet."}
+                  </span>
+                  <form action={setContactFlag} className="flex items-center gap-1.5">
+                    <input type="hidden" name="contact_id" value={selected.id} />
+                    <input type="hidden" name="back" value={back} />
+                    <input type="hidden" name="action" value="set_tag" />
+                    <label className="text-xs text-muted" htmlFor="mark-as">Mark as</label>
+                    <AutoSubmitSelect id="mark-as" name="tag" defaultValue={selected.sentiment_tag} className="rounded-md border border-line bg-white px-2 py-1 text-xs">
+                      {["new", "positive", "interested", "neutral", "negative", "booked"].map((t) => (
+                        <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>
+                      ))}
+                    </AutoSubmitSelect>
+                  </form>
+                  <Link href={`/contacts/${selected.id}`} className="text-xs text-brand-600 hover:underline">Open record</Link>
+                  {selected.texting_status !== "opted_out" ? (
+                    <form action={setContactFlag}>
+                      <input type="hidden" name="contact_id" value={selected.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <button name="action" value="opt_out_all" className="text-xs text-red-700 hover:underline">Opt them out</button>
+                    </form>
+                  ) : <span className="text-xs text-red-700">Opted out</span>}
+                </div>
+              ) : null
+            }
+          />
+        ) : null}</div>
 
       {/* Side panel */}
       {selected ? (

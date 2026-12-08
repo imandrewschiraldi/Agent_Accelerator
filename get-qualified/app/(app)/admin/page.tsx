@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAgent } from "@/lib/session";
-import { createAgentAccount, setAgentStatus, updateOrg } from "@/lib/actions";
+import { createAgentAccount, setAgentSplit, setAgentStatus, updateOrg } from "@/lib/actions";
 import { Card, Field, Flash, Input, PageHeader, Select, buttonClass } from "@/components/ui";
 
 const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles"];
@@ -59,7 +59,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Card title="Team" className="xl:col-span-2">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-muted">
-              <tr><th className="py-2">Name</th><th>Email</th><th>Role</th><th>Sheet</th><th>Line</th><th>Status</th><th /></tr>
+              <tr><th className="py-2">Name</th><th>Email</th><th>Role</th><th>Sheet</th><th>Line</th><th>Split</th><th>Status</th><th /></tr>
             </thead>
             <tbody>
               {(agents ?? []).map((a) => (
@@ -69,6 +69,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <td className="capitalize">{a.role}</td>
                   <td>{a.google_sheet_id ? "Connected" : "—"}</td>
                   <td>{a.sendblue_phone_number ?? "—"}</td>
+                  <td>
+                    <form action={setAgentSplit} className="flex items-center gap-1">
+                      <input type="hidden" name="agent_id" value={a.id} />
+                      <input name="commission_split_pct" defaultValue={a.commission_split_pct ?? 50} className="w-14 rounded border border-line px-1.5 py-0.5 text-sm" aria-label="Commission split %" />
+                      <span className="text-muted">%</span>
+                      <button className="text-xs text-brand-600 hover:underline">Save</button>
+                    </form>
+                  </td>
                   <td>{a.active ? "Active" : "Deactivated"}</td>
                   <td>
                     {a.id !== agent.id ? (

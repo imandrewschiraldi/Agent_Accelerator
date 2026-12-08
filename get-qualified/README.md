@@ -14,6 +14,25 @@ from the same number through Twilio.
 - Sendblue (iMessage/SMS), Twilio Voice JS SDK (browser calls), Google Sheets + Drive APIs
 - Vercel (one cron, every minute: `/api/cron/tick`)
 
+## Two suites
+
+The sidebar has a **Home | Outbound Suite** switch.
+
+**Home** is the CRM that replaces Salesforce:
+
+| Page | What it does |
+| --- | --- |
+| Dashboard | Texts sent, reply rate, statements collected, offers out, funded volume, commission; agent leaderboard with commission splits (admins see the whole team). |
+| Pipeline | Kanban (drag between stages) or table: New Lead → Contacted → Statements Requested → Submitted to Lenders → Offer Received → Contract Out → Funded → Dead/DQ. Cards show amount, estimated commission and last activity. |
+| Contacts → record | Activity timeline (texts, calls, stage changes, documents, tasks), underwriting fields, document vault (Bank Statements, Signed App, Voided Check, Driver License, Contract), lender submissions with **Mark as Winning Offer** (creates the Funded Advance and moves the deal to Funded), tasks. |
+| My Tasks | Overdue / today / upcoming callbacks, with desktop notifications when one comes due. |
+| Calendar | Month view of appointments and task due dates. |
+| Funded Advances | Payback tracking, payments, 50% renewal alerts. |
+
+Interested or booked replies open a deal at **Contacted** automatically.
+
+**Outbound Suite** is the texting platform: Overview, Inbox (AI summary, Mark as, call, Opt them out), Outbound Leads (the live Google Sheet grid), Campaigns, AI Agent and Manage.
+
 ## How the day runs
 
 | Time (org time zone) | What happens |

@@ -116,6 +116,9 @@ const ClassifySchema = z.object({
     .boolean()
     .describe("True if the broker should personally handle this (angry, legal threat, complex question, ready to send documents, asks for a call now)."),
   reason: z.string().describe("One short sentence explaining the label."),
+  summary: z
+    .string()
+    .describe("One-line summary of the whole conversation for the broker: where the lead stands and any facts they gave (revenue, time in business, best time to call)."),
 });
 export type Classification = z.infer<typeof ClassifySchema>;
 
