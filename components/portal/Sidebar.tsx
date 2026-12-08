@@ -37,6 +37,7 @@ import {
   Search,
   X,
   Link2,
+  Upload,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -319,6 +320,13 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/carriers",
     label: "Carrier Rates",
     icon: Percent,
+    roles: ["ADMIN"],
+    section: "admin",
+  },
+  {
+    href: "/admin/commission-import",
+    label: "Commission Import",
+    icon: Upload,
     roles: ["ADMIN"],
     section: "admin",
   },

@@ -207,6 +207,7 @@ model User {
   clientIntakeLinksSent  ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
   automationRulesCreated AutomationRule[]               @relation("AutomationRulesCreated")
   carrierWritingNumbers  AgentCarrierWritingNumber[]
+  commissionImportPresets CommissionImportPreset[]
 
   @@map("users")
 }
@@ -1064,6 +1065,30 @@ model AgentCarrierWritingNumber {
 
   @@unique([userId, carrierId])
   @@map("agent_carrier_writing_numbers")
+}
+
+/// A saved column + status-value mapping for one carrier's commission/
+/// pending-business CSV export (Commission Import screen), so an admin maps
+/// Americo, Corebridge, Mutual of Omaha, Foresters, etc. once and reuses
+/// that template on every later upload instead of re-mapping columns and
+/// re-deciding what each status string means every time.
+model CommissionImportPreset {
+  id                String   @id @default(cuid())
+  name              String   @unique
+  carrierName       String
+  policyNumberField String
+  statusField       String
+  issuedDateField   String?
+  /// Maps each distinct raw status string the carrier's file uses (e.g.
+  /// "ISS", "NTO") to the id of the PipelineStage a matching row should
+  /// move the policy to. Built on first use of a preset, editable after.
+  statusValueMap    Json
+  createdById       String
+  createdBy         User     @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("commission_import_presets")
 }
 
 /// One rated plan under a carrier (e.g. Americo "HMS 125"), carrying how
