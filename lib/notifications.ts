@@ -18,6 +18,8 @@ export type NotificationRecord = {
     expiresAt?: string;
     moduleName?: string;
   };
+  // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
+  // by BIG_DEAL_SUBMITTED/AUTOMATION_RULE respectively).
   read: boolean;
   createdAt: string;
 };
@@ -59,6 +61,9 @@ export function notificationMessage(n: NotificationRecord) {
   if (n.type === "ANNUITY_READINESS") {
     return `You've completed ${n.payload?.moduleName ?? "the annuity training module"} — you're annuity-ready. Start flagging annuity candidates in your Book of Business.`;
   }
+  if (n.type === "ANNUITY_CROSS_SELL") {
+    return `${n.payload?.clientName ?? "A client"} is due for their annual review — a good fit to discuss an annuity.`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -77,6 +82,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "COMPLIANCE_NUDGE" || n.type === "COMPLIANCE_EXPIRING") {
     return "/profile";
+  }
+  if (n.type === "ANNUITY_CROSS_SELL") {
+    return "/agent/book-of-business";
   }
   return null;
 }

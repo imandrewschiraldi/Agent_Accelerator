@@ -30,6 +30,7 @@ enum NotificationType {
   COMPLIANCE_NUDGE
   COMPLIANCE_EXPIRING
   ANNUITY_READINESS
+  ANNUITY_CROSS_SELL
 }
 
 enum LeadType {
