@@ -132,6 +132,14 @@ model User {
   /// regardless of this flag, enforced server-side on both the page and its
   /// API routes, not just a hidden nav link.
   recruitingRadarEnabled Boolean   @default(false)
+  /// Admin-set per agent: true (the default) means they're working the
+  /// agency's free Vault-assigned leads, which carries a mandatory 3-month
+  /// hold before Promotion Threshold alerts (lib/promotionThresholds.ts)
+  /// can fire, no matter how fast their production climbs. False means
+  /// they're buying/sourcing their own leads (typically started at a
+  /// higher comp level already) — no minimum tenure at all, so they can
+  /// be alerted as soon as production clears the threshold.
+  onFreeLeads            Boolean   @default(true)
   /// Admin-set start of this agent's First 90 Days (F90) onboarding
   /// program (see lib/f90Content.ts) — null means not enrolled at all,
   /// which both hides the F90 sidebar tab and 404s its page/API routes.

@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const agent = await db.user.findUnique({
     where: { id, role: { in: ["AGENT", "MANAGER"] } },
-    select: { id: true, name: true, email: true, role: true, compLevel: true },
+    select: { id: true, name: true, email: true, role: true, compLevel: true, onFreeLeads: true },
   });
   if (!agent) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
 

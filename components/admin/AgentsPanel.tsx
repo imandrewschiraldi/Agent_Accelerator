@@ -21,6 +21,7 @@ type Agent = {
   assignmentEnabled: boolean;
   agencyDashboardEnabled: boolean;
   recruitingRadarEnabled: boolean;
+  onFreeLeads: boolean;
   inviteAccepted: boolean;
   leadCount: number;
   createdAt: string;
@@ -68,6 +69,7 @@ export function AgentsPanel({ initialAgents, currentUserId }: { initialAgents: A
   const [restartingVaultId, setRestartingVaultId] = useState<string | null>(null);
   const [togglingAgencyId, setTogglingAgencyId] = useState<string | null>(null);
   const [togglingRecruitingId, setTogglingRecruitingId] = useState<string | null>(null);
+  const [togglingFreeLeadsId, setTogglingFreeLeadsId] = useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", licensedStates: [] as string[] });
@@ -196,6 +198,19 @@ export function AgentsPanel({ initialAgents, currentUserId }: { initialAgents: A
     }
   }
 
+  async function toggleOnFreeLeads(agent: Agent) {
+    setTogglingFreeLeadsId(agent.id);
+    const res = await fetch(`/api/admin/agents/${agent.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ onFreeLeads: !agent.onFreeLeads }),
+    });
+    setTogglingFreeLeadsId(null);
+    if (res.ok) {
+      setAgents((prev) => prev.map((a) => (a.id === agent.id ? { ...a, onFreeLeads: !a.onFreeLeads } : a)));
+    }
+  }
+
   async function saveCompLevel(agentId: string) {
     const compLevel = compLevelDrafts[agentId]?.trim() ?? "";
     const res = await fetch(`/api/admin/agents/${agentId}`, {
@@ -293,6 +308,7 @@ export function AgentsPanel({ initialAgents, currentUserId }: { initialAgents: A
                 <th className="py-2 pr-4">Vault Access</th>
                 <th className="py-2 pr-4">Agency Dashboard</th>
                 <th className="py-2 pr-4">Recruiting Radar</th>
+                <th className="py-2 pr-4">On Free Leads</th>
                 <th className="py-2 pr-4">Status</th>
                 <th className="py-2 pr-4"></th>
               </tr>
@@ -347,6 +363,9 @@ export function AgentsPanel({ initialAgents, currentUserId }: { initialAgents: A
                   </td>
                   <td className={cn("py-2 pr-4", statusTextClass(agent.recruitingRadarEnabled))}>
                     {agent.recruitingRadarEnabled ? "On" : "Off"}
+                  </td>
+                  <td className={cn("py-2 pr-4", statusTextClass(agent.onFreeLeads))} title="Gates the 3-month hold on Promotion Threshold alerts">
+                    {agent.onFreeLeads ? "Yes" : "No"}
                   </td>
                   <td className="py-2 pr-4">
                     {!agent.inviteAccepted ? (
@@ -406,6 +425,15 @@ export function AgentsPanel({ initialAgents, currentUserId }: { initialAgents: A
                           disabled={togglingRecruitingId === agent.id}
                         >
                           {agent.recruitingRadarEnabled ? "Turn Off Recruiting Radar" : "Turn On Recruiting Radar"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className={statusButtonClass(agent.onFreeLeads)}
+                          onClick={() => toggleOnFreeLeads(agent)}
+                          disabled={togglingFreeLeadsId === agent.id}
+                          title="Gates the 3-month hold on Promotion Threshold alerts"
+                        >
+                          {agent.onFreeLeads ? "Mark Not On Free Leads" : "Mark On Free Leads"}
                         </Button>
                         {!agent.active && agent.id !== currentUserId && (
                           <Button

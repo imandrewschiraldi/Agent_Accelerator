@@ -23,6 +23,7 @@ export async function GET() {
       assignmentEnabled: true,
       agencyDashboardEnabled: true,
       recruitingRadarEnabled: true,
+      onFreeLeads: true,
       f90EnrolledAt: true,
       f90CompletedSteps: true,
       passwordHash: true,
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
       assignmentEnabled: true,
       agencyDashboardEnabled: true,
       recruitingRadarEnabled: true,
+      onFreeLeads: true,
       createdAt: true,
     },
   });

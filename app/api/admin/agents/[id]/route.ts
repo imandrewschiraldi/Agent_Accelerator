@@ -19,6 +19,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     assignmentEnabled,
     agencyDashboardEnabled,
     recruitingRadarEnabled,
+    onFreeLeads,
     f90Enroll,
   } = body as {
     name?: string;
@@ -33,6 +34,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     assignmentEnabled?: boolean;
     agencyDashboardEnabled?: boolean;
     recruitingRadarEnabled?: boolean;
+    // Gates the 3-month hold on Promotion Threshold alerts — see the
+    // field's own schema doc comment.
+    onFreeLeads?: boolean;
     // true enrolls (server sets f90EnrolledAt to now, same reasoning as
     // restartVaultAccess above), false un-enrolls (clears it, hiding the
     // F90 tab) — f90CompletedSteps is left alone either way, so
@@ -61,6 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(assignmentEnabled !== undefined ? { assignmentEnabled } : {}),
       ...(agencyDashboardEnabled !== undefined ? { agencyDashboardEnabled } : {}),
       ...(recruitingRadarEnabled !== undefined ? { recruitingRadarEnabled } : {}),
+      ...(onFreeLeads !== undefined ? { onFreeLeads } : {}),
       ...(f90Enroll === true ? { f90EnrolledAt: new Date() } : {}),
       ...(f90Enroll === false ? { f90EnrolledAt: null } : {}),
     },
@@ -76,6 +81,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       assignmentEnabled: true,
       agencyDashboardEnabled: true,
       recruitingRadarEnabled: true,
+      onFreeLeads: true,
       f90EnrolledAt: true,
       f90CompletedSteps: true,
     },

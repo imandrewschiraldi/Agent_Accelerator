@@ -29,7 +29,14 @@ type CompLevelHistoryEntry = {
 };
 
 type DrilldownData = {
-  agent: { id: string; name: string; email: string; role: "AGENT" | "MANAGER"; compLevel: string | null };
+  agent: {
+    id: string;
+    name: string;
+    email: string;
+    role: "AGENT" | "MANAGER";
+    compLevel: string | null;
+    onFreeLeads: boolean;
+  };
   kpi: AgentKpiTeamRow | null;
   deals: Deal[];
   compLevelHistory: CompLevelHistoryEntry[];
@@ -49,6 +56,7 @@ export function HierarchyAgentDrilldown({ agentId, onClose }: { agentId: string;
   const [compLevelInput, setCompLevelInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [togglingFreeLeads, setTogglingFreeLeads] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -88,6 +96,19 @@ export function HierarchyAgentDrilldown({ agentId, onClose }: { agentId: string;
     // a full page reload.
     const refreshed = await fetch(`/api/portal/hierarchy/agents/${agentId}`).then((r) => r.json());
     setData(refreshed);
+  }
+
+  async function toggleOnFreeLeads() {
+    if (!data) return;
+    setTogglingFreeLeads(true);
+    const res = await fetch(`/api/portal/hierarchy/agents/${agentId}/on-free-leads`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ onFreeLeads: !data.agent.onFreeLeads }),
+    });
+    setTogglingFreeLeads(false);
+    if (!res.ok) return;
+    setData({ ...data, agent: { ...data.agent, onFreeLeads: !data.agent.onFreeLeads } });
   }
 
   const rates = data?.kpi?.rates ?? null;
@@ -132,6 +153,14 @@ export function HierarchyAgentDrilldown({ agentId, onClose }: { agentId: string;
                 </ul>
               </details>
             )}
+            <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
+              <span className="text-sm text-muted">
+                On Free Leads <span className="text-muted/70">(gates the 3-month promotion hold)</span>
+              </span>
+              <Button variant="ghost" onClick={toggleOnFreeLeads} disabled={togglingFreeLeads}>
+                {data.agent.onFreeLeads ? "Yes — mark as not on free leads" : "No — mark as on free leads"}
+              </Button>
+            </div>
           </div>
 
           <div>

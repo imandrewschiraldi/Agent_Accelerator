@@ -39,10 +39,13 @@ function yearMonthKey(date: Date) {
 export async function checkAndAlertPromotionThreshold(userId: string, now: Date = new Date()) {
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { compLevel: true, createdAt: true },
+    select: { compLevel: true, createdAt: true, onFreeLeads: true },
   });
   if (!user) return;
-  if (differenceInCalendarMonths(now, user.createdAt) < MIN_MONTHS_ACTIVE) return;
+  // The 3-month hold only applies to agents working the agency's free
+  // Vault-assigned leads — someone buying/sourcing their own (started at a
+  // higher comp level already) has no minimum tenure at all.
+  if (user.onFreeLeads && differenceInCalendarMonths(now, user.createdAt) < MIN_MONTHS_ACTIVE) return;
 
   const currentPct = parseCompLevelNumber(user.compLevel);
   const rung = PERSONAL_VOLUME_LADDER.find((r) => r.pct === currentPct);
