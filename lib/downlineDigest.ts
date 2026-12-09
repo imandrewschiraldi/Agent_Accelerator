@@ -4,19 +4,27 @@ import { sendPushToUser } from "@/lib/push";
 
 const DIGEST_WINDOW_DAYS = 7;
 
-/** Weekly summary to every manager: how many of their direct reports (not
- *  a full downline rollup — same "direct reports only" rule as the Agency
- *  Dashboard's My Team toggle) actually submitted a policy in the last 7
- *  days, and who didn't. Fires one Notification + push per manager who
- *  has at least one direct report; a manager with none is skipped rather
- *  than sent an empty digest. */
+/** Weekly summary to anyone who personally has direct reports — not just
+ *  role=MANAGER. An admin can also personally run a downline (same as the
+ *  Hierarchy page allows), so they get this too for their own direct
+ *  reports. Reports how many direct reports (not a full downline rollup —
+ *  same "direct reports only" rule as the Agency Dashboard's My Team
+ *  toggle) actually submitted a policy in the last 7 days, and who didn't.
+ *  Fires one Notification + push per qualifying user; anyone with no
+ *  direct reports is skipped rather than sent an empty digest. */
 export async function runDownlineActivationDigest(now: Date = new Date()) {
   const since = subDays(now, DIGEST_WINDOW_DAYS);
 
-  const managers = await db.user.findMany({
-    where: { role: "MANAGER", active: true },
-    select: { id: true },
+  const managerIdRows = await db.user.findMany({
+    where: { managerId: { not: null } },
+    select: { managerId: true },
+    distinct: ["managerId"],
   });
+  const candidateIds = [...new Set(managerIdRows.map((r) => r.managerId).filter((id): id is string => !!id))];
+  const managers =
+    candidateIds.length > 0
+      ? await db.user.findMany({ where: { id: { in: candidateIds }, active: true }, select: { id: true } })
+      : [];
 
   let sent = 0;
   for (const manager of managers) {

@@ -73,3 +73,29 @@ export async function postDailySaleAnnouncement({
     console.error("Failed to post Daily Sales announcement", err);
   }
 }
+
+/**
+ * Broadcasts an issued-premium milestone ($5K/$10K/$20K/$30K) to the same
+ * company-wide Daily Sales feed every closed-deal announcement already
+ * posts to — social proof for the whole agency, not just a private
+ * notification to the agent who hit it. Best-effort, same as the function
+ * above: a chat outage never blocks the milestone award itself.
+ */
+export async function postMilestoneAnnouncement({ agentName, milestone }: { agentName: string; milestone: number }) {
+  try {
+    const channel = await findOrCreateDailySalesChannel();
+    if (channel.archived) return;
+
+    await db.chatMessage.create({
+      data: {
+        channelId: channel.id,
+        authorId: null,
+        authorName: BOT_NAME,
+        body: `🏆 ${agentName} just crossed $${milestone.toLocaleString()} in issued premium!`,
+      },
+    });
+    await pingChannel(channel.id);
+  } catch (err) {
+    console.error("Failed to post milestone announcement", err);
+  }
+}

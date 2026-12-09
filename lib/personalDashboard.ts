@@ -11,6 +11,7 @@ import {
 import { parseCompLevelPercent } from "@/lib/commission";
 import { DemoPolicy, demoGoalValueFor } from "@/lib/demoData";
 import { AgentScope, agentScopeWhere } from "@/lib/agentScope";
+import { postMilestoneAnnouncement } from "@/lib/chatBot";
 
 export * from "@/lib/personalDashboardShared";
 
@@ -300,9 +301,10 @@ export async function recentPremiumMilestonesFor(userId: string, limit = 6) {
  * means a milestone is only ever awarded once).
  */
 export async function checkAndAwardIssuedPremiumMilestones(userId: string, now: Date = new Date()) {
-  const [{ _sum }, already] = await Promise.all([
+  const [{ _sum }, already, user] = await Promise.all([
     db.policy.aggregate({ where: { agentId: userId, status: "ISSUED" }, _sum: { annualPremium: true } }),
     db.issuedPremiumMilestoneAward.findMany({ where: { userId }, select: { milestone: true } }),
+    db.user.findUnique({ where: { id: userId }, select: { name: true } }),
   ]);
   const totalIssued = Number(_sum.annualPremium ?? 0);
   const alreadyAwarded = new Set(already.map((a) => a.milestone));
@@ -318,6 +320,9 @@ export async function checkAndAwardIssuedPremiumMilestones(userId: string, now: 
       body: `You've crossed $${milestone.toLocaleString()} in issued premium!`,
       url: "/dashboard",
     });
+    // Broadcast agency-wide to Team Chat for social proof — not just a
+    // private notification to the agent who hit it.
+    if (user) await postMilestoneAnnouncement({ agentName: user.name, milestone });
   }
 }
 

@@ -36,6 +36,8 @@ enum NotificationType {
   F90_STALLED
   BOOK_SCRUB_REMINDER
   PROMOTION_THRESHOLD
+  COMP_CHANGE_REQUESTED
+  COMP_CHANGE_DECIDED
 }
 
 enum LeadType {
@@ -243,6 +245,9 @@ model User {
   commissionLevelChangesMade CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
   premiumMilestoneAwards IssuedPremiumMilestoneAward[]
   promotionThresholdAlerts PromotionThresholdAlert[]
+  compChangeRequests        PendingCompChangeRequest[] @relation("CompChangeRequestForUser")
+  compChangeRequestsMade    PendingCompChangeRequest[] @relation("CompChangeRequestRequestedBy")
+  compChangeRequestsDecided PendingCompChangeRequest[] @relation("CompChangeRequestDecidedBy")
 
   @@map("users")
 }
@@ -1154,6 +1159,39 @@ model CommissionLevelChangeHistory {
 
   @@index([userId, createdAt])
   @@map("commission_level_change_history")
+}
+
+enum CompChangeRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+/// A manager-initiated commission level change, held for admin approval
+/// before it ever touches User.compLevel — unlike an admin's own edit
+/// (applied immediately, straight to CommissionLevelChangeHistory), a
+/// manager's edit from the Hierarchy drill-down only ever creates one of
+/// these. Approving it is what actually updates compLevel and writes the
+/// CommissionLevelChangeHistory row; declining it leaves compLevel
+/// untouched. Either way the requesting manager gets notified of the
+/// outcome.
+model PendingCompChangeRequest {
+  id            String                  @id @default(cuid())
+  userId        String
+  user          User                    @relation("CompChangeRequestForUser", fields: [userId], references: [id], onDelete: Cascade)
+  fromCompLevel String?
+  toCompLevel   String?
+  status        CompChangeRequestStatus @default(PENDING)
+  requestedById String
+  requestedBy   User                    @relation("CompChangeRequestRequestedBy", fields: [requestedById], references: [id], onDelete: Cascade)
+  decidedById   String?
+  decidedBy     User?                   @relation("CompChangeRequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt     DateTime?
+  createdAt     DateTime                @default(now())
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("pending_comp_change_requests")
 }
 
 /// One-time award per agent per fixed all-time-issued-premium milestone

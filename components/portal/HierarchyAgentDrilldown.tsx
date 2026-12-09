@@ -91,11 +91,15 @@ export function HierarchyAgentDrilldown({ agentId, onClose }: { agentId: string;
       setSaveMessage(body?.error ?? "Failed to save.");
       return;
     }
-    setSaveMessage("Saved.");
-    // Re-fetch so the change history list picks up the new entry without
-    // a full page reload.
-    const refreshed = await fetch(`/api/portal/hierarchy/agents/${agentId}`).then((r) => r.json());
-    setData(refreshed);
+    // A manager's edit is queued for admin approval rather than applied —
+    // compLevel doesn't actually change yet, so there's nothing to re-fetch.
+    setSaveMessage(body?.pending ? "Submitted for admin approval." : "Saved.");
+    if (!body?.pending) {
+      // Re-fetch so the change history list picks up the new entry without
+      // a full page reload.
+      const refreshed = await fetch(`/api/portal/hierarchy/agents/${agentId}`).then((r) => r.json());
+      setData(refreshed);
+    }
   }
 
   async function toggleOnFreeLeads() {

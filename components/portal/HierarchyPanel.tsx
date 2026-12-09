@@ -17,6 +17,15 @@ type TreeNode = {
   metrics: { submittedAP: number; submittedCount: number; issuedAP: number; issuedCount: number };
 };
 
+type PendingCompRequest = {
+  id: string;
+  fromCompLevel: string | null;
+  toCompLevel: string | null;
+  createdAt: string;
+  user: { id: string; name: string; email: string };
+  requestedBy: { id: string; name: string };
+};
+
 function formatCurrency(value: number) {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 }
@@ -36,6 +45,8 @@ export function HierarchyPanel() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [drilldownId, setDrilldownId] = useState<string | null>(null);
+  const [pendingRequests, setPendingRequests] = useState<PendingCompRequest[]>([]);
+  const [decidingId, setDecidingId] = useState<string | null>(null);
 
   function load() {
     fetch("/api/portal/hierarchy/tree")
@@ -44,7 +55,22 @@ export function HierarchyPanel() {
         setNodes(data.nodes ?? []);
         setViewerIsAdmin(Boolean(data.viewerIsAdmin));
         setLoading(false);
+        if (data.viewerIsAdmin) loadPendingRequests();
       });
+  }
+
+  function loadPendingRequests() {
+    fetch("/api/admin/comp-change-requests")
+      .then((res) => res.json())
+      .then((data) => setPendingRequests(data.requests ?? []));
+  }
+
+  async function decideRequest(id: string, decision: "approve" | "decline") {
+    setDecidingId(id);
+    await fetch(`/api/admin/comp-change-requests/${id}/${decision}`, { method: "POST" });
+    setDecidingId(null);
+    loadPendingRequests();
+    load();
   }
 
   useEffect(() => {
@@ -174,6 +200,42 @@ export function HierarchyPanel() {
   return (
     <div className="space-y-6">
       {error && <p className="text-sm text-red-light">{error}</p>}
+
+      {viewerIsAdmin && pendingRequests.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pending Commission Change Requests ({pendingRequests.length})</CardTitle>
+          </CardHeader>
+          <div className="divide-y divide-border">
+            {pendingRequests.map((req) => (
+              <div key={req.id} className="flex flex-wrap items-center justify-between gap-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm text-white">
+                    {req.requestedBy.name} wants to change <span className="font-semibold">{req.user.name}</span>&apos;s
+                    comp level
+                  </p>
+                  <p className="text-xs text-muted">
+                    {req.fromCompLevel ?? "(none)"} → {req.toCompLevel ?? "(none)"} ·{" "}
+                    {new Date(req.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={decidingId === req.id}
+                    onClick={() => decideRequest(req.id, "approve")}
+                  >
+                    Approve
+                  </Button>
+                  <Button variant="ghost" disabled={decidingId === req.id} onClick={() => decideRequest(req.id, "decline")}>
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

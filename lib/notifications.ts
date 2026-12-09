@@ -20,6 +20,11 @@ export type NotificationRecord = {
     totalAgents?: number;
     zeroProductionNames?: string[];
     milestone?: number;
+    requestId?: string;
+    requesterName?: string;
+    fromCompLevel?: string | null;
+    toCompLevel?: string | null;
+    approved?: boolean;
   };
   // F90_STALLED reuses `day` above; BOOK_SCRUB_REMINDER carries no payload.
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
@@ -95,6 +100,14 @@ export function notificationMessage(n: NotificationRecord) {
       ? `You've hit $${threshold.toLocaleString()} in issued AP this month — you qualify for ${nextLabel}!`
       : `You're at ${n.payload?.count ?? 0}% of the $${threshold.toLocaleString()} needed for ${nextLabel} this month.`;
   }
+  if (n.type === "COMP_CHANGE_REQUESTED") {
+    return `${n.payload?.requesterName ?? "A manager"} wants to change ${n.payload?.agentName ?? "an agent"}'s comp level from ${n.payload?.fromCompLevel ?? "(none)"} to ${n.payload?.toCompLevel ?? "(none)"} — review on the Hierarchy page.`;
+  }
+  if (n.type === "COMP_CHANGE_DECIDED") {
+    return n.payload?.approved
+      ? `Your request to change ${n.payload?.agentName ?? "an agent"}'s comp level to ${n.payload?.toCompLevel ?? "(none)"} was approved.`
+      : `Your request to change ${n.payload?.agentName ?? "an agent"}'s comp level to ${n.payload?.toCompLevel ?? "(none)"} was declined.`;
+  }
   return `${n.payload?.count ?? ""} new lead${n.payload?.count === 1 ? "" : "s"} assigned to you`;
 }
 
@@ -131,6 +144,9 @@ export function notificationHref(n: NotificationRecord): string | null {
   }
   if (n.type === "PROMOTION_THRESHOLD") {
     return "/dashboard";
+  }
+  if (n.type === "COMP_CHANGE_REQUESTED" || n.type === "COMP_CHANGE_DECIDED") {
+    return "/hierarchy";
   }
   return null;
 }
