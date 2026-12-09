@@ -1,6 +1,7 @@
 import { subDays } from "date-fns";
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
+import { notifyAllAdmins } from "@/lib/adminNotify";
 
 const DIGEST_WINDOW_DAYS = 7;
 
@@ -23,10 +24,12 @@ export async function runDownlineActivationDigest(now: Date = new Date()) {
   const candidateIds = [...new Set(managerIdRows.map((r) => r.managerId).filter((id): id is string => !!id))];
   const managers =
     candidateIds.length > 0
-      ? await db.user.findMany({ where: { id: { in: candidateIds }, active: true }, select: { id: true } })
+      ? await db.user.findMany({ where: { id: { in: candidateIds }, active: true }, select: { id: true, name: true } })
       : [];
 
   let sent = 0;
+  const teamSummaries: { managerName: string; active: number; total: number }[] = [];
+
   for (const manager of managers) {
     const downline = await db.user.findMany({
       where: { managerId: manager.id, role: "AGENT" },
@@ -59,6 +62,21 @@ export async function runDownlineActivationDigest(now: Date = new Date()) {
       url: "/hierarchy",
     });
     sent++;
+    teamSummaries.push({ managerName: manager.name, active: writerIds.size, total: downline.length });
+  }
+
+  // A separate agency-wide rollup across every team, for admin — distinct
+  // from the per-team digest above (which an admin only gets personally if
+  // they themselves have direct reports).
+  if (teamSummaries.length > 0) {
+    const totalActive = teamSummaries.reduce((sum, t) => sum + t.active, 0);
+    const totalAgents = teamSummaries.reduce((sum, t) => sum + t.total, 0);
+    const body = `${totalActive} of ${totalAgents} agents agency-wide submitted business this week, across ${teamSummaries.length} team${teamSummaries.length === 1 ? "" : "s"}.`;
+    await notifyAllAdmins(
+      "AGENCY_DIGEST",
+      { count: totalActive, totalAgents, teams: teamSummaries },
+      { title: "Weekly Agency Digest", body, url: "/hierarchy" },
+    );
   }
 
   return { sent };

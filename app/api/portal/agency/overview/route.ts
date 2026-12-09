@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
-import { computeAgencyKpis, computeTopProducers, computeRecentActivity } from "@/lib/agencyDashboard";
+import { computeAgencyKpis, computeTopProducers, computeRecentActivity, computeManagerActiveWritingBreakdown } from "@/lib/agencyDashboard";
 import { DASHBOARD_RANGES, DashboardRange } from "@/lib/dashboardRange";
 import { computeProductionTimeline, computeCarrierAnalytics, computeProductAnalytics, computePolicyStatusAnalytics } from "@/lib/productionAnalytics";
 import { generateDemoPolicies, demoRecentActivity, generateDemoAgencyPolicies, demoAgencyRecentActivity } from "@/lib/demoData";
@@ -78,15 +78,19 @@ export async function GET(req: NextRequest) {
       : undefined;
     const analyticsOverlay = demoPolicies ? { excludeAgentIds, rows: [...demoPolicies, ...agencyDemoPolicies] } : undefined;
 
-    const [kpis, topProducers, recentActivity, timeline, carriers, products, statusAnalytics] = await Promise.all([
-      computeAgencyKpis(range, undefined, scopeAgentIds, kpiOverlay),
-      computeTopProducers(range, undefined, 5, scopeAgentIds, topProducerOverlay),
-      computeRecentActivity(8, scopeAgentIds, recentActivityOverlay),
-      computeProductionTimeline(scopeAgentIds, range, undefined, analyticsOverlay),
-      computeCarrierAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
-      computeProductAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
-      computePolicyStatusAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
-    ]);
+    const [kpis, topProducers, recentActivity, timeline, carriers, products, statusAnalytics, managerBreakdown] =
+      await Promise.all([
+        computeAgencyKpis(range, undefined, scopeAgentIds, kpiOverlay),
+        computeTopProducers(range, undefined, 5, scopeAgentIds, topProducerOverlay),
+        computeRecentActivity(8, scopeAgentIds, recentActivityOverlay),
+        computeProductionTimeline(scopeAgentIds, range, undefined, analyticsOverlay),
+        computeCarrierAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
+        computeProductAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
+        computePolicyStatusAnalytics(scopeAgentIds, range, undefined, analyticsOverlay),
+        // Admin-only breakdown of each manager's own Active Writing Ratio —
+        // a manager just sees their own number via the My Team toggle.
+        user.role === "ADMIN" ? computeManagerActiveWritingBreakdown(range) : Promise.resolve(null),
+      ]);
 
     return NextResponse.json({
       kpis,
@@ -95,6 +99,7 @@ export async function GET(req: NextRequest) {
       analytics: { timeline, carriers, products, statusAnalytics },
       canScopeToTeam,
       appliedScope: scopeAgentIds ? "team" : "agency",
+      managerBreakdown,
     });
   } catch (err) {
     console.error("GET /api/portal/agency/overview failed:", err);

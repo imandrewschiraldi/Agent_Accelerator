@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { AgencyKpiGrid } from "@/components/portal/agency/AgencyKpiGrid";
 import { TopProducers } from "@/components/portal/agency/TopProducers";
 import { RecentActivity } from "@/components/portal/agency/RecentActivity";
@@ -28,6 +29,9 @@ type Overview = {
   // False for Admin (always whole-agency, no toggle) and for a Manager with
   // no direct reports (nothing to switch to) — see app/api/portal/agency/overview.
   canScopeToTeam: boolean;
+  // Admin-only: each manager's own Active Writing Ratio. Null for everyone
+  // else — a manager just sees their own number via the KPI tile above.
+  managerBreakdown: { managerId: string; managerName: string; totalRoster: number; activeWriting: number; ratio: number }[] | null;
 };
 
 const POLL_MS = 25000;
@@ -105,6 +109,37 @@ export function AgencyDashboardClient() {
       ) : (
         <>
           <AgencyKpiGrid data={overview.kpis} />
+
+          {overview.managerBreakdown && overview.managerBreakdown.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Active Writing Ratio by Manager</CardTitle>
+              </CardHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="font-condensed border-b border-border text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                      <th className="py-2 pr-4">Manager</th>
+                      <th className="py-2 pr-4">Active Writing Ratio</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.managerBreakdown.map((row) => (
+                      <tr key={row.managerId} className="border-b border-border/60">
+                        <td className="py-2 pr-4 text-white">{row.managerName}</td>
+                        <td className="py-2 pr-4 text-white">
+                          {Math.round(row.ratio * 100)}%{" "}
+                          <span className="text-muted">
+                            ({row.activeWriting}/{row.totalRoster})
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <TopProducers producers={overview.topProducers} />

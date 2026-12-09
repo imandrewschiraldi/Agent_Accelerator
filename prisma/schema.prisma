@@ -38,6 +38,7 @@ enum NotificationType {
   PROMOTION_THRESHOLD
   COMP_CHANGE_REQUESTED
   COMP_CHANGE_DECIDED
+  AGENCY_DIGEST
 }
 
 enum LeadType {

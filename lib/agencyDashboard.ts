@@ -32,6 +32,43 @@ async function countWritingAgents(rosterIds: string[], submittedAtFilter?: { gte
   return writers.length;
 }
 
+export type ManagerActiveWritingRow = {
+  managerId: string;
+  managerName: string;
+  totalRoster: number;
+  activeWriting: number;
+  ratio: number;
+};
+
+/** Per-manager breakdown of the Active Writing Ratio tile — admin-only
+ *  view on the Agency Dashboard, since a manager only ever needs their own
+ *  team's number (already covered by the My Team toggle). One row per
+ *  manager with at least one direct report. */
+export async function computeManagerActiveWritingBreakdown(
+  range: DashboardRange,
+  now: Date = new Date(),
+): Promise<ManagerActiveWritingRow[]> {
+  const since = rangeSince(range, now);
+  const managers = await db.user.findMany({ where: { role: "MANAGER", active: true }, select: { id: true, name: true } });
+
+  const rows = await Promise.all(
+    managers.map(async (manager) => {
+      const roster = await db.user.findMany({ where: { managerId: manager.id }, select: { id: true } });
+      const rosterIds = roster.map((r) => r.id);
+      const activeWriting = await countWritingAgents(rosterIds, since ? { gte: since } : undefined);
+      return {
+        managerId: manager.id,
+        managerName: manager.name,
+        totalRoster: rosterIds.length,
+        activeWriting,
+        ratio: rosterIds.length > 0 ? activeWriting / rosterIds.length : 0,
+      };
+    }),
+  );
+
+  return rows.filter((r) => r.totalRoster > 0).sort((a, b) => b.ratio - a.ratio);
+}
+
 export async function computeAgencyKpis(
   range: DashboardRange,
   now: Date = new Date(),

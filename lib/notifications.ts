@@ -25,6 +25,7 @@ export type NotificationRecord = {
     fromCompLevel?: string | null;
     toCompLevel?: string | null;
     approved?: boolean;
+    teams?: { managerName: string; active: number; total: number }[];
   };
   // F90_STALLED reuses `day` above; BOOK_SCRUB_REMINDER carries no payload.
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
@@ -102,6 +103,12 @@ export function notificationMessage(n: NotificationRecord) {
       ? `You've hit $${threshold.toLocaleString()} in issued AP this month — you qualify for ${nextLabel}!`
       : `You're at ${n.payload?.count ?? 0}% of the $${threshold.toLocaleString()} needed for ${nextLabel} this month.`;
   }
+  if (n.type === "AGENCY_DIGEST") {
+    const teams = n.payload?.teams ?? [];
+    const base = `${n.payload?.count ?? 0} of ${n.payload?.totalAgents ?? 0} agents agency-wide submitted business this week.`;
+    const breakdown = teams.map((t) => `${t.managerName}: ${t.active}/${t.total}`).join(", ");
+    return breakdown ? `${base} By team — ${breakdown}.` : base;
+  }
   if (n.type === "COMP_CHANGE_REQUESTED") {
     return `${n.payload?.requesterName ?? "A manager"} wants to change ${n.payload?.agentName ?? "an agent"}'s comp level from ${n.payload?.fromCompLevel ?? "(none)"} to ${n.payload?.toCompLevel ?? "(none)"} — review on the Hierarchy page.`;
   }
@@ -148,6 +155,9 @@ export function notificationHref(n: NotificationRecord): string | null {
     return "/dashboard";
   }
   if (n.type === "COMP_CHANGE_REQUESTED" || n.type === "COMP_CHANGE_DECIDED") {
+    return "/hierarchy";
+  }
+  if (n.type === "AGENCY_DIGEST") {
     return "/hierarchy";
   }
   return null;
