@@ -12,6 +12,7 @@ type Phase = "LEAD" | "CLIENT";
 type TriggerType = "STAGE_ENTERED" | "TIME_IN_STAGE" | "RECORD_CREATED" | "FIELD_THRESHOLD";
 type ActionType = "CREATE_TASK" | "ADD_TAG" | "NOTIFY";
 type AssignTo = "AGENT" | "MANAGER";
+type NotifyTarget = "AGENT" | "MANAGER" | "ADMIN";
 
 type Stage = { id: string; phase: Phase; name: string };
 
@@ -86,7 +87,7 @@ function RuleForm({
   const [title, setTitle] = useState((rule?.actionConfig.title as string) ?? "");
   const [assignTo, setAssignTo] = useState<AssignTo>((rule?.actionConfig.assignTo as AssignTo) ?? "AGENT");
   const [tag, setTag] = useState((rule?.actionConfig.tag as string) ?? "");
-  const [target, setTarget] = useState<AssignTo>((rule?.actionConfig.target as AssignTo) ?? "AGENT");
+  const [target, setTarget] = useState<NotifyTarget>((rule?.actionConfig.target as NotifyTarget) ?? "AGENT");
   const [message, setMessage] = useState((rule?.actionConfig.message as string) ?? "");
 
   const [saving, setSaving] = useState(false);
@@ -243,9 +244,10 @@ function RuleForm({
           )}
           {actionType === "NOTIFY" && (
             <>
-              <select value={target} onChange={(e) => setTarget(e.target.value as AssignTo)} className={SELECT_CLASS}>
+              <select value={target} onChange={(e) => setTarget(e.target.value as NotifyTarget)} className={SELECT_CLASS}>
                 <option value="AGENT">Notify the owning agent</option>
                 <option value="MANAGER">Notify the agent&apos;s manager</option>
+                <option value="ADMIN">Notify every admin</option>
               </select>
               <textarea
                 placeholder="Message — use {name} for the lead/client's name"
@@ -293,7 +295,7 @@ function summarizeAction(rule: Rule) {
     case "ADD_TAG":
       return `Add tag "${config.tag}"`;
     case "NOTIFY":
-      return `Notify the ${config.target === "MANAGER" ? "manager" : "agent"}: "${config.message}"`;
+      return `Notify ${config.target === "MANAGER" ? "the manager" : config.target === "ADMIN" ? "every admin" : "the agent"}: "${config.message}"`;
   }
 }
 

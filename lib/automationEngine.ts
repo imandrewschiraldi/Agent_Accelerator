@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
 import { getStageTarget } from "@/lib/pipelineSync";
+import { notifyAllAdmins } from "@/lib/adminNotify";
 import type { AutomationRule } from "@prisma/client";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -80,9 +81,20 @@ async function applyAction(rule: AutomationRule, ref: RecordRef, context: Record
   }
 
   if (rule.actionType === "NOTIFY") {
-    const config = rule.actionConfig as { target?: "AGENT" | "MANAGER"; message?: string };
+    const config = rule.actionConfig as { target?: "AGENT" | "MANAGER" | "ADMIN"; message?: string };
     const message = config.message?.trim().replace("{name}", context.name);
     if (!message) return;
+    const url = ref.leadId ? `/agent/leads/${ref.leadId}` : "/book-of-business";
+
+    if (config.target === "ADMIN") {
+      await notifyAllAdmins(
+        "AUTOMATION_RULE",
+        { ruleName: rule.name, message, leadId: ref.leadId, policyId: ref.policyId },
+        { title: rule.name, body: message, url },
+      );
+      return;
+    }
+
     const userId = await resolveTargetUserId(config.target, context.agentId);
     if (!userId) return;
     await db.notification.create({
@@ -92,11 +104,7 @@ async function applyAction(rule: AutomationRule, ref: RecordRef, context: Record
         payload: { ruleName: rule.name, message, leadId: ref.leadId, policyId: ref.policyId },
       },
     });
-    await sendPushToUser(userId, {
-      title: rule.name,
-      body: message,
-      url: ref.leadId ? `/agent/leads/${ref.leadId}` : "/book-of-business",
-    });
+    await sendPushToUser(userId, { title: rule.name, body: message, url });
   }
 }
 

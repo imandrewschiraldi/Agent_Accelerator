@@ -17,7 +17,7 @@ export const SUGGESTED_AUTOMATIONS: {
   triggerType: AutomationTriggerType;
   days?: number;
   actionType: AutomationActionType;
-  target: "AGENT" | "MANAGER";
+  target: "AGENT" | "MANAGER" | "ADMIN";
   message: string;
 }[] = [
   {
@@ -39,6 +39,15 @@ export const SUGGESTED_AUTOMATIONS: {
     message: "{name}'s policy has moved to At Risk — check in with your agent.",
   },
   {
+    name: "At Risk — Admin Alert",
+    phase: "CLIENT",
+    stageName: "At Risk",
+    triggerType: "STAGE_ENTERED",
+    actionType: "NOTIFY",
+    target: "ADMIN",
+    message: "{name}'s policy has moved to At Risk.",
+  },
+  {
     name: "Chargeback — Agent Alert",
     phase: "CLIENT",
     stageName: "Chargeback",
@@ -55,6 +64,15 @@ export const SUGGESTED_AUTOMATIONS: {
     actionType: "NOTIFY",
     target: "MANAGER",
     message: "{name}'s policy has charged back — review with your agent.",
+  },
+  {
+    name: "Chargeback — Admin Alert",
+    phase: "CLIENT",
+    stageName: "Chargeback",
+    triggerType: "STAGE_ENTERED",
+    actionType: "NOTIFY",
+    target: "ADMIN",
+    message: "{name}'s policy has charged back.",
   },
   {
     name: "Pending Requirements — 48hr Nudge",

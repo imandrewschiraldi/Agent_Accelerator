@@ -72,8 +72,8 @@ export async function validateAutomationRule(input: {
     }
   } else if (actionType === "NOTIFY") {
     const config = (actionConfig ?? {}) as { target?: unknown; message?: unknown };
-    if (config.target !== "AGENT" && config.target !== "MANAGER") {
-      return { error: "Notify target must be Agent or Manager." };
+    if (config.target !== "AGENT" && config.target !== "MANAGER" && config.target !== "ADMIN") {
+      return { error: "Notify target must be Agent, Manager, or Admin." };
     }
     if (typeof config.message !== "string" || !config.message.trim()) {
       return { error: "A notification message is required." };
