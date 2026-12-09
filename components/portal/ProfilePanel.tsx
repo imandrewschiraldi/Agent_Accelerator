@@ -658,59 +658,6 @@ export function ProfilePanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Change Password</CardTitle>
-        </CardHeader>
-        <form onSubmit={changePassword} className="max-w-sm space-y-4">
-          <div>
-            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-              Current Password
-            </label>
-            <Input
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-              New Password
-            </label>
-            <Input
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-              Confirm New Password
-            </label>
-            <Input
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-          <Button type="submit" disabled={changingPassword}>
-            {changingPassword ? "Saving..." : "Update Password"}
-          </Button>
-          {passwordMessage && (
-            <p className="text-sm text-teal-light">{passwordMessage}</p>
-          )}
-          {passwordError && (
-            <p className="text-sm text-red-light">{passwordError}</p>
-          )}
-        </form>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>Golden Info PIN Lock</CardTitle>
         </CardHeader>
         <p className="mb-4 max-w-sm text-sm text-muted">
@@ -872,6 +819,59 @@ export function ProfilePanel() {
             ))}
           </div>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Change Password</CardTitle>
+        </CardHeader>
+        <form onSubmit={changePassword} className="max-w-sm space-y-4">
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              Current Password
+            </label>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              New Password
+            </label>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              Confirm New Password
+            </label>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </div>
+          <Button type="submit" disabled={changingPassword}>
+            {changingPassword ? "Saving..." : "Update Password"}
+          </Button>
+          {passwordMessage && (
+            <p className="text-sm text-teal-light">{passwordMessage}</p>
+          )}
+          {passwordError && (
+            <p className="text-sm text-red-light">{passwordError}</p>
+          )}
+        </form>
       </Card>
     </div>
   );
