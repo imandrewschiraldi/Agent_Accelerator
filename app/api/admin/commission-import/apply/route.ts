@@ -18,11 +18,14 @@ export async function POST(req: NextRequest) {
     typeof body?.statusValueMap === "object" && body?.statusValueMap !== null
       ? (body.statusValueMap as Record<string, string>)
       : null;
+  const carrierName = typeof body?.carrierName === "string" && body.carrierName.trim() ? body.carrierName.trim() : "Unknown Carrier";
+  const filename = typeof body?.filename === "string" && body.filename ? body.filename : "unknown.csv";
+  const presetName = typeof body?.presetName === "string" && body.presetName ? body.presetName : null;
 
   if (!rows || !statusValueMap) {
     return NextResponse.json({ error: "rows and statusValueMap are required" }, { status: 400 });
   }
 
-  const result = await applyCommissionImport(rows, statusValueMap, guard.session.user.id);
+  const result = await applyCommissionImport(rows, statusValueMap, guard.session.user.id, { carrierName, filename, presetName });
   return NextResponse.json(result);
 }

@@ -249,6 +249,8 @@ model User {
   compChangeRequests        PendingCompChangeRequest[] @relation("CompChangeRequestForUser")
   compChangeRequestsMade    PendingCompChangeRequest[] @relation("CompChangeRequestRequestedBy")
   compChangeRequestsDecided PendingCompChangeRequest[] @relation("CompChangeRequestDecidedBy")
+  commissionImportBatchesImported CommissionImportBatch[] @relation("CommissionImportBatchImportedBy")
+  commissionImportBatchesReverted CommissionImportBatch[] @relation("CommissionImportBatchRevertedBy")
 
   @@map("users")
 }
@@ -1051,6 +1053,7 @@ model Policy {
   calendarEvents CalendarEvent[]
   stageHistory   PipelineStageHistory[]
   customFieldValues CustomFieldValue[]
+  commissionImportBatchRows CommissionImportBatchRow[]
 
   @@index([agentId])
   @@index([status])
@@ -1141,6 +1144,54 @@ model CommissionImportPreset {
   updatedAt         DateTime @updatedAt
 
   @@map("commission_import_presets")
+}
+
+/// One row per "Apply Import" click on /admin/commission-import — the audit
+/// trail an admin needs to trace (or cleanly revert) a batch if a carrier
+/// ever sends a corrupted file. rowCount/matchedCount/unmappedCount/
+/// updatedCount are the same tallies the import UI already showed before
+/// Apply; the per-policy before/after state lives on CommissionImportBatchRow
+/// below, which is what actually makes a revert possible.
+model CommissionImportBatch {
+  id            String    @id @default(cuid())
+  carrierName   String
+  presetName    String?
+  filename      String
+  rowCount      Int
+  matchedCount  Int
+  unmappedCount Int
+  updatedCount  Int
+  importedById  String?
+  importedBy    User?     @relation("CommissionImportBatchImportedBy", fields: [importedById], references: [id], onDelete: SetNull)
+  revertedAt    DateTime?
+  revertedById  String?
+  revertedBy    User?     @relation("CommissionImportBatchRevertedBy", fields: [revertedById], references: [id], onDelete: SetNull)
+  rows          CommissionImportBatchRow[]
+  createdAt     DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("commission_import_batches")
+}
+
+/// The exact before/after snapshot for one policy moved by a commission
+/// import batch — what a revert restores. fromStatus/fromStageId are the
+/// policy's values immediately before this batch touched it; toStatus/
+/// toStageId are what the import set them to.
+model CommissionImportBatchRow {
+  id          String                @id @default(cuid())
+  batchId     String
+  batch       CommissionImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  policyId    String
+  policy      Policy                @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  fromStatus  PolicyStatus
+  toStatus    PolicyStatus
+  fromStageId String?
+  toStageId   String
+  createdAt   DateTime              @default(now())
+
+  @@index([batchId])
+  @@index([policyId])
+  @@map("commission_import_batch_rows")
 }
 
 /// Audit trail for User.compLevel changes — the Hierarchy page's

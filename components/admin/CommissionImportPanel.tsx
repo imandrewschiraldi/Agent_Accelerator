@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { sniffCsvHeaders } from "@/lib/csvHeaders";
@@ -43,6 +43,22 @@ type ApplyResult = {
   updated: number;
   unmatched: { line: number; policyNumber: string }[];
   unmapped: { line: number; policyNumber: string; rawStatus: string }[];
+  batchId: string;
+};
+
+type ImportBatch = {
+  id: string;
+  carrierName: string;
+  presetName: string | null;
+  filename: string;
+  rowCount: number;
+  matchedCount: number;
+  unmappedCount: number;
+  updatedCount: number;
+  createdAt: string;
+  importedBy: { name: string } | null;
+  revertedAt: string | null;
+  revertedBy: { name: string } | null;
 };
 
 /** Lets an admin upload a carrier's pending-business/commission export CSV
@@ -74,6 +90,16 @@ export function CommissionImportPanel() {
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [batches, setBatches] = useState<ImportBatch[]>([]);
+  const [revertingId, setRevertingId] = useState<string | null>(null);
+
+  function loadBatches() {
+    fetch("/api/admin/commission-import/batches")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data?.batches && setBatches(data.batches))
+      .catch(() => {});
+  }
+
   useEffect(() => {
     (async () => {
       const [presetsRes, stagesRes] = await Promise.all([
@@ -86,7 +112,49 @@ export function CommissionImportPanel() {
       setStages(stagesData.stages ?? []);
       setLoadingLookups(false);
     })();
+    loadBatches();
   }, []);
+
+  async function handleRevert(batchId: string) {
+    if (!window.confirm("Revert this entire batch? Every policy it moved will be restored to its exact status and stage from before this import.")) {
+      return;
+    }
+    setRevertingId(batchId);
+    try {
+      const res = await fetch(`/api/admin/commission-import/batches/${batchId}/revert`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Revert failed");
+        return;
+      }
+      loadBatches();
+    } finally {
+      setRevertingId(null);
+    }
+  }
+
+  // The dry-run diff: for every status this file uses that's mapped to a
+  // stage, how many matched policies currently sitting at each status are
+  // about to move there — e.g. "14 Pending Requirements -> Issued". Purely
+  // derived from state already on screen, recomputed live as the admin
+  // changes a mapping, so there's no extra round-trip before Apply.
+  const transitionDiff = useMemo(() => {
+    if (!preview) return [];
+    const counts = new Map<string, { from: string; to: string; count: number }>();
+    for (const row of preview.rows) {
+      if (!row.matched) continue;
+      const stageId = statusValueMap[row.rawStatus];
+      if (!stageId) continue;
+      const stage = stages.find((s) => s.id === stageId);
+      if (!stage) continue;
+      const from = row.currentStatus ?? "Unknown";
+      const key = `${from}->${stage.name}`;
+      const existing = counts.get(key);
+      if (existing) existing.count++;
+      else counts.set(key, { from, to: stage.name, count: 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count);
+  }, [preview, statusValueMap, stages]);
 
   function applyPreset(preset: Preset | null) {
     if (!preset) {
@@ -158,10 +226,17 @@ export function CommissionImportPanel() {
     setError(null);
 
     try {
+      const preset = presets.find((p) => p.id === selectedPresetId);
       const res = await fetch("/api/admin/commission-import/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: preview.rows, statusValueMap }),
+        body: JSON.stringify({
+          rows: preview.rows,
+          statusValueMap,
+          carrierName,
+          filename,
+          presetName: preset ? `${preset.carrierName} — ${preset.name}` : savePresetAs.trim() || null,
+        }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -170,6 +245,7 @@ export function CommissionImportPanel() {
       }
       const result: ApplyResult = await res.json();
       setApplyResult(result);
+      loadBatches();
 
       if (savePresetAs.trim()) {
         const presetRes = await fetch("/api/admin/commission-import/presets", {
@@ -298,6 +374,24 @@ export function CommissionImportPanel() {
             rows with that status.
           </p>
 
+          {preview.rows.some((r) => !r.matched) && (
+            <details className="mb-4 rounded-lg border-copper-dim-gradient bg-surface2 p-3">
+              <summary className="cursor-pointer text-xs font-bold tracking-[0.08em] text-red-light uppercase">
+                {preview.unmatchedCount.toLocaleString()} unmatched row(s) — no policy on file with that number
+              </summary>
+              <ul className="mt-2 max-h-48 space-y-0.5 overflow-y-auto text-xs text-muted">
+                {preview.rows
+                  .filter((r) => !r.matched)
+                  .slice(0, 500)
+                  .map((r, i) => (
+                    <li key={i}>
+                      Line {r.line}: policy number {r.policyNumber}, status &quot;{r.rawStatus}&quot;
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          )}
+
           <div className="space-y-2">
             {preview.statuses.map((status) => (
               <div key={status} className="grid grid-cols-2 items-center gap-3">
@@ -317,6 +411,32 @@ export function CommissionImportPanel() {
               </div>
             ))}
           </div>
+
+          {transitionDiff.length > 0 && (
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="mb-2 text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                Pending Changes — Review Before Apply
+              </p>
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="text-[11px] text-muted uppercase">
+                    <th className="py-1 pr-4">From</th>
+                    <th className="py-1 pr-4">To</th>
+                    <th className="py-1 pr-4">Cards</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transitionDiff.map((d) => (
+                    <tr key={`${d.from}->${d.to}`} className="border-t border-border/60">
+                      <td className="py-1.5 pr-4 text-muted">{d.from}</td>
+                      <td className="py-1.5 pr-4 text-white">{d.to}</td>
+                      <td className="py-1.5 pr-4 font-semibold text-green-light">{d.count.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="mt-4 space-y-3 border-t border-border pt-4">
             <label className="block">
@@ -353,6 +473,10 @@ export function CommissionImportPanel() {
             <span className="font-semibold text-green-light">{applyResult.updated.toLocaleString()}</span> policy/policies
             moved.
           </p>
+          <p className="mt-1 text-xs text-muted">
+            Batch ID <span className="text-white">{applyResult.batchId}</span> — see Recent Import Batches below to
+            trace or revert it.
+          </p>
           {applyResult.unmatched.length > 0 && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs text-teal-light hover:underline">
@@ -384,6 +508,61 @@ export function CommissionImportPanel() {
           <Button className="mt-4" onClick={resetAll}>
             Import Another File
           </Button>
+        </Card>
+      )}
+
+      {batches.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Import Batches</CardTitle>
+          </CardHeader>
+          <p className="mb-4 text-sm text-muted">
+            Every applied import, newest first. If a carrier sends a corrupted file, revert that exact batch —
+            every policy it touched goes back to its exact status and stage from right before this import.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
+                  <th className="py-2 pr-4">Carrier</th>
+                  <th className="py-2 pr-4">File</th>
+                  <th className="py-2 pr-4">Rows</th>
+                  <th className="py-2 pr-4">Moved</th>
+                  <th className="py-2 pr-4">By</th>
+                  <th className="py-2 pr-4">When</th>
+                  <th className="py-2 pr-4" />
+                </tr>
+              </thead>
+              <tbody>
+                {batches.map((b) => (
+                  <tr key={b.id} className="border-t border-border/60 align-top">
+                    <td className="py-2 pr-4 text-white">{b.carrierName}</td>
+                    <td className="py-2 pr-4 text-muted">{b.filename}</td>
+                    <td className="py-2 pr-4 text-muted">
+                      {b.rowCount.toLocaleString()} ({b.matchedCount.toLocaleString()} matched)
+                    </td>
+                    <td className="py-2 pr-4 text-green-light">{b.updatedCount.toLocaleString()}</td>
+                    <td className="py-2 pr-4 text-muted">{b.importedBy?.name ?? "—"}</td>
+                    <td className="py-2 pr-4 text-muted">{new Date(b.createdAt).toLocaleString()}</td>
+                    <td className="py-2 pr-4">
+                      {b.revertedAt ? (
+                        <span className="text-xs text-muted">Reverted by {b.revertedBy?.name ?? "—"}</span>
+                      ) : (
+                        <Button
+                          variant="danger"
+                          className="px-2 py-1 text-[11px]"
+                          disabled={revertingId === b.id}
+                          onClick={() => handleRevert(b.id)}
+                        >
+                          {revertingId === b.id ? "Reverting..." : "Revert"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
     </div>

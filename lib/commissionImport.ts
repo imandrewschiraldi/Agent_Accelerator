@@ -128,6 +128,16 @@ export type CommissionImportResult = {
   updated: number;
   unmatched: ParsedCommissionRow[];
   unmapped: ParsedCommissionRow[];
+  batchId: string;
+};
+
+/** Metadata about the source file, captured on the CommissionImportBatch
+ *  audit row purely for the admin's own later reference (trace/revert) —
+ *  none of it affects which policies get touched. */
+export type CommissionImportMeta = {
+  carrierName: string;
+  presetName?: string | null;
+  filename: string;
 };
 
 /** Applies a confirmed status-value -> PipelineStage mapping to every row
@@ -135,11 +145,14 @@ export type CommissionImportResult = {
  *  effects (status/issuedAt sync, PolicyStatusHistory, PipelineStageHistory,
  *  stage-entered automations, goal checks) as the Book of Business board's
  *  own bulk "move to stage" action, so a CSV-driven move behaves identically
- *  to a manual one. */
+ *  to a manual one. Also writes a CommissionImportBatch + one
+ *  CommissionImportBatchRow per policy actually moved, so a bad carrier file
+ *  can be traced or cleanly reverted later (see revertCommissionImportBatch). */
 export async function applyCommissionImport(
   rows: ParsedCommissionRow[],
   statusValueMap: Record<string, string>,
   changedById: string,
+  meta: CommissionImportMeta,
 ): Promise<CommissionImportResult> {
   const numbers = [...new Set(rows.map((r) => normalizePolicyNumber(r.policyNumber)))];
   const policies = await db.policy.findMany({
@@ -180,6 +193,13 @@ export async function applyCommissionImport(
 
   let updated = 0;
   const agentIdsToAward = new Set<string>();
+  const batchRows: {
+    policyId: string;
+    fromStatus: PolicyStatus;
+    toStatus: PolicyStatus;
+    fromStageId: string | null;
+    toStageId: string;
+  }[] = [];
 
   for (const [stageId, group] of byStage) {
     const target = await getStageTarget(stageId);
@@ -211,6 +231,15 @@ export async function applyCommissionImport(
       ),
     );
     updated += group.length;
+    for (const { policy } of group) {
+      batchRows.push({
+        policyId: policy.id,
+        fromStatus: policy.status,
+        toStatus: effectiveStatus ?? policy.status,
+        fromStageId: policy.pipelineStageId,
+        toStageId: stageId,
+      });
+    }
 
     const changed = effectiveStatus ? group.filter(({ policy }) => policy.status !== effectiveStatus) : [];
     if (changed.length > 0 && effectiveStatus) {
@@ -236,5 +265,69 @@ export async function applyCommissionImport(
     await checkAndAlertPromotionThreshold(agentId);
   }
 
-  return { updated, unmatched, unmapped };
+  const batch = await db.commissionImportBatch.create({
+    data: {
+      carrierName: meta.carrierName,
+      presetName: meta.presetName ?? null,
+      filename: meta.filename,
+      rowCount: rows.length,
+      matchedCount: rows.length - unmatched.length,
+      unmappedCount: unmapped.length,
+      updatedCount: updated,
+      importedById: changedById,
+      rows: { createMany: { data: batchRows } },
+    },
+    select: { id: true },
+  });
+
+  return { updated, unmatched, unmapped, batchId: batch.id };
+}
+
+/** Undoes every policy move a batch made — restores status/pipelineStageId
+ *  to their pre-import snapshot on CommissionImportBatchRow and marks the
+ *  batch reverted. Deliberately doesn't re-run stage-entered automations or
+ *  goal/milestone checks: a revert is a correction for a bad carrier file,
+ *  not a normal stage move, so it shouldn't re-fire notifications built
+ *  around forward progress. Refuses a batch that's already been reverted. */
+export async function revertCommissionImportBatch(batchId: string, revertedById: string) {
+  const batch = await db.commissionImportBatch.findUnique({
+    where: { id: batchId },
+    include: { rows: true },
+  });
+  if (!batch) throw new Error("Import batch not found");
+  if (batch.revertedAt) throw new Error("This batch was already reverted");
+
+  const stageIds = [...new Set(batch.rows.map((r) => r.fromStageId).filter((id): id is string => !!id))];
+  const stages = stageIds.length > 0 ? await db.pipelineStage.findMany({ where: { id: { in: stageIds } }, select: { id: true, name: true } }) : [];
+  const stageNameById = new Map(stages.map((s) => [s.id, s.name]));
+
+  await db.$transaction([
+    ...batch.rows.map((row) =>
+      db.policy.update({
+        where: { id: row.policyId },
+        data: { status: row.fromStatus, pipelineStageId: row.fromStageId },
+      }),
+    ),
+    db.policyStatusHistory.createMany({
+      data: batch.rows
+        .filter((row) => row.fromStatus !== row.toStatus)
+        .map((row) => ({ policyId: row.policyId, fromStatus: row.toStatus, toStatus: row.fromStatus, changedById: revertedById })),
+    }),
+    db.pipelineStageHistory.createMany({
+      data: batch.rows
+        .filter((row) => row.fromStageId !== row.toStageId)
+        .map((row) => ({
+          policyId: row.policyId,
+          fromStageName: "Commission Import",
+          toStageName: row.fromStageId ? stageNameById.get(row.fromStageId) ?? "Unknown Stage" : "No Stage",
+          changedById: revertedById,
+        })),
+    }),
+    db.commissionImportBatch.update({
+      where: { id: batchId },
+      data: { revertedAt: new Date(), revertedById },
+    }),
+  ]);
+
+  return { reverted: batch.rows.length };
 }
