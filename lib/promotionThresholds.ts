@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
 import { parseCompLevelNumber } from "@/lib/commission";
 import { getFullDownlineIds } from "@/lib/orgTree";
+import { notifyAllAdmins } from "@/lib/adminNotify";
 
 // The agency's full Pinnacle promotional chart, Associate through Senior
 // Partner, as one ordered ladder. The Personal Volume track (Associate
@@ -111,7 +112,7 @@ function teamRequirementStatus(requires: Record<string, number>, downlineRanks: 
 export async function checkAndAlertPromotionThreshold(userId: string, now: Date = new Date()) {
   const user = await db.user.findUnique({
     where: { id: userId },
-    select: { compLevel: true, createdAt: true, onFreeLeads: true },
+    select: { name: true, compLevel: true, createdAt: true, onFreeLeads: true },
   });
   if (!user) return;
   if (user.onFreeLeads && differenceInCalendarMonths(now, user.createdAt) < MIN_MONTHS_ACTIVE) return;
@@ -210,5 +211,16 @@ export async function checkAndAlertPromotionThreshold(userId: string, now: Date 
       data: { userId, type: "PROMOTION_THRESHOLD", payload: { count: alertPct, moduleName: nextRung.label, message } },
     });
     await sendPushToUser(userId, { title: "Promotion Pace Check", body: message, url: "/dashboard" });
+
+    // Only the 100% "qualified" alert goes to admin too — so the promotion
+    // paperwork to Pinnacle can go out right away, not the 90% pacing one.
+    if (alertPct >= 100) {
+      const adminMessage = `${user.name} has qualified for ${nextRung.label}!${extraStatus}`;
+      await notifyAllAdmins(
+        "PROMOTION_THRESHOLD",
+        { count: alertPct, moduleName: nextRung.label, message: adminMessage, agentName: user.name },
+        { title: "Agent Qualified for Promotion", body: adminMessage, url: "/hierarchy" },
+      );
+    }
   }
 }

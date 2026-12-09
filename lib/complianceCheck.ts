@@ -90,10 +90,12 @@ export async function runComplianceExpirationWarnings(now: Date = new Date()) {
  *  back to f90EnrolledAt for someone who's never completed a single step.
  *  Repeats every 3 days of continued inactivity (not just once) so a
  *  genuinely stalled agent keeps getting nudged, but not daily. */
+const F90_MANAGER_ESCALATION_DAYS = 7;
+
 export async function runF90StalledOnboardingNudge(now: Date = new Date()) {
   const candidates = await db.user.findMany({
     where: { f90EnrolledAt: { not: null }, active: true },
-    select: { id: true, f90EnrolledAt: true, f90LastStepCompletedAt: true, f90CompletedSteps: true },
+    select: { id: true, name: true, managerId: true, f90EnrolledAt: true, f90LastStepCompletedAt: true, f90CompletedSteps: true },
   });
 
   let sent = 0;
@@ -102,17 +104,37 @@ export async function runF90StalledOnboardingNudge(now: Date = new Date()) {
 
     const lastActivity = user.f90LastStepCompletedAt ?? user.f90EnrolledAt!;
     const daysStalled = differenceInCalendarDays(now, lastActivity);
-    if (daysStalled <= 0 || daysStalled % F90_STALL_DAYS !== 0) continue;
+    if (daysStalled <= 0) continue;
 
-    await db.notification.create({
-      data: { userId: user.id, type: "F90_STALLED", payload: { day: daysStalled } },
-    });
-    await sendPushToUser(user.id, {
-      title: "Pick Up Your First 90 Days",
-      body: `No onboarding progress in ${daysStalled}+ days — pick up where you left off.`,
-      url: "/f90",
-    });
-    sent++;
+    if (daysStalled % F90_STALL_DAYS === 0) {
+      await db.notification.create({
+        data: { userId: user.id, type: "F90_STALLED", payload: { day: daysStalled } },
+      });
+      await sendPushToUser(user.id, {
+        title: "Pick Up Your First 90 Days",
+        body: `No onboarding progress in ${daysStalled}+ days — pick up where you left off.`,
+        url: "/f90",
+      });
+      sent++;
+    }
+
+    // A secondary heads-up to the manager once the stall passes a week —
+    // repeats weekly (14, 21, ...) for as long as it stays stalled, so a
+    // manager isn't left thinking a one-time alert means it's handled.
+    if (user.managerId && daysStalled >= F90_MANAGER_ESCALATION_DAYS && daysStalled % F90_MANAGER_ESCALATION_DAYS === 0) {
+      await db.notification.create({
+        data: {
+          userId: user.managerId,
+          type: "F90_STALLED",
+          payload: { day: daysStalled, agentName: user.name },
+        },
+      });
+      await sendPushToUser(user.managerId, {
+        title: "F90 Recruit Stalled",
+        body: `${user.name} has had no First 90 Days onboarding progress in ${daysStalled}+ days.`,
+        url: "/hierarchy",
+      });
+    }
   }
   return { sent };
 }

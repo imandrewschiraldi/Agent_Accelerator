@@ -82,7 +82,9 @@ export function notificationMessage(n: NotificationRecord) {
     return `You've crossed $${(n.payload?.milestone ?? 0).toLocaleString()} in issued premium!`;
   }
   if (n.type === "F90_STALLED") {
-    return `No onboarding progress in ${n.payload?.day ?? 3}+ days — pick up where you left off on your First 90 Days.`;
+    return n.payload?.agentName
+      ? `${n.payload.agentName} has had no First 90 Days onboarding progress in ${n.payload?.day ?? 7}+ days.`
+      : `No onboarding progress in ${n.payload?.day ?? 3}+ days — pick up where you left off on your First 90 Days.`;
   }
   if (n.type === "BOOK_SCRUB_REMINDER") {
     return "Take a few minutes to scrub your Book of Business before the weekend — follow up on stale leads and clear anything stuck.";
@@ -137,7 +139,7 @@ export function notificationHref(n: NotificationRecord): string | null {
     return "/dashboard";
   }
   if (n.type === "F90_STALLED") {
-    return "/f90";
+    return n.payload?.agentName ? "/hierarchy" : "/f90";
   }
   if (n.type === "BOOK_SCRUB_REMINDER") {
     return "/book-of-business";
