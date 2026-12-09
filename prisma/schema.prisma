@@ -1171,21 +1171,25 @@ model IssuedPremiumMilestoneAward {
   @@map("issued_premium_milestone_awards")
 }
 
-/// Dedup table for the Promotion Threshold Alert (90%/100% of the monthly
-/// issued-AP needed for an agent's next Pinnacle Personal Volume comp
-/// level) — one row per agent per calendar month per milestone (90 or
-/// 100), so it fires once per month at each milestone rather than on
-/// every qualifying policy. Naturally re-arms each new calendar month
-/// since yearMonth changes.
+/// Dedup table for the Promotion Threshold Alert (90%/100% of what an agent
+/// needs to reach their next comp level, Personal Volume or Team Volume
+/// track) — one row per agent per calendar month per target rung per
+/// milestone (90 or 100), so it fires once per month at each milestone
+/// rather than on every qualifying policy. Keyed by targetPct (not just
+/// pct) so a promotion mid-month that immediately starts progress toward
+/// the NEXT rung up still gets its own fresh 90%/100% alerts instead of
+/// being suppressed by the prior rung's alert for the same month.
+/// Naturally re-arms each new calendar month since yearMonth changes.
 model PromotionThresholdAlert {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   yearMonth String
+  targetPct Int
   pct       Int
   createdAt DateTime @default(now())
 
-  @@unique([userId, yearMonth, pct])
+  @@unique([userId, yearMonth, targetPct, pct])
   @@map("promotion_threshold_alerts")
 }
 

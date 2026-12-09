@@ -83,6 +83,12 @@ export function notificationMessage(n: NotificationRecord) {
     return "Take a few minutes to scrub your Book of Business before the weekend — follow up on stale leads and clear anything stuck.";
   }
   if (n.type === "PROMOTION_THRESHOLD") {
+    // Current rows carry the full rendered message directly (it depends on
+    // which comp track — Personal or Team Volume — and Team Volume rungs
+    // need context a bare template can't reconstruct, like which specific
+    // downline titles are still missing). Older rows from before that only
+    // carry count/moduleName/milestone, so fall back to the old template.
+    if (n.payload?.message) return n.payload.message;
     const threshold = n.payload?.milestone ?? 0;
     const nextLabel = n.payload?.moduleName ?? "your next level";
     return (n.payload?.count ?? 0) >= 100
