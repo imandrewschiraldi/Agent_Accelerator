@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { HierarchyAdminPanel } from "@/components/portal/HierarchyAdminPanel";
-import { HierarchyManagerPanel } from "@/components/portal/HierarchyManagerPanel";
+import { HierarchyPanel } from "@/components/portal/HierarchyPanel";
 import { PageHeading } from "@/components/portal/PageHeading";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +14,7 @@ export default async function HierarchyPage() {
   return (
     <div>
       <PageHeading slug="hierarchy" alt="Hierarchy" />
-      {session.user.role === "ADMIN" ? <HierarchyAdminPanel /> : <HierarchyManagerPanel />}
+      <HierarchyPanel />
     </div>
   );
 }

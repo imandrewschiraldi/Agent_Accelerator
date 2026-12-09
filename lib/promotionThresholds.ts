@@ -2,6 +2,7 @@ import { differenceInCalendarMonths, startOfMonth } from "date-fns";
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
 import { parseCompLevelNumber } from "@/lib/commission";
+import { getFullDownlineIds } from "@/lib/orgTree";
 
 // The agency's full Pinnacle promotional chart, Associate through Senior
 // Partner, as one ordered ladder. The Personal Volume track (Associate
@@ -96,21 +97,6 @@ function teamRequirementStatus(requires: Record<string, number>, downlineRanks: 
     met: missing.length === 0,
     missingLabels: missing.map((rank) => COMP_LADDER[rank]?.label ?? "a qualifying leader"),
   };
-}
-
-/** Every descendant of `rootId` through User.managerId, at any depth — not
- *  just direct reports. One query per level of org depth. */
-async function getFullDownlineIds(rootId: string): Promise<string[]> {
-  const all: string[] = [];
-  let frontier = [rootId];
-  while (frontier.length > 0) {
-    const children = await db.user.findMany({ where: { managerId: { in: frontier } }, select: { id: true } });
-    const ids = children.map((c) => c.id);
-    if (ids.length === 0) break;
-    all.push(...ids);
-    frontier = ids;
-  }
-  return all;
 }
 
 /**
