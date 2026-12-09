@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { HierarchyAgentDrilldown } from "@/components/portal/HierarchyAgentDrilldown";
 
 type DownlineAgent = {
@@ -54,6 +55,7 @@ export function HierarchyManagerPanel() {
                   <th className="py-2 pr-4">Agent</th>
                   <th className="py-2 pr-4">Submitted</th>
                   <th className="py-2 pr-4">Issued</th>
+                  <th className="py-2 pr-4"></th>
                 </tr>
               </thead>
               <tbody>
@@ -72,6 +74,11 @@ export function HierarchyManagerPanel() {
                     <td className="py-2 pr-4 text-white">
                       {formatCurrency(agent.metrics.issuedAP)}{" "}
                       <span className="text-muted">({agent.metrics.issuedCount})</span>
+                    </td>
+                    <td className="py-2 pr-4">
+                      <Button variant="secondary" onClick={() => setDrilldownId(agent.id)}>
+                        View Details
+                      </Button>
                     </td>
                   </tr>
                 ))}

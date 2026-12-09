@@ -71,6 +71,9 @@ export function HierarchyAdminPanel() {
           <p className="truncate text-xs text-muted">{agent.email}</p>
         </button>
         <div className="flex shrink-0 items-center gap-2">
+          <Button variant="secondary" onClick={() => setDrilldownId(agent.id)}>
+            View Details
+          </Button>
           <Select
             className="w-44 py-1 text-xs"
             value={agent.managerId ?? ""}
@@ -132,15 +135,22 @@ export function HierarchyAdminPanel() {
                   )}
                   {/* Admin status isn't managed through this panel, so there's
                       no equivalent "demote" action for an admin supervisor. */}
-                  {manager.role === "MANAGER" && (
-                    <Button
-                      variant="ghost"
-                      disabled={busyId === manager.id}
-                      onClick={() => patchUser(manager.id, { role: "AGENT" })}
-                    >
-                      Demote to Agent
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {manager.role === "MANAGER" && (
+                      <Button variant="secondary" onClick={() => setDrilldownId(manager.id)}>
+                        View Details
+                      </Button>
+                    )}
+                    {manager.role === "MANAGER" && (
+                      <Button
+                        variant="ghost"
+                        disabled={busyId === manager.id}
+                        onClick={() => patchUser(manager.id, { role: "AGENT" })}
+                      >
+                        Demote to Agent
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 {downline.length > 0 && (
                   <div className="mt-2 divide-y divide-border border-t border-border pl-4">
