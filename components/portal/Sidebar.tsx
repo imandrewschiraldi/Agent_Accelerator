@@ -844,7 +844,10 @@ export function Sidebar({
             onClick={onCloseMobile}
           >
             <Image
-              src="/tier1-logo-transparent.png"
+              // Holiday-only swap through Jan 1 — see the scheduled revert
+              // task. Same 1560x558 canvas/className as the normal wordmark
+              // so it renders at the exact same on-screen size.
+              src="/tier1-logo-holiday.png"
               alt="Tier 1 Financial"
               width={1560}
               height={558}
@@ -919,7 +922,10 @@ export function Sidebar({
               />
             ) : (
               <Image
-                src="/tier1-logo-transparent.png"
+                // Holiday-only swap through Jan 1 — see the scheduled revert
+                // task. Same 1560x558 canvas/className as the normal
+                // wordmark so it renders at the exact same on-screen size.
+                src="/tier1-logo-holiday.png"
                 alt="Tier 1 Financial"
                 width={1560}
                 height={558}
