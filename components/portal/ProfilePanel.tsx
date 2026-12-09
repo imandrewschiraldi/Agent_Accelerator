@@ -15,6 +15,7 @@ import { ROLE_SWITCH_EMAIL, SwitchableRole } from "@/lib/roleSwitch";
 import { ProfileTourButton } from "@/components/portal/ProfileTourButton";
 import { dispatchCardLayoutChanged } from "@/lib/cardLayoutEvent";
 import { togglePageLayoutBetaAction } from "@/lib/actions/pageLayoutBeta";
+import { rankLabelForCompLevel } from "@/lib/promotionRanks";
 
 const PIN_PATTERN = /^\d{4}$/;
 
@@ -517,7 +518,12 @@ export function ProfilePanel() {
               <span className="font-condensed text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
                 Compensation Level
               </span>
-              <p className="text-white">{profile.compLevel}</p>
+              <p className="text-white">
+                {rankLabelForCompLevel(profile.compLevel) ?? profile.compLevel}
+                {rankLabelForCompLevel(profile.compLevel) && (
+                  <span className="ml-1.5 text-xs text-muted">({profile.compLevel})</span>
+                )}
+              </p>
             </div>
           )}
         </div>

@@ -1,3 +1,5 @@
+import { parseCompLevelNumber } from "@/lib/commission";
+
 // The agency's production-rank ladder ("Pinnacle Promotional Chart") —
 // confirmed directly with the agency; change here only on an explicit
 // instruction to update the chart, not as a guess. Distinct from
@@ -176,6 +178,18 @@ export function rankForCompLevelPercent(percent: number | null): RankCode {
     if (rank.overridePercent <= percent) floor = rank.code;
   }
   return floor;
+}
+
+/** The rank title for a raw Profile Comp Level string (e.g. "90%" ->
+ *  "Elite Producer"), using the same floor logic as rankForCompLevelPercent
+ *  — so a veteran hire's non-exact comp level (e.g. "92%") still resolves
+ *  to the nearest rung at or below it, same as everywhere else on the
+ *  ladder. Returns null only when the field itself is empty/unparseable,
+ *  so callers can fall back to showing the raw string as typed. */
+export function rankLabelForCompLevel(compLevel: string | null | undefined): string | null {
+  const pct = parseCompLevelNumber(compLevel);
+  if (pct === null) return null;
+  return rankByCode(rankForCompLevelPercent(pct)).label;
 }
 
 const RANK_ORDER: Record<RankCode, number> = Object.fromEntries(

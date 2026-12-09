@@ -110,10 +110,8 @@ export function PromotionCard({ promotion }: { promotion: PromotionStatus }) {
       <div className="flex items-center justify-between gap-4">
         <div>
           <LevelStepper level={level} total={totalLevels} variant="dots" />
-          <p className="mt-1.5 text-lg font-extrabold text-white">
-            {level}/{totalLevels}
-          </p>
-          <p className="text-xs text-muted">Level</p>
+          <p className="mt-1.5 text-lg font-extrabold text-white">{rankLabel}</p>
+          <p className="text-xs text-muted">Current Rank</p>
         </div>
         <div className="flex items-center gap-3">
           <ProgressRing percent={progressPct} />
