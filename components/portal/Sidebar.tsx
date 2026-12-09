@@ -845,13 +845,14 @@ export function Sidebar({
           >
             <Image
               // Holiday-only swap through Jan 1 — see the scheduled revert
-              // task. Same 1560x558 canvas/className as the normal wordmark
-              // so it renders at the exact same on-screen size.
+              // task. Sized up from the normal wordmark's h-12 since the
+              // Santa hat eats into the file's own aspect ratio, which
+              // would otherwise render this noticeably narrower.
               src="/tier1-logo-holiday.png"
               alt="Tier 1 Financial"
               width={1560}
               height={558}
-              className="h-12 w-auto"
+              className="h-16 w-auto"
               priority
             />
           </a>
@@ -923,13 +924,14 @@ export function Sidebar({
             ) : (
               <Image
                 // Holiday-only swap through Jan 1 — see the scheduled revert
-                // task. Same 1560x558 canvas/className as the normal
-                // wordmark so it renders at the exact same on-screen size.
+                // task. Sized up from the normal wordmark's h-12 since the
+                // Santa hat eats into the file's own aspect ratio, which
+                // would otherwise render this noticeably narrower.
                 src="/tier1-logo-holiday.png"
                 alt="Tier 1 Financial"
                 width={1560}
                 height={558}
-                className="h-12 w-auto"
+                className="h-16 w-auto"
                 priority
               />
             )}
