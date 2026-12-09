@@ -26,6 +26,7 @@ export type NotificationRecord = {
     toCompLevel?: string | null;
     approved?: boolean;
     teams?: { managerName: string; active: number; total: number }[];
+    expired?: boolean;
   };
   // F90_STALLED reuses `day` above; BOOK_SCRUB_REMINDER carries no payload.
   // ANNUITY_CROSS_SELL reuses clientName/policyId above (already carried
@@ -66,7 +67,17 @@ export function notificationMessage(n: NotificationRecord) {
   }
   if (n.type === "COMPLIANCE_EXPIRING") {
     const date = n.payload?.expiresAt ? new Date(n.payload.expiresAt).toLocaleDateString() : "soon";
-    return `Your ${n.payload?.docType ?? "compliance document"} expires ${date} — renew it to stay compliant.`;
+    const docType = n.payload?.docType ?? "compliance document";
+    // Admin-targeted rows carry agentName (see notifyAllAdmins calls in
+    // lib/complianceCheck.ts); agent-targeted rows don't.
+    if (n.payload?.agentName) {
+      return n.payload?.expired
+        ? `${n.payload.agentName}'s ${docType} expired today — now out of compliance.`
+        : `${n.payload.agentName}'s ${docType} expires ${date}.`;
+    }
+    return n.payload?.expired
+      ? `Your ${docType} expired today — you're out of compliance until it's renewed.`
+      : `Your ${docType} expires ${date} — renew it to stay compliant.`;
   }
   if (n.type === "ANNUITY_READINESS") {
     return `You've completed ${n.payload?.moduleName ?? "the annuity training module"} — you're annuity-ready. Start flagging annuity candidates in your Book of Business.`;
@@ -133,8 +144,11 @@ export function notificationHref(n: NotificationRecord): string | null {
     if (n.payload?.leadId) return `/agent/leads/${n.payload.leadId}`;
     if (n.payload?.policyId) return `/book-of-business`;
   }
-  if (n.type === "COMPLIANCE_NUDGE" || n.type === "COMPLIANCE_EXPIRING") {
+  if (n.type === "COMPLIANCE_NUDGE") {
     return "/profile";
+  }
+  if (n.type === "COMPLIANCE_EXPIRING") {
+    return n.payload?.agentName ? "/admin/compliance" : "/profile";
   }
   if (n.type === "ANNUITY_CROSS_SELL") {
     return "/book-of-business";

@@ -1,6 +1,7 @@
 import { differenceInCalendarDays } from "date-fns";
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
+import { notifyAllAdmins } from "@/lib/adminNotify";
 import { F90_TOTAL_STEPS } from "@/lib/f90Content";
 
 // Exact-day matches (not >=) so a once-daily cron fires each nudge/warning
@@ -42,14 +43,17 @@ export async function runOnboardingWritingNumberNudges(now: Date = new Date()) {
 }
 
 /** 30 days before a license/E&O/AML expiration date on file, warns the
- *  agent once so they have time to renew before it actually lapses. */
+ *  agent (and admin, so compliance is tracked agency-wide, not just by the
+ *  agent themselves) once so there's time to renew before it actually
+ *  lapses. Separately, the day it actually expires, both get a distinct
+ *  "now out of compliance" alert — a firmer signal than the heads-up. */
 export async function runComplianceExpirationWarnings(now: Date = new Date()) {
   const users = await db.user.findMany({
     where: {
       active: true,
       OR: [{ licenseExpiresAt: { not: null } }, { eoExpiresAt: { not: null } }, { amlExpiresAt: { not: null } }],
     },
-    select: { id: true, licenseExpiresAt: true, eoExpiresAt: true, amlExpiresAt: true },
+    select: { id: true, name: true, licenseExpiresAt: true, eoExpiresAt: true, amlExpiresAt: true },
   });
 
   const fields: { docType: string; expiresAt: Date | null }[] = [];
@@ -65,21 +69,42 @@ export async function runComplianceExpirationWarnings(now: Date = new Date()) {
     for (const { docType, expiresAt } of fields) {
       if (!expiresAt) continue;
       const daysOut = differenceInCalendarDays(expiresAt, now);
-      if (daysOut !== EXPIRATION_WARNING_DAYS_OUT) continue;
 
-      await db.notification.create({
-        data: {
-          userId: user.id,
-          type: "COMPLIANCE_EXPIRING",
-          payload: { docType, expiresAt: expiresAt.toISOString() },
-        },
-      });
-      await sendPushToUser(user.id, {
-        title: `${docType} Expiring Soon`,
-        body: `Your ${docType} expires on ${expiresAt.toLocaleDateString()} — renew it to stay compliant.`,
-        url: "/profile",
-      });
-      sent++;
+      if (daysOut === EXPIRATION_WARNING_DAYS_OUT) {
+        await db.notification.create({
+          data: { userId: user.id, type: "COMPLIANCE_EXPIRING", payload: { docType, expiresAt: expiresAt.toISOString() } },
+        });
+        await sendPushToUser(user.id, {
+          title: `${docType} Expiring Soon`,
+          body: `Your ${docType} expires on ${expiresAt.toLocaleDateString()} — renew it to stay compliant.`,
+          url: "/profile",
+        });
+        await notifyAllAdmins(
+          "COMPLIANCE_EXPIRING",
+          { docType, expiresAt: expiresAt.toISOString(), agentName: user.name },
+          {
+            title: `${docType} Expiring Soon`,
+            body: `${user.name}'s ${docType} expires on ${expiresAt.toLocaleDateString()}.`,
+            url: "/admin/compliance",
+          },
+        );
+        sent++;
+      } else if (daysOut === 0) {
+        await db.notification.create({
+          data: { userId: user.id, type: "COMPLIANCE_EXPIRING", payload: { docType, expiresAt: expiresAt.toISOString(), expired: true } },
+        });
+        await sendPushToUser(user.id, {
+          title: `${docType} Has Expired`,
+          body: `Your ${docType} expired today — you're out of compliance until it's renewed.`,
+          url: "/profile",
+        });
+        await notifyAllAdmins(
+          "COMPLIANCE_EXPIRING",
+          { docType, expiresAt: expiresAt.toISOString(), agentName: user.name, expired: true },
+          { title: `${docType} Expired`, body: `${user.name}'s ${docType} expired today — now out of compliance.`, url: "/admin/compliance" },
+        );
+        sent++;
+      }
     }
   }
   return { sent };

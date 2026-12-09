@@ -38,6 +38,7 @@ import {
   X,
   Link2,
   Upload,
+  ShieldCheck,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -327,6 +328,13 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/commission-import",
     label: "Commission Import",
     icon: Upload,
+    roles: ["ADMIN"],
+    section: "admin",
+  },
+  {
+    href: "/admin/compliance",
+    label: "Compliance",
+    icon: ShieldCheck,
     roles: ["ADMIN"],
     section: "admin",
   },
