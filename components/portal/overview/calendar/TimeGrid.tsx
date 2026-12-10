@@ -196,7 +196,7 @@ function EventBlock({
       type="button"
       onClick={onClick}
       onPointerDown={canManage ? (e) => onDragStart(e, occurrence) : undefined}
-      className={`absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black shadow-sm transition-[filter] hover:brightness-110 ${barClass(occurrence.color)} ${zIndex > 0 ? "border border-black/20 shadow-lg" : ""} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`absolute overflow-hidden rounded-md text-left text-[11px] leading-tight shadow-sm transition-[filter] hover:brightness-110 ${zIndex > 0 ? "shadow-lg" : ""} ${canManage ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{
         top,
         height,
@@ -206,22 +206,36 @@ function EventBlock({
       }}
       title={occurrence.title}
     >
-      {detailed ? (
-        <span className="block truncate">
-          <span className="font-bold">{occurrence.title}, </span>
-          {formatTime(occurrence.occurrenceStart)}
-          {occurrence.link && <>, {occurrence.link}</>}
-        </span>
-      ) : (
-        <>
-          <span className="block truncate font-bold">{occurrence.title}</span>
-          {height > 32 && (
-            <span className="block truncate text-black/70">
-              {formatEventRange(occurrence.occurrenceStart, effectiveEnd)}
-            </span>
-          )}
-        </>
-      )}
+      {/* The metal-*-surface classes set position:relative (for their own
+          ::after noise-texture overlay), which would otherwise fight
+          Tailwind's own `absolute` utility class on whichever element also
+          needs real absolute positioning (same class, same specificity —
+          source order decides, and metal-*-surface isn't guaranteed to
+          lose) collapsing it to a 0-height relative box. An inline style
+          can't lose that fight, so the fill itself is positioned that way
+          instead of via the `absolute inset-0` utility classes. */}
+      <div
+        style={{ position: "absolute", inset: 0 }}
+        className={`${barClass(occurrence.color)} ${zIndex > 0 ? "border border-black/20" : ""}`}
+      />
+      <div className="relative px-1.5 py-0.5 text-black">
+        {detailed ? (
+          <span className="block truncate">
+            <span className="font-bold">{occurrence.title}, </span>
+            {formatTime(occurrence.occurrenceStart)}
+            {occurrence.link && <>, {occurrence.link}</>}
+          </span>
+        ) : (
+          <>
+            <span className="block truncate font-bold">{occurrence.title}</span>
+            {height > 32 && (
+              <span className="block truncate text-black/70">
+                {formatEventRange(occurrence.occurrenceStart, effectiveEnd)}
+              </span>
+            )}
+          </>
+        )}
+      </div>
       {canManage && (
         <div
           onPointerDown={(e) => onResizeStart(e, occurrence)}
@@ -544,7 +558,7 @@ export function TimeGrid({
             position, for the actual reschedule). */}
         {drag?.mode === "move" && drag.moved && (
           <div
-            className={`pointer-events-none fixed z-20 overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px] leading-tight text-black opacity-90 shadow-lg ${barClass(drag.occurrence.color)}`}
+            className="pointer-events-none fixed z-20 overflow-hidden rounded-md text-left text-[11px] leading-tight opacity-90 shadow-lg"
             style={{
               left: drag.blockRect.left + (drag.currentClientX - drag.startClientX),
               top: drag.blockRect.top + (drag.currentClientY - drag.startClientY),
@@ -552,10 +566,15 @@ export function TimeGrid({
               height: drag.blockRect.height,
             }}
           >
-            <span className="block truncate font-bold">{drag.occurrence.title}</span>
-            <span className="block truncate text-black/70">
-              {formatEventRange(drag.previewStart, drag.previewEnd)}
-            </span>
+            {/* Same inline-style-not-utility-classes fix as the real event
+                button above — see its comment. */}
+            <div style={{ position: "absolute", inset: 0 }} className={barClass(drag.occurrence.color)} />
+            <div className="relative px-1.5 py-0.5 text-black">
+              <span className="block truncate font-bold">{drag.occurrence.title}</span>
+              <span className="block truncate text-black/70">
+                {formatEventRange(drag.previewStart, drag.previewEnd)}
+              </span>
+            </div>
           </div>
         )}
       </div>
