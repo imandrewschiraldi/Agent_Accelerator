@@ -45,7 +45,22 @@ function DeltaBadge({ value, previousValue }: { value: number | undefined; previ
   );
 }
 
-function AgencyKpiCard({ index, kpiKey, entry }: { index: number; kpiKey: AgencyKpiKey; entry: { value: number; previousValue?: number } | undefined }) {
+// Shown inline, not as its own tile — see AgencyKpiGrid's doc comment.
+const GRID_KEYS = AGENCY_KPI_KEYS.filter((key) => key !== "activeWritingRatio");
+
+function AgencyKpiCard({
+  index,
+  kpiKey,
+  entry,
+  cornerRatio,
+}: {
+  index: number;
+  kpiKey: AgencyKpiKey;
+  entry: { value: number; previousValue?: number } | undefined;
+  // Active Agents only — the agency-wide Active Writing Ratio, as a small
+  // corner badge instead of its own separate tile (see AgencyKpiGrid).
+  cornerRatio?: number;
+}) {
   const animated = useCountUp(entry?.value);
   const Icon = KPI_ICONS[kpiKey];
   const meta = AGENCY_KPI_META[kpiKey];
@@ -64,6 +79,14 @@ function AgencyKpiCard({ index, kpiKey, entry }: { index: number; kpiKey: Agency
           className="pointer-events-none absolute -inset-10 blur-2xl"
           style={{ background: `radial-gradient(circle at 65% 50%, ${KPI_ACCENT_GLOW[accent]} 0%, transparent 70%)`, opacity: 0.45 }}
         />
+        {cornerRatio !== undefined && (
+          <span
+            title={AGENCY_KPI_META.activeWritingRatio.explain}
+            className="font-condensed absolute top-2.5 right-2.5 rounded-full border border-amber/40 bg-amber/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber"
+          >
+            {Math.round(cornerRatio * 100)}% writing
+          </span>
+        )}
         <div className="flex items-center justify-between">
           <div className="metal-copper-surface flex h-9 w-9 items-center justify-center rounded-lg">
             <Icon className="h-4.5 w-4.5 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.55)]" />
@@ -77,11 +100,20 @@ function AgencyKpiCard({ index, kpiKey, entry }: { index: number; kpiKey: Agency
   );
 }
 
+/** Active Writing Ratio used to be its own tile — now folded into a small
+ *  corner badge on Active Agents instead, since it's really a footnote on
+ *  that same headcount rather than a KPI that deserves equal billing. */
 export function AgencyKpiGrid({ data }: { data: AgencyKpiData }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {AGENCY_KPI_KEYS.map((key, index) => (
-        <AgencyKpiCard key={key} index={index} kpiKey={key} entry={data[key]} />
+      {GRID_KEYS.map((key, index) => (
+        <AgencyKpiCard
+          key={key}
+          index={index}
+          kpiKey={key}
+          entry={data[key]}
+          cornerRatio={key === "activeAgents" ? data.activeWritingRatio?.value : undefined}
+        />
       ))}
     </div>
   );

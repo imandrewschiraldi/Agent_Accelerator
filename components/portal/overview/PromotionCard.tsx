@@ -99,7 +99,7 @@ export function PromotionCard({ promotion }: { promotion: PromotionStatus }) {
   return (
     <Card data-tour="promotion-card" className="flex h-full flex-col p-5">
       <div className="mb-4 flex items-center justify-between border-b border-border pb-4">
-        <SectionLabel explain="Your current production rank on the Pinnacle Promotional Chart, reviewed monthly. Reaching a rank raises your override percentage and sticks going forward.">
+        <SectionLabel explain="Your current production rank on the Tier 1 Financial Promotional Chart, reviewed monthly. Reaching a rank raises your override percentage and sticks going forward.">
           <h3 className="font-condensed text-[15.5px] font-extrabold tracking-wide text-white uppercase">Promotion</h3>
         </SectionLabel>
         <span className="text-xs text-muted">
