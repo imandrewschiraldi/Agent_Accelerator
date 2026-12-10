@@ -19,11 +19,15 @@ function barClass(color: string): string {
 }
 
 const HOUR_HEIGHT = 48; // px
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
+// The grid simply doesn't render before 8am — nobody works earlier than
+// that, so there's nothing to scroll up to (an event that somehow starts
+// before this, e.g. a leftover all-day-adjacent edge case, just renders
+// clipped off the top rather than pushing the grid's start hour back).
+const GRID_START_HOUR = 8;
+const HOURS = Array.from({ length: 24 - GRID_START_HOUR }, (_, i) => i + GRID_START_HOUR);
 // The default visible window — 8am to 8pm fits with no scrolling needed;
-// the full 24-hour grid is still there above/below it for an early-morning
-// or evening event, just a scroll away instead of the default view.
-const VISIBLE_START_HOUR = 8;
+// the rest of the grid (8pm-midnight) is still there below it for an
+// evening event, just a scroll away instead of the default view.
 const VISIBLE_HOURS = 12;
 const VIEWPORT_HEIGHT = VISIBLE_HOURS * HOUR_HEIGHT;
 // Drag/resize snap to the nearest quarter hour, and a resized event can
@@ -183,7 +187,8 @@ function EventBlock({
 }) {
   const { occurrence, leftPct, widthPct, zIndex } = laid;
   const top =
-    (minutesSinceMidnight(occurrence.occurrenceStart) / 60) * HOUR_HEIGHT;
+    ((minutesSinceMidnight(occurrence.occurrenceStart) - GRID_START_HOUR * 60) / 60) *
+    HOUR_HEIGHT;
   const effectiveEnd = resizePreviewEnd ?? occurrence.occurrenceEnd;
   const durationMinutes = Math.max(
     15,
@@ -286,10 +291,13 @@ export function TimeGrid({
   const justDraggedRef = useRef(false);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: VISIBLE_START_HOUR * HOUR_HEIGHT });
-    // Re-run whenever the visible days change (prev/next/today nav), not
-    // just on first mount, so jumping weeks always lands back on business
-    // hours instead of wherever the admin happened to scroll to before.
+    // The grid itself now starts at GRID_START_HOUR (nothing above it to
+    // scroll up to), so landing on business hours is just scrolling back
+    // to the top — re-run whenever the visible days change (prev/next/
+    // today nav), not just on first mount, so jumping weeks doesn't leave
+    // the scroll position wherever the admin happened to leave it on the
+    // evening hours below.
+    scrollRef.current?.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days[0]?.getTime()]);
 
@@ -325,10 +333,15 @@ export function TimeGrid({
     for (let i = 0; i < dayColumnRefs.current.length; i++) {
       const rect = dayColumnRefs.current[i]?.getBoundingClientRect();
       if (rect && clientX >= rect.left && clientX < rect.right) {
+        // The column's own top edge is GRID_START_HOUR now, not midnight —
+        // fold that back in before snapping/clamping so the result stays
+        // real minutes-since-midnight, same as everywhere else here.
         const offsetY = clientY - rect.top;
-        const snapped = snapMinutes((offsetY / HOUR_HEIGHT) * 60);
+        const snapped = snapMinutes(
+          (offsetY / HOUR_HEIGHT) * 60 + GRID_START_HOUR * 60,
+        );
         const clamped = Math.max(
-          0,
+          GRID_START_HOUR * 60,
           Math.min(24 * 60 - MIN_DURATION_MINUTES, snapped),
         );
         return { dayIndex: i, minutesFromMidnight: clamped };
@@ -488,7 +501,7 @@ export function TimeGrid({
                 style={{ height: HOUR_HEIGHT }}
               >
                 <span className="absolute -top-2 right-1.5 bg-surface px-0.5">
-                  {hour === 0
+                  {hour === GRID_START_HOUR
                     ? ""
                     : new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", {
                         hour: "numeric",
