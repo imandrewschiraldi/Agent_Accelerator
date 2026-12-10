@@ -914,7 +914,10 @@ export function Sidebar({
           <Link href="/overview" className="block shrink-0">
             {collapsed ? (
               <Image
-                src="/tier1-mark-collapsed.png"
+                // Holiday-only swap through Jan 1 — see the scheduled
+                // revert task. Same 950x1112 canvas/className as the
+                // normal mark, so no size adjustment is needed here.
+                src="/tier1-mark-collapsed-holiday.png"
                 alt="Tier 1 Financial"
                 width={950}
                 height={1112}
