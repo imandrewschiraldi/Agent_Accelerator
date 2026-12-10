@@ -33,17 +33,19 @@ export async function GET() {
       f90EnrolledAt: true,
       tourCompletedAt: true,
       goldenInfoPinHash: true,
+      manager: { select: { name: true } },
     },
   });
 
   if (!user) return NextResponse.json({ profile: null });
 
-  const { createdAt, vaultEnabled, vaultAccessStartedAt, f90EnrolledAt, goldenInfoPinHash, ...profile } = user;
+  const { createdAt, vaultEnabled, vaultAccessStartedAt, f90EnrolledAt, goldenInfoPinHash, manager, ...profile } = user;
   const { leaderboardEnabled, pageLayoutBetaEnabled } =
     await getAgencySettings();
   return NextResponse.json({
     profile: {
       ...profile,
+      managerName: manager?.name ?? null,
       f90Enrolled: f90EnrolledAt !== null,
       hasGoldenInfoPin: goldenInfoPinHash !== null,
       hasVaultAccess: hasVaultAccess({

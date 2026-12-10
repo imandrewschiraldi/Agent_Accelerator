@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Trash2 } from "lucide-react";
+import { Trash2, Camera, Mail, Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -41,7 +41,29 @@ type Profile = {
   licenseExpiresAt: string | null;
   eoExpiresAt: string | null;
   amlExpiresAt: string | null;
+  managerName: string | null;
 };
+
+const ROLE_LABELS: Record<Profile["role"], string> = {
+  ADMIN: "Admin",
+  MANAGER: "Manager",
+  AGENT: "Agent",
+};
+
+/** One read-only key/value cell in the profile header's stat row — skipped
+ *  entirely (not even an em dash) when there's nothing to show, so an
+ *  agent with no manager/NPN/etc. on file doesn't get a row of blanks. */
+function StatField({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <div>
+      <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+        {label}
+      </span>
+      <p className="truncate text-sm font-semibold text-white">{value}</p>
+    </div>
+  );
+}
 
 export function ProfilePanel() {
   const { update: updateSession } = useSession();
@@ -421,80 +443,79 @@ export function ProfilePanel() {
 
   const avatarSrc = optimizableImageUrl(profile.profileImageUrl);
 
+  const compLevelLabel = profile.compLevel
+    ? `${rankLabelForCompLevel(profile.compLevel) ?? profile.compLevel}${
+        rankLabelForCompLevel(profile.compLevel) ? ` (${profile.compLevel})` : ""
+      }`
+    : null;
+
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Professional Information</CardTitle>
-        </CardHeader>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            data-tour="profile-picture-button"
-            onClick={() => fileInputRef.current?.click()}
-            className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-[1.5px] border-copper-dim-gradient bg-surface"
-            title="Change profile picture"
-          >
-            {avatarSrc ? (
-              // A raw <img> would decode the picture at full upload
-              // resolution — a large phone photo can be big enough to crash
-              // a memory-constrained mobile WebView (especially the
-              // installed iOS Home Screen app) over an 80px avatar.
-              // next/image routes it through Vercel's optimizer first — but
-              // only for a URL it's actually configured to optimize;
-              // anything else throws at render and takes the whole page
-              // down with it, so that case falls back to the plain initial.
-              <Image
-                src={avatarSrc}
-                alt=""
-                width={80}
-                height={80}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted">
-                {profile.name.charAt(0).toUpperCase()}
-              </span>
-            )}
-          </button>
-          <div className="min-w-0">
-            <p className="truncate text-lg font-semibold text-white">
-              {profile.name}
-            </p>
-            <p className="truncate text-sm text-muted">{profile.email}</p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-4">
             <button
               type="button"
-              className="mt-1 text-sm text-teal-light hover:underline"
+              data-tour="profile-picture-button"
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-[1.5px] border-copper-dim-gradient bg-surface"
+              title="Change profile picture"
             >
-              {uploading ? "Uploading..." : "Change picture"}
+              {avatarSrc ? (
+                // A raw <img> would decode the picture at full upload
+                // resolution — a large phone photo can be big enough to crash
+                // a memory-constrained mobile WebView (especially the
+                // installed iOS Home Screen app) over an 80px avatar.
+                // next/image routes it through Vercel's optimizer first — but
+                // only for a URL it's actually configured to optimize;
+                // anything else throws at render and takes the whole page
+                // down with it, so that case falls back to the plain initial.
+                <Image
+                  src={avatarSrc}
+                  alt=""
+                  width={80}
+                  height={80}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted">
+                  {profile.name.charAt(0).toUpperCase()}
+                </span>
+              )}
             </button>
+            <div className="min-w-0 pt-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-xl font-extrabold text-white">{profile.name}</p>
+                <span className="font-condensed inline-flex items-center rounded-full border border-copper-dim-gradient bg-copper-gradient-08 px-2.5 py-0.5 text-[11px] font-bold tracking-[0.08em] text-[var(--copper-metal)] uppercase">
+                  {ROLE_LABELS[profile.role]}
+                </span>
+              </div>
+              <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-muted">
+                <Mail className="h-3.5 w-3.5 shrink-0" />
+                {profile.email}
+              </p>
+              <button
+                type="button"
+                className="font-condensed mt-3 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:border-copper-dim-gradient hover:text-foreground disabled:opacity-50"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                {uploading ? "Uploading..." : "Change Photo"}
+              </button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePictureChange}
+            />
           </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handlePictureChange}
-          />
-        </div>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tier 1 Financial Information</CardTitle>
-        </CardHeader>
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="font-condensed text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-              Role
-            </span>
-            <p className="text-white">{profile.role}</p>
-          </div>
           {profile.email === ROLE_SWITCH_EMAIL && (
-            <div>
-              <span className="font-condensed text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+            <div className="shrink-0">
+              <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
                 Switch View
               </span>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -505,24 +526,30 @@ export function ProfilePanel() {
                     onClick={() => switchRole(role)}
                     disabled={switching || profile.role === role}
                   >
-                    {switching
-                      ? "Switching..."
-                      : role.charAt(0) + role.slice(1).toLowerCase()}
+                    {switching ? "Switching..." : ROLE_LABELS[role]}
                   </Button>
                 ))}
               </div>
             </div>
           )}
-          {profile.compLevel && (
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
+          <StatField label="NPN" value={profile.npn} />
+          <StatField label="Resident State" value={profile.residentState} />
+          <StatField
+            label="Licensed States"
+            value={profile.licensedStates.length > 0 ? `${profile.licensedStates.length} states` : null}
+          />
+          <StatField label="Compensation Level" value={compLevelLabel} />
+          {profile.managerName && (
             <div>
-              <span className="font-condensed text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
-                Compensation Level
+              <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                Manager
               </span>
-              <p className="text-white">
-                {rankLabelForCompLevel(profile.compLevel) ?? profile.compLevel}
-                {rankLabelForCompLevel(profile.compLevel) && (
-                  <span className="ml-1.5 text-xs text-muted">({profile.compLevel})</span>
-                )}
+              <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+                <Users className="h-3.5 w-3.5 shrink-0 text-muted" />
+                {profile.managerName}
               </p>
             </div>
           )}
