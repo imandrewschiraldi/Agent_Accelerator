@@ -321,6 +321,11 @@ export function ProfilePanel() {
   }
 
   async function saveTimeZone(value: string) {
+    const previous = editTimeZone;
+    // Optimistic: the dropdown already shows `value` the instant it's
+    // picked (via `editTimeZone`, below) — `profile.timeZone` itself is
+    // only read for display elsewhere on this page, so there's nothing
+    // visible left waiting on the round-trip. Rolled back on failure.
     setEditTimeZone(value);
     setSavingTimeZone(true);
     setError(null);
@@ -332,8 +337,15 @@ export function ProfilePanel() {
     setSavingTimeZone(false);
     if (res.ok) {
       const data = await res.json();
-      setProfile(data.profile);
+      // Patch just this one field rather than swapping in the whole
+      // profile object — nothing else in the response actually changed,
+      // so there's no reason to force every other card on the page to
+      // re-render off the back of a Time Zone save.
+      setProfile((prev) =>
+        prev ? { ...prev, timeZone: data.profile.timeZone } : prev,
+      );
     } else {
+      setEditTimeZone(previous);
       setError("Failed to save time zone.");
     }
   }
@@ -437,7 +449,47 @@ export function ProfilePanel() {
   }
 
   if (!profile) {
-    return <p className="text-sm text-muted">Loading...</p>;
+    // Shaped like the real header Card (avatar + name/role + the stat
+    // row) rather than a single line of text, so the client-side
+    // `/api/profile` fetch resolving doesn't snap the page from one tiny
+    // line up to the full multi-card layout — that jump got a lot more
+    // noticeable once the header grew a stat row (NPN/state/comp
+    // level/time zone/manager) instead of just the old name/email block.
+    return (
+      <div className="space-y-6">
+        <Card>
+          <div className="flex items-start gap-4">
+            <div className="h-20 w-20 shrink-0 animate-pulse rounded-full bg-surface2" />
+            <div className="min-w-0 space-y-2 pt-1">
+              <div className="h-5 w-40 animate-pulse rounded bg-surface2" />
+              <div className="h-3.5 w-52 animate-pulse rounded bg-surface2" />
+              <div className="h-7 w-32 animate-pulse rounded-full bg-surface2" />
+            </div>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="space-y-1.5">
+                <div
+                  className="h-2.5 w-16 animate-pulse rounded bg-surface2"
+                  style={{ animationDelay: `${i * 50}ms` }}
+                />
+                <div
+                  className="h-4 w-20 animate-pulse rounded bg-surface2"
+                  style={{ animationDelay: `${i * 50}ms` }}
+                />
+              </div>
+            ))}
+          </div>
+        </Card>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-24 animate-pulse rounded-xl bg-surface2"
+            style={{ animationDelay: `${(i + 5) * 75}ms` }}
+          />
+        ))}
+      </div>
+    );
   }
 
   const avatarSrc = optimizableImageUrl(profile.profileImageUrl);
