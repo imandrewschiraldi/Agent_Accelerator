@@ -31,9 +31,31 @@ const ibmPlexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+const SITE_URL = "https://www.agentaccelerator.org";
+const SITE_DESCRIPTION =
+  "Agent Accelerator is Tier 1 Financial's all-in-one platform for final expense insurance agencies — lead and pipeline management, commission tracking, compliance, and team hierarchy tools for agents, managers, and admins.";
+
 export const metadata: Metadata = {
-  title: "Agent Accelerator",
-  description: "Final expense lead management for admins and agents",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Agent Accelerator | Tier 1 Financial",
+    template: "%s | Agent Accelerator",
+  },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Agent Accelerator",
+    title: "Agent Accelerator | Tier 1 Financial",
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/icon.png", width: 512, height: 512, alt: "Tier 1 Financial" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Agent Accelerator | Tier 1 Financial",
+    description: SITE_DESCRIPTION,
+    images: ["/icon.png"],
+  },
   // Without this, iOS's "Add to Home Screen" only launches standalone for
   // the exact page that was current when added — navigating anywhere else
   // (Book of Business, Reports, etc.) drops back into regular Safari with
