@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import { getAgencySettings } from "@/lib/agencySettings";
 import { LeaderboardPanel } from "@/components/portal/LeaderboardPanel";
 import { LeaderboardVisibilityToggle } from "@/components/portal/LeaderboardVisibilityToggle";
-import { PageHeading } from "@/components/portal/PageHeading";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +28,20 @@ export default async function PortalLeaderboardPage() {
     redirect("/overview");
   }
 
+  // No page heading and no `main` gutter here — the Arena stage is meant
+  // to reach the edges of the content area, not sit in a padded/titled
+  // page like everything else (see lib/fullBleedRoutes.ts). These negative
+  // margins cancel AppShell main's own `px-4 pt-2 pb-8 sm:px-6 lg:px-10`
+  // exactly, the same trick EmbeddedTool uses for /scripts and
+  // /commission-calculator.
   return (
-    <div className={orbitron.variable}>
-      <PageHeading slug="leaderboard" alt="Leaderboard" />
+    <div
+      className={`${orbitron.variable} -mx-4 -mt-2 -mb-8 sm:-mx-6 lg:-mx-10`}
+    >
       {isAdmin && (
-        <LeaderboardVisibilityToggle initialEnabled={leaderboardEnabled} />
+        <div className="px-4 pt-4 sm:px-6 lg:px-10">
+          <LeaderboardVisibilityToggle initialEnabled={leaderboardEnabled} />
+        </div>
       )}
       <LeaderboardPanel />
     </div>

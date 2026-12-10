@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,7 @@ type Ranking = {
   issuedAP: number;
   issuedCount: number;
 };
+type PodiumSlot = Ranking | { id: string; placeholder: true };
 
 // Full dollar figure with thousands separators ("$11,453") rather than a
 // rounded "$11.5K" — the agent wants to see their exact annual premium,
@@ -97,17 +98,45 @@ function Avatar({
   );
 }
 
-// The lineup strip's own ring + glow, alternating cyan/pink per slot and
-// fading in intensity further down the rank — a plain border would read
-// flat next to the rest of this neon treatment.
-function lineupRingStyle(index: number): CSSProperties {
-  const color = index % 2 === 0 ? CYAN : PINK;
-  const glow = index < 2 ? 0.55 : index < 4 ? 0.4 : 0.3;
-  return {
-    border: `2px solid ${color}`,
-    boxShadow: `0 0 ${12 - index}px rgba(${color === CYAN ? "34,211,238" : "247,37,133"},${glow})`,
-  };
-}
+// The top-3 podium's own per-rank sizing/color — #1 biggest and elevated,
+// #2/#3 smaller on either side, same cyan/pink/neutral scheme the rest of
+// the list uses, just scaled up since this trio now sits in its own
+// section above everyone else instead of as ordinary rows.
+const PODIUM_THEME = [
+  {
+    rank: 1,
+    order: "sm:order-2",
+    elevated: true,
+    color: CYAN,
+    glow: "rgba(34,211,238,0.55)",
+    avatarSize: "h-16 w-16 sm:h-24 sm:w-24",
+    avatarPixels: 192,
+    nameSize: "text-sm sm:text-lg",
+    apSize: "text-xl sm:text-3xl",
+  },
+  {
+    rank: 2,
+    order: "sm:order-1",
+    elevated: false,
+    color: PINK,
+    glow: "rgba(247,37,133,0.45)",
+    avatarSize: "h-14 w-14 sm:h-[76px] sm:w-[76px]",
+    avatarPixels: 152,
+    nameSize: "text-xs sm:text-base",
+    apSize: "text-lg sm:text-2xl",
+  },
+  {
+    rank: 3,
+    order: "sm:order-3",
+    elevated: false,
+    color: "rgba(255,255,255,0.4)",
+    glow: "rgba(255,255,255,0.18)",
+    avatarSize: "h-14 w-14 sm:h-[76px] sm:w-[76px]",
+    avatarPixels: 152,
+    nameSize: "text-xs sm:text-base",
+    apSize: "text-lg sm:text-2xl",
+  },
+] as const;
 
 export function LeaderboardPanel() {
   const [rankings, setRankings] = useState<Ranking[]>([]);
@@ -158,12 +187,16 @@ export function LeaderboardPanel() {
     };
   }, []);
 
-  const lineup = rankings.slice(0, 6);
+  const top3: PodiumSlot[] = Array.from(
+    { length: 3 },
+    (_, i) => rankings[i] ?? { id: `empty-${i}`, placeholder: true },
+  );
+  const rest = rankings.slice(3);
   const leaderAP = rankings[0]?.issuedAP ?? 0;
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl px-5 py-7 sm:px-10 sm:py-9"
+      className="relative min-h-[calc(100dvh-74px)] overflow-hidden px-5 py-7 sm:px-10 sm:py-9"
       style={{ backgroundColor: "#07060d" }}
     >
       {/* Faint cyan grid + two corner glows, standing in for the mockup's
@@ -249,55 +282,102 @@ export function LeaderboardPanel() {
           </p>
         ) : (
           <>
-            <span
-              className="font-scoreboard mb-2 block text-[10px] font-bold tracking-[0.18em]"
-              style={{ color: "#5b6a82" }}
-            >
-              SQUAD LINEUP
-            </span>
-            <div className="mb-5 flex items-end" aria-hidden="true">
-              {lineup.map((agent, i) => (
-                <div
-                  key={agent.id}
-                  className={cn(
-                    "overflow-hidden rounded-full",
-                    i > 0 && "-ml-3.5",
-                    i % 2 === 1 && "-translate-y-1.5",
-                  )}
-                  style={{ ...lineupRingStyle(i), zIndex: lineup.length - i }}
-                >
-                  <Avatar
-                    url={agent.profileImageUrl}
-                    name={agent.name}
-                    sizeClassName="h-11 w-11 sm:h-[50px] sm:w-[50px]"
-                    pixels={100}
-                  />
-                </div>
-              ))}
+            {/* Top 3 — pulled out of the ranked list and sized up, in
+                their own section above everyone else, #1 centered and
+                elevated on wider screens (stacked in rank order on
+                mobile, where there's no room for a side-by-side podium). */}
+            <div className="mb-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-center sm:gap-6">
+              {top3.map((agent, i) => {
+                const theme = PODIUM_THEME[i];
+                const isPlaceholder = "placeholder" in agent;
+                return (
+                  <motion.div
+                    key={agent.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: i * 0.08 }}
+                    className={cn(
+                      "flex flex-1 flex-col items-center sm:flex-none sm:basis-[180px]",
+                      theme.order,
+                      theme.elevated && "sm:-mt-5",
+                      isPlaceholder && "opacity-40",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+                        theme.avatarSize,
+                      )}
+                      style={{
+                        border: `2.5px solid ${theme.color}`,
+                        boxShadow: `0 0 18px ${theme.glow}`,
+                      }}
+                    >
+                      {isPlaceholder ? (
+                        <div
+                          className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed text-sm"
+                          style={{ borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.35)" }}
+                        >
+                          &mdash;
+                        </div>
+                      ) : (
+                        <Avatar
+                          url={agent.profileImageUrl}
+                          name={agent.name}
+                          sizeClassName="h-full w-full"
+                          pixels={theme.avatarPixels}
+                        />
+                      )}
+                    </div>
+                    <span
+                      className="font-scoreboard relative z-10 -mt-3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold sm:h-7 sm:w-7 sm:text-xs"
+                      style={{
+                        background: theme.color,
+                        color: "#07070C",
+                        boxShadow: `0 0 10px ${theme.glow}`,
+                      }}
+                    >
+                      {theme.rank}
+                    </span>
+                    {!isPlaceholder && (
+                      <div className="mt-2 text-center">
+                        <p
+                          className={cn("truncate font-bold", theme.nameSize)}
+                          style={{ color: TEXT }}
+                        >
+                          {agent.name}
+                        </p>
+                        <p className="text-[10.5px] sm:text-xs" style={{ color: "#7c8aa0" }}>
+                          {agent.issuedCount} {agent.issuedCount === 1 ? "Policy" : "Policies"}
+                        </p>
+                        <p
+                          className={cn("font-scoreboard mt-1 font-black", theme.apSize)}
+                          style={{ color: theme.color, textShadow: `0 0 14px ${theme.glow}` }}
+                        >
+                          <AnimatedAP value={agent.issuedAP} />
+                        </p>
+                      </div>
+                    )}
+                  </motion.div>
+                );
+              })}
             </div>
 
-            <div className="mb-6 flex items-baseline gap-2">
-              <span
-                className="font-scoreboard text-2xl font-black sm:text-3xl"
-                style={{
-                  backgroundImage: `linear-gradient(90deg, ${CYAN}, ${PINK})`,
-                  WebkitBackgroundClip: "text",
-                  backgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                <AnimatedAP value={leaderAP} />
-              </span>
-              <span className="text-xs font-medium sm:text-sm" style={{ color: "#7c8aa0" }}>
-                leading this month
-              </span>
-            </div>
+            {rest.length > 0 && (
+              <div className="mb-3 flex items-center gap-3" aria-hidden="true">
+                <span
+                  className="font-scoreboard text-[10px] font-bold tracking-[0.18em]"
+                  style={{ color: "#5b6a82" }}
+                >
+                  THE REST
+                </span>
+                <div className="h-px flex-1" style={{ background: "rgba(255,255,255,0.08)" }} />
+              </div>
+            )}
 
             <div className="max-h-[560px] space-y-0 overflow-y-auto">
-              {rankings.map((agent, i) => {
-                const rank = i + 1;
-                const badgeColor = rank === 1 ? CYAN : rank === 2 ? PINK : "rgba(255,255,255,0.18)";
-                const badgeTextColor = rank === 1 ? CYAN : rank === 2 ? "#f98cc1" : "#aab4c4";
+              {rest.map((agent, i) => {
+                const rank = i + 4;
                 const pct = leaderAP > 0 ? Math.max(4, Math.round((agent.issuedAP / leaderAP) * 100)) : 0;
                 return (
                   <motion.div
@@ -312,17 +392,16 @@ export function LeaderboardPanel() {
                       <span
                         className="font-scoreboard flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
                         style={{
-                          color: badgeTextColor,
-                          background: rank <= 2 ? `${badgeColor}1a` : "rgba(255,255,255,0.05)",
-                          border: `1px solid ${badgeColor}`,
-                          boxShadow: rank <= 2 ? `0 0 8px ${badgeColor}59` : undefined,
+                          color: "#aab4c4",
+                          background: "rgba(255,255,255,0.05)",
+                          border: "1px solid rgba(255,255,255,0.18)",
                         }}
                       >
                         {String(rank).padStart(2, "0")}
                       </span>
                       <div
                         className="h-[34px] w-[34px] shrink-0 overflow-hidden rounded-full"
-                        style={{ border: `1px solid ${rank <= 2 ? badgeColor + "80" : "rgba(255,255,255,0.18)"}` }}
+                        style={{ border: "1px solid rgba(255,255,255,0.18)" }}
                       >
                         <Avatar
                           url={agent.profileImageUrl}
@@ -341,7 +420,7 @@ export function LeaderboardPanel() {
                       </div>
                       <p
                         className="font-scoreboard shrink-0 text-sm font-bold sm:text-base"
-                        style={{ color: rank === 1 ? CYAN : TEXT }}
+                        style={{ color: TEXT }}
                       >
                         <AnimatedAP value={agent.issuedAP} />
                       </p>
