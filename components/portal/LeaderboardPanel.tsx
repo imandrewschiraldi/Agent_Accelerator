@@ -16,7 +16,6 @@ type Ranking = {
   issuedAP: number;
   issuedCount: number;
 };
-type PodiumSlot = Ranking | { id: string; placeholder: true };
 
 // Full dollar figure with thousands separators ("$11,453") rather than a
 // rounded "$11.5K" — the agent wants to see their exact annual premium,
@@ -42,70 +41,11 @@ function AnimatedAP({
 // Tailwind color names like `white`/`muted`/`border` resolve to this app's
 // theme-remapped tokens (app/globals.css redefines them per light/dark),
 // which would make text go dark-on-dark here in light mode.
-const TEXT = "#F3EEFF";
+const CYAN = "#22d3ee";
+const PINK = "#f72585";
+const TEXT = "#eef3fb";
 
-const RANK_THEME = [
-  {
-    rank: 1,
-    order: "order-2",
-    elevated: true,
-    color: "#FFD23F",
-    glow: "rgba(255,210,63,0.65)",
-    avatarSize: "h-20 w-20 sm:h-28 sm:w-28",
-    avatarPixels: 224,
-    nameSize: "text-base sm:text-xl",
-    apSize: "text-xl sm:text-3xl",
-    delay: 0.18,
-  },
-  {
-    rank: 2,
-    order: "order-1",
-    elevated: false,
-    color: "#3AD6FF",
-    glow: "rgba(58,214,255,0.6)",
-    avatarSize: "h-16 w-16 sm:h-24 sm:w-24",
-    avatarPixels: 192,
-    nameSize: "text-sm sm:text-lg",
-    apSize: "text-lg sm:text-2xl",
-    delay: 0,
-  },
-  {
-    rank: 3,
-    order: "order-3",
-    elevated: false,
-    color: "#FF3BA0",
-    glow: "rgba(255,59,160,0.6)",
-    avatarSize: "h-16 w-16 sm:h-24 sm:w-24",
-    avatarPixels: 192,
-    nameSize: "text-sm sm:text-lg",
-    apSize: "text-lg sm:text-2xl",
-    delay: 0.09,
-  },
-] as const;
-
-// A faint per-rank textured background standing in for the reference's
-// illustrated card faces (a cyan X-lattice, a gold circuit-plate grid, a
-// magenta faceted-crystal fan) — CSS gradients only, no image asset, so
-// the card reads as a textured panel rather than a flat bordered box.
-function cardPattern(rank: 1 | 2 | 3, color: string): CSSProperties {
-  const base = "linear-gradient(180deg, rgba(14,16,30,0.9), rgba(6,7,14,0.92))";
-  if (rank === 2) {
-    return {
-      backgroundImage: `repeating-linear-gradient(45deg, ${color}33 0px, ${color}33 1px, transparent 1px, transparent 13px), repeating-linear-gradient(-45deg, ${color}33 0px, ${color}33 1px, transparent 1px, transparent 13px), ${base}`,
-    };
-  }
-  if (rank === 3) {
-    return {
-      backgroundImage: `repeating-conic-gradient(from 0deg at 50% 40%, ${color}26 0deg 14deg, transparent 14deg 28deg), ${base}`,
-    };
-  }
-  return {
-    backgroundImage: `radial-gradient(circle at 50% 36%, ${color}2e 0%, transparent 48%), repeating-linear-gradient(0deg, ${color}1f 0px, ${color}1f 1px, transparent 1px, transparent 15px), repeating-linear-gradient(90deg, ${color}1f 0px, ${color}1f 1px, transparent 1px, transparent 15px), ${base}`,
-  };
-}
-
-// Two-letter initials (first + last name) rather than just one — matches
-// the Arena reference's avatar badges ("WB", "CC", "JF").
+// Two-letter initials (first + last name) rather than just one.
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
@@ -116,12 +56,14 @@ function initials(name: string) {
 // biggest on-screen size it's used at, for retina) — a plain <img> here
 // would just hand the browser whatever resolution was originally uploaded
 // and let it naively scale that, which is what was reading as blurry at
-// the podium's larger avatar sizes.
+// the lineup's larger avatar sizes. Unstyled/borderless — callers wrap
+// this in their own neon ring so the same Avatar works for the lineup
+// strip and the list rows.
 function Avatar({
   url,
   name,
   sizeClassName,
-  pixels = 96,
+  pixels = 72,
 }: {
   url: string | null;
   name: string;
@@ -145,7 +87,7 @@ function Avatar({
   ) : (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full text-base font-bold sm:text-xl",
+        "flex shrink-0 items-center justify-center rounded-full text-xs font-bold sm:text-sm",
         sizeClassName,
       )}
       style={{ backgroundColor: "#11131D", color: TEXT }}
@@ -155,66 +97,16 @@ function Avatar({
   );
 }
 
-/** Four small L-shaped corner marks over a podium card, one per corner —
- *  including the two that are chamfered flat (see CARD_CHAMFER), where
- *  the bracket floats just past the diagonal cut at the card's original
- *  square-corner position instead of bending to follow it. */
-function CornerBrackets({ color }: { color: string }) {
-  // All four corners get the same L-bracket, positioned at the card's
-  // original (un-chamfered) corner point — floating just outside the
-  // card's own edge (rather than flush at 0,0, so the two don't stack
-  // into one doubled/thickened line). At the two chamfered corners this
-  // sits past the diagonal cut, at the same spot a square corner would
-  // have been, rather than trying to bend the bracket to follow the cut.
-  const common = "pointer-events-none absolute h-4 w-4 sm:h-5 sm:w-5";
-  return (
-    <>
-      <span
-        className={cn(common, "-top-1.5 -left-1.5 border-t-2 border-l-2")}
-        style={{ borderColor: color }}
-        aria-hidden="true"
-      />
-      <span
-        className={cn(common, "-top-1.5 -right-1.5 border-t-2 border-r-2")}
-        style={{ borderColor: color }}
-        aria-hidden="true"
-      />
-      <span
-        className={cn(common, "-bottom-1.5 -left-1.5 border-b-2 border-l-2")}
-        style={{ borderColor: color }}
-        aria-hidden="true"
-      />
-      <span
-        className={cn(common, "-bottom-1.5 -right-1.5 border-b-2 border-r-2")}
-        style={{ borderColor: color }}
-        aria-hidden="true"
-      />
-    </>
-  );
-}
-
-// Podium cards are chamfered, not rounded: square corners at top-right
-// and bottom-left, with top-left and bottom-right cut diagonally flat.
-// `inset` is in pixels so a thin colored "frame" div (full chamfer) can
-// sit behind a slightly inset "face" div (a couple px less chamfer) and
-// read as a border that actually follows the cut corners — a plain CSS
-// `border` is drawn on the box's rectangular edges and would just get
-// sliced off wherever clip-path cuts across it, leaving those two edges
-// with no border line at all.
-function chamferClip(size: number) {
-  return `polygon(0 ${size}px, ${size}px 0, 100% 0, 100% calc(100% - ${size}px), calc(100% - ${size}px) 100%, 0 100%)`;
-}
-const CARD_CHAMFER = 16;
-const CARD_CHAMFER_INNER = 14.5;
-
-// Dynamic "live" subtitle — always the current month, since this board no
-// longer offers a day/week/month/all-time switcher (just whatever's live
-// right now).
-function currentMonthYear() {
-  return new Date().toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+// The lineup strip's own ring + glow, alternating cyan/pink per slot and
+// fading in intensity further down the rank — a plain border would read
+// flat next to the rest of this neon treatment.
+function lineupRingStyle(index: number): CSSProperties {
+  const color = index % 2 === 0 ? CYAN : PINK;
+  const glow = index < 2 ? 0.55 : index < 4 ? 0.4 : 0.3;
+  return {
+    border: `2px solid ${color}`,
+    boxShadow: `0 0 ${12 - index}px rgba(${color === CYAN ? "34,211,238" : "247,37,133"},${glow})`,
+  };
 }
 
 export function LeaderboardPanel() {
@@ -266,431 +158,212 @@ export function LeaderboardPanel() {
     };
   }, []);
 
-  const top3: PodiumSlot[] = Array.from(
-    { length: 3 },
-    (_, i) => rankings[i] ?? { id: `empty-${i}`, placeholder: true },
-  );
-  const rest = rankings.slice(3);
+  const lineup = rankings.slice(0, 6);
+  const leaderAP = rankings[0]?.issuedAP ?? 0;
 
   return (
-    <div className="space-y-10">
-      <div>
-        {/* The "stage" — a deep-space violet-to-black vignette instead of
-            the earlier copper radial, covering the WHOLE leaderboard
-            (title, podium, and the Hall of Elites list below it), always
-            rendered regardless of load state so the title and floor are
-            never hidden behind a bare loading line. */}
-        <div
-          className="relative overflow-hidden rounded-2xl px-3 pt-10 pb-8 sm:px-10"
-          style={{
-            background:
-              "radial-gradient(ellipse 90% 70% at 50% 0%, #241036 0%, #120a1e 42%, #050308 100%)",
-          }}
-        >
-          {/* Dense cyberpunk motherboard texture across the whole stage —
-              layered microgrid + bus-line grid + diagonal trace accents +
-              multi-color solder-point dots, standing in for the reference's
-              PCB-trace background without a hand-drawn image asset. */}
-          <div
-            className="arena-circuit pointer-events-none absolute inset-0"
-            aria-hidden="true"
-          />
+    <div
+      className="relative overflow-hidden rounded-2xl px-5 py-7 sm:px-10 sm:py-9"
+      style={{ backgroundColor: "#07060d" }}
+    >
+      {/* Faint cyan grid + two corner glows, standing in for the mockup's
+          circuit-board texture without a hand-drawn image asset. */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(34,211,238,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.05) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -top-16 -left-10 h-64 w-64 rounded-full"
+        style={{
+          background: "radial-gradient(circle, rgba(247,37,133,0.18), transparent 70%)",
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -top-10 -right-16 h-64 w-64 rounded-full"
+        style={{
+          background: "radial-gradient(circle, rgba(34,211,238,0.18), transparent 70%)",
+        }}
+        aria-hidden="true"
+      />
 
-          {/* Perspective grid floor, confined to roughly where the podium
-              sits so it reads as the stage's own ground rather than
-              bleeding behind the Hall of Elites list too. */}
-          <div
-            className="arena-floor pointer-events-none absolute inset-x-0 bottom-0 h-[58%]"
-            aria-hidden="true"
-          />
-
-          {/* Title block — "THE ARENA" as a cyan-to-white-to-magenta
-              gradient fill (bg-clip-text) rather than flat white, matching
-              the Arena reference's holographic lettering. Always live — no
-              day/week/month/all-time switcher, just a small "LIVE" pulse
-              and the current month for context. */}
-          <div className="relative flex flex-col items-center gap-2 pb-8 text-center sm:gap-3">
-            <h1
-              className="font-bungee bg-clip-text text-4xl tracking-tight text-transparent sm:text-6xl md:text-7xl"
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg, #3AD6FF 0%, #FFFFFF 50%, #FF3BA0 100%)",
-                filter: "drop-shadow(0 0 20px rgba(255,255,255,0.4))",
-              }}
-            >
-              THE ARENA
-            </h1>
-            <p
-              className="flex items-center gap-2 text-[11px] font-bold tracking-[0.35em] uppercase sm:text-sm"
-              style={{ color: "rgba(255,255,255,0.5)" }}
-            >
+      <div className="relative">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h1
+            className="font-scoreboard text-2xl font-black tracking-wide sm:text-3xl"
+            style={{
+              backgroundImage: `linear-gradient(90deg, ${CYAN}, ${PINK})`,
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              filter: "drop-shadow(0 0 10px rgba(34,211,238,0.3))",
+            }}
+          >
+            THE ARENA
+          </h1>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span
-                className="relative flex h-2 w-2 shrink-0"
-                aria-hidden="true"
+                className="absolute inset-0 animate-ping rounded-full"
+                style={{ background: PINK, opacity: 0.6 }}
+              />
+              <span
+                className="relative h-2 w-2 rounded-full"
+                style={{ background: PINK, boxShadow: `0 0 7px ${PINK}` }}
+              />
+            </span>
+            <span
+              className="font-scoreboard text-[10px] font-bold tracking-[0.14em]"
+              style={{ color: "#f98cc1" }}
+            >
+              LIVE
+            </span>
+          </span>
+        </div>
+
+        <p
+          className="mb-5 max-w-xl text-xs leading-relaxed italic sm:text-sm"
+          style={{ color: "#8b98ad" }}
+        >
+          &ldquo;Every day the scoreboard starts over at zero. There is no
+          goal too big&mdash;only ideas too small. The arena doors are wide
+          open. Go after your moonshot.&rdquo;
+        </p>
+
+        {loading ? (
+          <p className="py-10 text-center text-sm" style={{ color: TEXT }}>
+            Loading...
+          </p>
+        ) : loadError ? (
+          <p className="py-10 text-center text-sm" style={{ color: "#FF8A8A" }}>
+            {loadError}
+          </p>
+        ) : rankings.length === 0 ? (
+          <p className="py-10 text-center text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>
+            No production logged yet this month.
+          </p>
+        ) : (
+          <>
+            <span
+              className="font-scoreboard mb-2 block text-[10px] font-bold tracking-[0.18em]"
+              style={{ color: "#5b6a82" }}
+            >
+              SQUAD LINEUP
+            </span>
+            <div className="mb-5 flex items-end" aria-hidden="true">
+              {lineup.map((agent, i) => (
+                <div
+                  key={agent.id}
+                  className={cn(
+                    "overflow-hidden rounded-full",
+                    i > 0 && "-ml-3.5",
+                    i % 2 === 1 && "-translate-y-1.5",
+                  )}
+                  style={{ ...lineupRingStyle(i), zIndex: lineup.length - i }}
+                >
+                  <Avatar
+                    url={agent.profileImageUrl}
+                    name={agent.name}
+                    sizeClassName="h-11 w-11 sm:h-[50px] sm:w-[50px]"
+                    pixels={100}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="mb-6 flex items-baseline gap-2">
+              <span
+                className="font-scoreboard text-2xl font-black sm:text-3xl"
+                style={{
+                  backgroundImage: `linear-gradient(90deg, ${CYAN}, ${PINK})`,
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                }}
               >
-                <span
-                  className="absolute inset-0 animate-ping rounded-full"
-                  style={{ background: "#3AD6FF", opacity: 0.6 }}
-                />
-                <span
-                  className="relative h-2 w-2 rounded-full"
-                  style={{
-                    background: "#3AD6FF",
-                    boxShadow: "0 0 8px #3AD6FF",
-                  }}
-                />
+                <AnimatedAP value={leaderAP} />
               </span>
-              [ Live Standings &mdash; {currentMonthYear()} ]
-            </p>
-          </div>
+              <span className="text-xs font-medium sm:text-sm" style={{ color: "#7c8aa0" }}>
+                leading this month
+              </span>
+            </div>
 
-          {loading ? (
-            <p
-              className="relative py-10 text-center text-sm"
-              style={{ color: TEXT }}
-            >
-              Loading...
-            </p>
-          ) : loadError ? (
-            <p
-              className="relative py-10 text-center text-sm"
-              style={{ color: "#FF8A8A" }}
-            >
-              {loadError}
-            </p>
-          ) : (
-            <>
-              <div className="relative mx-auto flex max-w-[640px] flex-row items-end justify-center gap-1 sm:gap-3">
-                {top3.map((agent, i) => {
-                  const isPlaceholder = "placeholder" in agent;
-                  const theme = RANK_THEME[i];
-                  return (
-                    <motion.div
-                      key={agent.id}
-                      initial={{ opacity: 0, y: 24 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        duration: 0.45,
-                        delay: theme.delay,
-                        ease: "easeOut",
-                      }}
-                      className={cn(
-                        "relative flex min-w-0 flex-1 flex-col items-center",
-                        theme.order,
-                        theme.elevated && "-mt-5 sm:-mt-8",
-                        isPlaceholder && "opacity-40",
-                      )}
-                    >
-                      {/* #1's halo — a flat elliptical ring fed by an upward
-                          spotlight cone from the card, with a slow-spinning
-                          radial burst behind it, rather than a small pill of
-                          light — matches the reference's "portal" above the
-                          gold card. */}
-                      {theme.rank === 1 && !isPlaceholder && (
-                        <div
-                          className="relative mb-0.5 flex flex-col items-center"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className="h-7 w-10 sm:h-10 sm:w-14"
-                            style={{
-                              background: `linear-gradient(to top, ${theme.color}, transparent)`,
-                              clipPath:
-                                "polygon(38% 100%, 62% 100%, 100% 0%, 0% 0%)",
-                              opacity: 0.6,
-                            }}
-                          />
-                          <div className="relative -mt-1 h-7 w-32 sm:h-9 sm:w-44">
-                            <div
-                              className="arena-rays absolute inset-0"
-                              style={{
-                                background: `repeating-conic-gradient(${theme.color}66 0deg 4deg, transparent 4deg 18deg)`,
-                                maskImage:
-                                  "radial-gradient(ellipse, transparent 30%, black 40%, black 58%, transparent 68%)",
-                                WebkitMaskImage:
-                                  "radial-gradient(ellipse, transparent 30%, black 40%, black 58%, transparent 68%)",
-                              }}
-                            />
-                            <div
-                              className="absolute inset-0 m-auto h-5 w-24 rounded-full sm:h-7 sm:w-32"
-                              style={{
-                                border: `1.5px solid ${theme.color}`,
-                                boxShadow: `0 0 24px ${theme.glow}, inset 0 0 16px ${theme.glow}`,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* The card is a chamfered plate, not a rounded-rect
-                          box — square corners top-right/bottom-left, cut
-                          diagonally flat top-left/bottom-right. Two nested
-                          divs stand in for a border that actually follows
-                          those cut corners: the outer is solid theme.color
-                          clipped to the full chamfer, the inner is the real
-                          texture/content inset by 1.5px and clipped to a
-                          slightly smaller chamfer, so a 1.5px ring of the
-                          outer color shows through as the "border" — a
-                          plain CSS border would just get sliced off across
-                          the two cut corners instead of following them.
-                          CornerBrackets live in THIS outer (unclipped)
-                          wrapper, not inside the chamfered frame div below —
-                          clip-path clips its whole subtree, so brackets
-                          offset outside the frame via negative insets would
-                          otherwise just get cut away along with everything
-                          else past the chamfer edge. */}
-                      <div className="relative w-full max-w-[200px]">
-                        <CornerBrackets color={theme.color} />
-                        <div
-                          className={cn(
-                            "p-[1.5px]",
-                            theme.rank === 1 && "arena-pulse",
-                          )}
-                          style={{
-                            background: theme.color,
-                            clipPath: chamferClip(CARD_CHAMFER),
-                            boxShadow: `0 0 28px ${theme.glow}`,
-                            ["--arena-glow" as string]: theme.glow,
-                          }}
-                        >
-                          <div
-                            className="p-4 pt-9 pb-7 text-center sm:p-5 sm:pt-11 sm:pb-9"
-                            style={{
-                              ...cardPattern(theme.rank, theme.color),
-                              clipPath: chamferClip(CARD_CHAMFER_INNER),
-                              boxShadow: "inset 0 0 24px rgba(0,0,0,0.5)",
-                            }}
-                          >
-                            <div className="mx-auto w-fit">
-                              <div
-                                className={cn(
-                                  "relative mx-auto flex items-center justify-center rounded-full",
-                                  theme.avatarSize,
-                                )}
-                                style={{
-                                  border: `2.5px solid ${theme.color}`,
-                                  boxShadow: `0 0 20px ${theme.glow}`,
-                                }}
-                              >
-                                {isPlaceholder ? (
-                                  <div
-                                    className="flex h-[calc(100%-5px)] w-[calc(100%-5px)] items-center justify-center rounded-full border-2 border-dashed text-sm"
-                                    style={{
-                                      borderColor: "rgba(255,255,255,0.2)",
-                                      color: "rgba(255,255,255,0.35)",
-                                    }}
-                                  >
-                                    &mdash;
-                                  </div>
-                                ) : (
-                                  <Avatar
-                                    url={agent.profileImageUrl}
-                                    name={agent.name}
-                                    sizeClassName="h-full w-full"
-                                    pixels={theme.avatarPixels}
-                                  />
-                                )}
-                              </div>
-                              {!isPlaceholder && (
-                                <div
-                                  className="relative z-10 mx-auto -mt-3 flex h-6 w-6 items-center justify-center text-[11px] font-extrabold sm:h-7 sm:w-7 sm:text-xs"
-                                  style={{
-                                    background: theme.color,
-                                    color: "#07070C",
-                                    clipPath:
-                                      "polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%)",
-                                    boxShadow: `0 0 12px ${theme.glow}`,
-                                  }}
-                                >
-                                  {theme.rank}
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Name, AP and policy count now live INSIDE the
-                              card (below the avatar/badge), not in the open
-                              space underneath it — the card is taller/more
-                              rectangular to fit all three comfortably. */}
-                            {!isPlaceholder && (
-                              <div className="mt-3">
-                                <p
-                                  className={cn(
-                                    "truncate font-bold text-white",
-                                    theme.nameSize,
-                                  )}
-                                >
-                                  {agent.name}
-                                </p>
-                                <p
-                                  className={cn(
-                                    "mt-1 font-extrabold tracking-tight",
-                                    theme.apSize,
-                                  )}
-                                  style={{
-                                    color: theme.color,
-                                    textShadow: `0 0 16px ${theme.glow}`,
-                                  }}
-                                >
-                                  <AnimatedAP value={agent.issuedAP} />
-                                </p>
-                                <div
-                                  className="mx-auto mt-1.5 w-10 border-t border-dashed"
-                                  style={{
-                                    borderColor: theme.color,
-                                    opacity: 0.4,
-                                  }}
-                                  aria-hidden="true"
-                                />
-                                <p
-                                  className="mt-1.5 text-[10px] tracking-widest uppercase sm:text-xs"
-                                  style={{ color: "rgba(255,255,255,0.45)" }}
-                                >
-                                  {agent.issuedCount}{" "}
-                                  {agent.issuedCount === 1
-                                    ? "Policy"
-                                    : "Policies"}
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Light-beam cone (a clipped trapezoid, not a thin line)
-                          narrowing up toward the card and widening down onto
-                          the hex pad below it. */}
-                      <div
-                        className="arena-beam h-10 w-8 sm:h-16 sm:w-12"
+            <div className="max-h-[560px] space-y-0 overflow-y-auto">
+              {rankings.map((agent, i) => {
+                const rank = i + 1;
+                const badgeColor = rank === 1 ? CYAN : rank === 2 ? PINK : "rgba(255,255,255,0.18)";
+                const badgeTextColor = rank === 1 ? CYAN : rank === 2 ? "#f98cc1" : "#aab4c4";
+                const pct = leaderAP > 0 ? Math.max(4, Math.round((agent.issuedAP / leaderAP) * 100)) : 0;
+                return (
+                  <motion.div
+                    key={agent.id}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.3, delay: Math.min(i, 10) * 0.03 }}
+                    className="border-b py-3"
+                    style={{ borderBottomColor: "rgba(255,255,255,0.06)" }}
+                  >
+                    <div className="mb-1.5 flex items-center gap-3">
+                      <span
+                        className="font-scoreboard flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
                         style={{
-                          background: `linear-gradient(to bottom, ${theme.color}, transparent)`,
-                          clipPath:
-                            "polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%)",
-                          opacity: 0.55,
-                        }}
-                        aria-hidden="true"
-                      />
-                      {/* Hexagonal landing pad: solid outer hex, a dashed
-                          inner hex ring, and a glossy center "lens" (a
-                          bright off-center highlight fading into the rank
-                          color, not a flat glow) — matches the reference's
-                          polished-orb pad look. */}
-                      <div
-                        className="relative h-7 w-24 sm:h-9 sm:w-32"
-                        aria-hidden="true"
-                      >
-                        <div
-                          className="arena-hex absolute inset-0"
-                          style={{
-                            background: `${theme.color}14`,
-                            border: `1.5px solid ${theme.color}`,
-                            boxShadow: `0 0 24px ${theme.glow}`,
-                          }}
-                        />
-                        <div
-                          className="arena-hex absolute inset-[16%] border border-dashed"
-                          style={{ borderColor: theme.color, opacity: 0.6 }}
-                        />
-                        <div
-                          className="absolute inset-[30%] rounded-full"
-                          style={{
-                            background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), ${theme.color}99 45%, ${theme.color}33 80%)`,
-                            border: `1.5px solid ${theme.color}`,
-                            boxShadow: `0 0 10px ${theme.glow}, inset 0 1px 2px rgba(255,255,255,0.4)`,
-                          }}
-                        />
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-
-              {rest.length > 0 && (
-                <div className="relative mt-10">
-                  <div className="mb-4 flex items-center gap-3">
-                    <span
-                      className="text-xs font-extrabold tracking-[0.2em]"
-                      style={{ color: "#3AD6FF" }}
-                    >
-                      02
-                    </span>
-                    <span
-                      className="text-xs font-extrabold tracking-[0.3em] uppercase"
-                      style={{ color: "#3AD6FF" }}
-                    >
-                      {"// Hall of Elites"}
-                    </span>
-                    <div
-                      className="h-px flex-1"
-                      style={{
-                        background:
-                          "linear-gradient(to right, rgba(61,214,255,0.5), transparent)",
-                      }}
-                    />
-                  </div>
-
-                  <div className="max-h-[560px] overflow-y-auto">
-                    {rest.map((agent, i) => (
-                      <motion.div
-                        key={agent.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.3, delay: 0.3 + i * 0.04 }}
-                        className="flex items-center gap-3 border-b border-l-2 py-3 pl-3 sm:gap-4"
-                        style={{
-                          borderBottomColor: "rgba(255,255,255,0.08)",
-                          borderLeftColor: i % 2 === 0 ? "#3AD6FF" : "#FF3BA0",
+                          color: badgeTextColor,
+                          background: rank <= 2 ? `${badgeColor}1a` : "rgba(255,255,255,0.05)",
+                          border: `1px solid ${badgeColor}`,
+                          boxShadow: rank <= 2 ? `0 0 8px ${badgeColor}59` : undefined,
                         }}
                       >
-                        <span
-                          className="w-8 shrink-0 text-center text-sm font-bold"
-                          style={{ color: "rgba(255,255,255,0.3)" }}
-                        >
-                          {String(i + 4).padStart(2, "0")}
-                        </span>
+                        {String(rank).padStart(2, "0")}
+                      </span>
+                      <div
+                        className="h-[34px] w-[34px] shrink-0 overflow-hidden rounded-full"
+                        style={{ border: `1px solid ${rank <= 2 ? badgeColor + "80" : "rgba(255,255,255,0.18)"}` }}
+                      >
                         <Avatar
                           url={agent.profileImageUrl}
                           name={agent.name}
-                          sizeClassName="h-9 w-9 shrink-0"
+                          sizeClassName="h-full w-full"
                           pixels={72}
                         />
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className="truncate text-sm font-semibold sm:text-base"
-                            style={{ color: TEXT }}
-                          >
-                            {agent.name}
-                          </p>
-                          <p
-                            className="text-xs"
-                            style={{ color: "rgba(255,255,255,0.45)" }}
-                          >
-                            {agent.issuedCount}{" "}
-                            {agent.issuedCount === 1 ? "policy" : "policies"}{" "}
-                            {"//"}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p
-                            className="text-sm font-bold sm:text-base"
-                            style={{ color: "#3AD6FF" }}
-                          >
-                            <AnimatedAP value={agent.issuedAP} />
-                          </p>
-                          <p
-                            className="text-[9px] font-bold tracking-widest uppercase"
-                            style={{ color: "rgba(255,255,255,0.35)" }}
-                          >
-                            Premium Written
-                          </p>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold" style={{ color: TEXT }}>
+                          {agent.name}
+                        </p>
+                        <p className="text-[10.5px]" style={{ color: "#7c8aa0" }}>
+                          {agent.issuedCount} {agent.issuedCount === 1 ? "Policy" : "Policies"}
+                        </p>
+                      </div>
+                      <p
+                        className="font-scoreboard shrink-0 text-sm font-bold sm:text-base"
+                        style={{ color: rank === 1 ? CYAN : TEXT }}
+                      >
+                        <AnimatedAP value={agent.issuedAP} />
+                      </p>
+                    </div>
+                    <div
+                      className="ml-[46px] h-[3px] overflow-hidden rounded-full"
+                      style={{ backgroundColor: "rgba(255,255,255,0.07)" }}
+                    >
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${pct}%`,
+                          background: `linear-gradient(90deg, ${CYAN}, ${PINK})`,
+                        }}
+                      />
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

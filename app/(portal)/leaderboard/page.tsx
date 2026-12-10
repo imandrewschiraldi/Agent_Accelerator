@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Bungee } from "next/font/google";
+import { Orbitron } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { getAgencySettings } from "@/lib/agencySettings";
 import { LeaderboardPanel } from "@/components/portal/LeaderboardPanel";
@@ -8,13 +8,14 @@ import { PageHeading } from "@/components/portal/PageHeading";
 
 export const dynamic = "force-dynamic";
 
-// Big neon marquee face for the "LIVE LEADERBOARD" title below — matches
-// the reference template's own font choice, only used on this page, so
-// it's loaded here rather than globally in app/layout.tsx.
-const bungee = Bungee({
-  variable: "--font-bungee",
+// Tech/scoreboard face for "THE ARENA" title and stat numbers below —
+// only this page uses it, so it's loaded here rather than globally in
+// app/layout.tsx (same convention as the dashboard page's Commissions
+// Paid card).
+const orbitron = Orbitron({
+  variable: "--font-scoreboard",
   subsets: ["latin"],
-  weight: ["400"],
+  weight: ["600", "700", "900"],
 });
 
 export default async function PortalLeaderboardPage() {
@@ -29,7 +30,7 @@ export default async function PortalLeaderboardPage() {
   }
 
   return (
-    <div className={bungee.variable}>
+    <div className={orbitron.variable}>
       <PageHeading slug="leaderboard" alt="Leaderboard" />
       {isAdmin && (
         <LeaderboardVisibilityToggle initialEnabled={leaderboardEnabled} />
