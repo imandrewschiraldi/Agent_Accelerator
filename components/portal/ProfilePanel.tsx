@@ -12,7 +12,6 @@ import { optimizableImageUrl } from "@/lib/profileImage";
 import { US_STATES } from "@/lib/usStates";
 import { TIME_ZONES } from "@/lib/timeZones";
 import { ROLE_SWITCH_EMAIL, SwitchableRole } from "@/lib/roleSwitch";
-import { ProfileTourButton } from "@/components/portal/ProfileTourButton";
 import { dispatchCardLayoutChanged } from "@/lib/cardLayoutEvent";
 import { togglePageLayoutBetaAction } from "@/lib/actions/pageLayoutBeta";
 import { rankLabelForCompLevel } from "@/lib/promotionRanks";
@@ -448,6 +447,9 @@ export function ProfilePanel() {
         rankLabelForCompLevel(profile.compLevel) ? ` (${profile.compLevel})` : ""
       }`
     : null;
+  const timeZoneLabel = profile.timeZone
+    ? (TIME_ZONES.find((tz) => tz.value === profile.timeZone)?.label ?? profile.timeZone)
+    : "Browser default";
 
   return (
     <div className="space-y-6">
@@ -542,6 +544,7 @@ export function ProfilePanel() {
             value={profile.licensedStates.length > 0 ? `${profile.licensedStates.length} states` : null}
           />
           <StatField label="Compensation Level" value={compLevelLabel} />
+          <StatField label="Time Zone" value={timeZoneLabel} />
           {profile.managerName && (
             <div>
               <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
@@ -578,10 +581,6 @@ export function ProfilePanel() {
           ))}
         </Select>
       </Card>
-
-      {(profile.role === "AGENT" || profile.role === "MANAGER") && (
-        <ProfileTourButton />
-      )}
 
       <Card>
         <CardHeader>
