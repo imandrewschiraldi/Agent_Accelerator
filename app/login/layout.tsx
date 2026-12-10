@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Sign In",
   description:
-    "Sign in to Agent Accelerator, Tier 1 Financial's platform for final expense insurance agencies — lead management, commission tracking, compliance, and team hierarchy tools for agents, managers, and admins.",
+    "Sign in to Agent Accelerator, the platform behind Tier 1 Financial — a multi-BGA insurance brokerage writing mortgage protection, health insurance, and annuities — with lead, commission, compliance, and team hierarchy tools for agents, managers, and admins.",
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {

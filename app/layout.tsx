@@ -33,7 +33,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 const SITE_URL = "https://www.agentaccelerator.org";
 const SITE_DESCRIPTION =
-  "Agent Accelerator is Tier 1 Financial's all-in-one platform for final expense insurance agencies — lead and pipeline management, commission tracking, compliance, and team hierarchy tools for agents, managers, and admins.";
+  "Agent Accelerator is Tier 1 Financial's all-in-one platform for a multi-BGA insurance brokerage — mortgage protection, health insurance, and annuities — with lead management, commission tracking, compliance, and team hierarchy tools for agents, managers, and admins.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

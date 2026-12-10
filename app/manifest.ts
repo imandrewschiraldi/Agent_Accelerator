@@ -4,7 +4,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Agent Accelerator",
     short_name: "Agent Accelerator",
-    description: "Final expense lead management for admins and agents",
+    description:
+      "Tier 1 Financial's multi-BGA insurance brokerage platform — mortgage protection, health insurance, and annuities — with lead, commission, and compliance tools for agents and admins.",
     start_url: "/",
     scope: "/",
     display: "standalone",
