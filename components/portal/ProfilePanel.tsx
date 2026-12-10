@@ -447,9 +447,6 @@ export function ProfilePanel() {
         rankLabelForCompLevel(profile.compLevel) ? ` (${profile.compLevel})` : ""
       }`
     : null;
-  const timeZoneLabel = profile.timeZone
-    ? (TIME_ZONES.find((tz) => tz.value === profile.timeZone)?.label ?? profile.timeZone)
-    : "Browser default";
 
   return (
     <div className="space-y-6">
@@ -544,7 +541,24 @@ export function ProfilePanel() {
             value={profile.licensedStates.length > 0 ? `${profile.licensedStates.length} states` : null}
           />
           <StatField label="Compensation Level" value={compLevelLabel} />
-          <StatField label="Time Zone" value={timeZoneLabel} />
+          <div>
+            <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+              Time Zone
+            </span>
+            <Select
+              value={editTimeZone}
+              onChange={(e) => saveTimeZone(e.target.value)}
+              disabled={savingTimeZone}
+              className="mt-1 text-sm"
+            >
+              <option value="">Browser default</option>
+              {TIME_ZONES.map((tz) => (
+                <option key={tz.value} value={tz.value}>
+                  {tz.label}
+                </option>
+              ))}
+            </Select>
+          </div>
           {profile.managerName && (
             <div>
               <span className="font-condensed block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
@@ -557,29 +571,6 @@ export function ProfilePanel() {
             </div>
           )}
         </div>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Time Zone</CardTitle>
-        </CardHeader>
-        <p className="mb-3 max-w-md text-sm text-muted">
-          Your Calendar shows every time in this zone instead of whatever your
-          browser happens to be set to.
-        </p>
-        <Select
-          value={editTimeZone}
-          onChange={(e) => saveTimeZone(e.target.value)}
-          disabled={savingTimeZone}
-          className="max-w-xs"
-        >
-          <option value="">Use my browser&apos;s time zone</option>
-          {TIME_ZONES.map((tz) => (
-            <option key={tz.value} value={tz.value}>
-              {tz.label}
-            </option>
-          ))}
-        </Select>
       </Card>
 
       <Card>
