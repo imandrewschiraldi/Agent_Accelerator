@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   formatEventRange,
   formatTime,
@@ -9,6 +9,7 @@ import {
   type CalendarOccurrence,
 } from "@/lib/calendarRecurrence";
 import { PIPELINE_STAGE_COLOR_CLASSES } from "@/lib/pipelineStageColors";
+import { shiftToZone, zonedWallTimeToInstant } from "@/lib/timeZoneMath";
 
 function barClass(color: string): string {
   return (
@@ -19,15 +20,31 @@ function barClass(color: string): string {
 }
 
 const HOUR_HEIGHT = 48; // px
-// The grid simply doesn't render before 8am — nobody works earlier than
-// that, so there's nothing to scroll up to (an event that somehow starts
-// before this, e.g. a leftover all-day-adjacent edge case, just renders
-// clipped off the top rather than pushing the grid's start hour back).
-const GRID_START_HOUR = 8;
-const HOURS = Array.from({ length: 24 - GRID_START_HOUR }, (_, i) => i + GRID_START_HOUR);
-// The default visible window — 8am to 8pm fits with no scrolling needed;
-// the rest of the grid (8pm-midnight) is still there below it for an
-// evening event, just a scroll away instead of the default view.
+// The business day starts at 8am Eastern — the agency's own reference
+// zone — not 8am in whatever zone the viewer happens to be displaying.
+// A Mountain-time agent's grid starts at 6am (their own clock) because
+// that's when it's 8am in New York, not at 8am Mountain.
+const BUSINESS_START_HOUR_ET = 8;
+const EASTERN_ZONE = "America/New_York";
+
+/** What hour, on a wall clock in `timeZone`, 8am Eastern reads as right
+ *  now — e.g. 6 for Mountain, 8 for Eastern itself. `timeZone` undefined
+ *  means "no Profile zone chosen," the same convention used everywhere
+ *  else in the Calendar (CalendarWidget's shiftToZone no-ops in that
+ *  case) — shiftToZone then hands back the real Eastern-8am instant
+ *  unchanged, and reading its hour in THIS runtime (the viewer's own
+ *  browser) is exactly the existing "browser-local" fallback. Minutes are
+ *  dropped (floored to the hour) since the grid's rows are whole hours —
+ *  only matters for a zone offset from Eastern by a half hour, which
+ *  doesn't include any continental US zone. */
+function gridStartHour(timeZone?: string): number {
+  const easternStart = zonedWallTimeToInstant(BUSINESS_START_HOUR_ET, 0, EASTERN_ZONE);
+  return shiftToZone(easternStart, timeZone).getHours();
+}
+
+// The default visible window — 12 hours fits with no scrolling needed;
+// the rest of the grid is still there below it for an evening event, just
+// a scroll away instead of the default view.
 const VISIBLE_HOURS = 12;
 const VIEWPORT_HEIGHT = VISIBLE_HOURS * HOUR_HEIGHT;
 // Drag/resize snap to the nearest quarter hour, and a resized event can
@@ -176,6 +193,11 @@ function EventBlock({
   // never set for a "move" drag (that one renders as a separate floating
   // ghost instead, see TimeGrid's own return below).
   resizePreviewEnd,
+  // What hour the grid's own top row is (8am Eastern, converted into
+  // whichever zone `occurrence` has already been shifted into — see
+  // gridStartHour above) — passed down rather than read off a module
+  // constant since it depends on the viewer's own zone.
+  startHour,
 }: {
   laid: LaidOutOccurrence;
   onClick: () => void;
@@ -184,11 +206,11 @@ function EventBlock({
   onResizeStart: (e: React.PointerEvent, occurrence: CalendarOccurrence) => void;
   detailed: boolean;
   resizePreviewEnd: Date | null;
+  startHour: number;
 }) {
   const { occurrence, leftPct, widthPct, zIndex } = laid;
   const top =
-    ((minutesSinceMidnight(occurrence.occurrenceStart) - GRID_START_HOUR * 60) / 60) *
-    HOUR_HEIGHT;
+    ((minutesSinceMidnight(occurrence.occurrenceStart) - startHour * 60) / 60) * HOUR_HEIGHT;
   const effectiveEnd = resizePreviewEnd ?? occurrence.occurrenceEnd;
   const durationMinutes = Math.max(
     15,
@@ -290,12 +312,21 @@ export function TimeGrid({
   // the details modal the drag was never meant to trigger.
   const justDraggedRef = useRef(false);
 
+  // Recomputed only when the viewer's own zone changes, not on every
+  // render — the underlying Eastern-8am instant doesn't move within a
+  // session (see gridStartHour's own doc comment on DST).
+  const startHour = useMemo(() => gridStartHour(timeZone), [timeZone]);
+  const HOURS = useMemo(
+    () => Array.from({ length: 24 - startHour }, (_, i) => i + startHour),
+    [startHour],
+  );
+
   useEffect(() => {
-    // The grid itself now starts at GRID_START_HOUR (nothing above it to
-    // scroll up to), so landing on business hours is just scrolling back
-    // to the top — re-run whenever the visible days change (prev/next/
-    // today nav), not just on first mount, so jumping weeks doesn't leave
-    // the scroll position wherever the admin happened to leave it on the
+    // The grid itself now starts at startHour (nothing above it to scroll
+    // up to), so landing on business hours is just scrolling back to the
+    // top — re-run whenever the visible days change (prev/next/today
+    // nav), not just on first mount, so jumping weeks doesn't leave the
+    // scroll position wherever the admin happened to leave it on the
     // evening hours below.
     scrollRef.current?.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -333,15 +364,15 @@ export function TimeGrid({
     for (let i = 0; i < dayColumnRefs.current.length; i++) {
       const rect = dayColumnRefs.current[i]?.getBoundingClientRect();
       if (rect && clientX >= rect.left && clientX < rect.right) {
-        // The column's own top edge is GRID_START_HOUR now, not midnight —
-        // fold that back in before snapping/clamping so the result stays
-        // real minutes-since-midnight, same as everywhere else here.
+        // The column's own top edge is startHour now, not midnight — fold
+        // that back in before snapping/clamping so the result stays real
+        // minutes-since-midnight, same as everywhere else here.
         const offsetY = clientY - rect.top;
         const snapped = snapMinutes(
-          (offsetY / HOUR_HEIGHT) * 60 + GRID_START_HOUR * 60,
+          (offsetY / HOUR_HEIGHT) * 60 + startHour * 60,
         );
         const clamped = Math.max(
-          GRID_START_HOUR * 60,
+          startHour * 60,
           Math.min(24 * 60 - MIN_DURATION_MINUTES, snapped),
         );
         return { dayIndex: i, minutesFromMidnight: clamped };
@@ -501,7 +532,7 @@ export function TimeGrid({
                 style={{ height: HOUR_HEIGHT }}
               >
                 <span className="absolute -top-2 right-1.5 bg-surface px-0.5">
-                  {hour === GRID_START_HOUR
+                  {hour === startHour
                     ? ""
                     : new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", {
                         hour: "numeric",
@@ -551,6 +582,7 @@ export function TimeGrid({
                     onDragStart={(e, occ) => startDrag(e, occ, "move")}
                     onResizeStart={(e, occ) => startDrag(e, occ, "resize")}
                     detailed={days.length === 1}
+                    startHour={startHour}
                     resizePreviewEnd={
                       drag?.mode === "resize" &&
                       drag.moved &&
