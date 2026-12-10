@@ -35,16 +35,16 @@ export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   NOT_INTERESTED: "Not Interested",
 };
 
-// NEW/SOLD/NOT_INTERESTED use the approved metallic copper/green/red
-// surfaces (same palette as buttons/KPI tiles/funnel bars — see
-// app/globals.css's .metal-*-surface classes). CONTACTED/NO_ANSWER/
-// APPOINTMENT_BOOKING (teal/muted/gold) stay flat — those colors were
-// never part of the metallic pass.
+// Every status uses the approved metal-*-surface gradient (same palette
+// as buttons/KPI tiles/funnel bars/Underwriting Genie's result bands —
+// see app/globals.css's .metal-*-surface classes) — nothing stays flat.
+// badgeText is whichever of black/white reads against that hue's gradient
+// (gray/teal/gold are light enough for black text; copper/red need white).
 export const LEAD_STATUS_COLORS: Record<LeadStatus, { bg: string; text: string; border: string }> = {
   NEW: { bg: "metal-copper-surface", text: "text-white", border: "border-transparent" },
-  CONTACTED: { bg: "bg-teal/20", text: "text-teal-light", border: "border-transparent" },
-  NO_ANSWER: { bg: "bg-muted/20", text: "text-muted", border: "border-transparent" },
-  APPOINTMENT_BOOKING: { bg: "bg-gold/20", text: "text-gold", border: "border-transparent" },
+  CONTACTED: { bg: "metal-teal-surface", text: "text-black", border: "border-transparent" },
+  NO_ANSWER: { bg: "metal-gray-surface", text: "text-black", border: "border-transparent" },
+  APPOINTMENT_BOOKING: { bg: "metal-gold-surface", text: "text-black", border: "border-transparent" },
   SOLD: { bg: "metal-green-surface", text: "text-black", border: "border-transparent" },
   NOT_INTERESTED: { bg: "metal-red-surface", text: "text-white", border: "border-transparent" },
 };

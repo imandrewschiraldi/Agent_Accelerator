@@ -22,10 +22,16 @@ export function isPipelineStageColorToken(
   return (PIPELINE_STAGE_COLOR_TOKENS as readonly string[]).includes(value);
 }
 
-/** Tailwind classes for a small color dot/swatch and a soft badge, keyed by
- *  colorToken. Every token maps to a CSS var already defined in
- *  app/globals.css (--copper, --teal, --gold, ...), so these stay correct
- *  across the light/dark/green theme variants without any extra work. */
+/** Tailwind classes for a small color dot/swatch, a solid badge, and the
+ *  Calendar's event bar, keyed by colorToken — the same metal-*-surface
+ *  gradient/bevel treatment used everywhere else in the app (StatusBadge,
+ *  Underwriting Genie's result bands, buttons), not the old flat bg-{color}
+ *  fills. badgeText is whichever of black/white actually reads against
+ *  that color's gradient (same per-hue choice ResultsBands.tsx already
+ *  made — green/teal/gold/gray are light enough for black text, copper/
+ *  red/blue/amber need white). `border` stays a plain solid-color outline
+ *  — a thin 1px line has no "flat vs. metal" distinction the way a filled
+ *  surface does. */
 export const PIPELINE_STAGE_COLOR_CLASSES: Record<
   PipelineStageColorToken,
   {
@@ -37,59 +43,59 @@ export const PIPELINE_STAGE_COLOR_CLASSES: Record<
   }
 > = {
   copper: {
-    dot: "bg-copper",
-    badgeBg: "bg-copper/20",
-    badgeText: "text-copper",
+    dot: "metal-copper-surface",
+    badgeBg: "metal-copper-surface",
+    badgeText: "text-white",
     border: "border-copper",
-    bar: "bg-copper",
+    bar: "metal-copper-surface",
   },
   teal: {
-    dot: "bg-teal",
-    badgeBg: "bg-teal/20",
-    badgeText: "text-teal-light",
+    dot: "metal-teal-surface",
+    badgeBg: "metal-teal-surface",
+    badgeText: "text-black",
     border: "border-teal",
-    bar: "bg-teal",
+    bar: "metal-teal-surface",
   },
   gold: {
-    dot: "bg-gold",
-    badgeBg: "bg-gold/20",
-    badgeText: "text-gold",
+    dot: "metal-gold-surface",
+    badgeBg: "metal-gold-surface",
+    badgeText: "text-black",
     border: "border-gold",
-    bar: "bg-gold",
+    bar: "metal-gold-surface",
   },
   green: {
-    dot: "bg-green",
-    badgeBg: "bg-green/20",
-    badgeText: "text-green-light",
+    dot: "metal-green-surface",
+    badgeBg: "metal-green-surface",
+    badgeText: "text-black",
     border: "border-green",
-    bar: "bg-green",
+    bar: "metal-green-surface",
   },
   red: {
-    dot: "bg-red",
-    badgeBg: "bg-red/20",
-    badgeText: "text-red-light",
+    dot: "metal-red-surface",
+    badgeBg: "metal-red-surface",
+    badgeText: "text-white",
     border: "border-red",
-    bar: "bg-red",
+    bar: "metal-red-surface",
   },
   blue: {
-    dot: "bg-blue",
-    badgeBg: "bg-blue/20",
-    badgeText: "text-blue-light",
+    dot: "metal-blue-surface",
+    badgeBg: "metal-blue-surface",
+    badgeText: "text-white",
     border: "border-blue",
-    bar: "bg-blue",
+    bar: "metal-blue-surface",
   },
   amber: {
-    dot: "bg-amber",
-    badgeBg: "bg-amber/20",
-    badgeText: "text-amber",
+    dot: "metal-amber-surface",
+    badgeBg: "metal-amber-surface",
+    badgeText: "text-white",
     border: "border-amber",
-    bar: "bg-amber",
+    bar: "metal-amber-surface",
   },
   muted: {
-    dot: "bg-muted",
-    badgeBg: "bg-muted/20",
-    badgeText: "text-muted",
+    dot: "metal-gray-surface",
+    badgeBg: "metal-gray-surface",
+    badgeText: "text-black",
     border: "border-muted",
-    bar: "bg-muted",
+    bar: "metal-gray-surface",
   },
 };
