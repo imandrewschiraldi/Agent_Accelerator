@@ -209,48 +209,58 @@ model User {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  downlines              User[]                        @relation("ManagerHierarchy")
-  assignedLeads          Lead[]                        @relation("AssignedLeads")
-  notes                  LeadNote[]
-  contactLogEntries      ContactLogEntry[]
-  imports                Import[]
-  notifications          Notification[]
-  assignmentFlags        AssignmentRunFlag[]
-  trainingProgress       TrainingProgress[]
-  kpiEntries             KpiEntry[]
-  policies               Policy[]                      @relation("AgentPolicies")
-  goals                  Goal[]
-  policyStatusChanges    PolicyStatusHistory[]         @relation("PolicyStatusChangedBy")
-  stageChanges           PipelineStageHistory[]        @relation("PipelineStageHistoryChangedBy")
-  recruitStatusChanges   RecruitStatusHistory[]        @relation("RecruitStatusChangedBy")
-  jobApplicationChanges  JobApplicationStatusHistory[] @relation("JobApplicationStatusChangedBy")
-  chatMessages           ChatMessage[]
-  chatReads              ChatRead[]
-  chatReactions          ChatReaction[]
-  chatPins               ChatMessage[]                 @relation("ChatPinnedBy")
-  chatChannelMemberships ChatChannelMember[]
-  chatGroupMeBridgesMade ChatGroupMeBridge[]
-  pushSubscriptions      PushSubscription[]
-  announcementItems      AnnouncementItem[]
-  calendarEventsCreated  CalendarEvent[]               @relation("CalendarEventsCreated")
-  calendarEventsOwned    CalendarEvent[]               @relation("CalendarEventsOwned")
-  leadTasksAssigned      LeadTask[]                    @relation("LeadTasksAssigned")
-  leadTasksCreated       LeadTask[]                    @relation("LeadTasksCreated")
-  smartLists             SmartList[]                   @relation("SmartListsOwned")
-  agencyOptions          AgencyOption[]                @relation("AgencyOptionsOwned")
-  clientIntakeLinksSent  ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
-  automationRulesCreated AutomationRule[]               @relation("AutomationRulesCreated")
-  carrierWritingNumbers  AgentCarrierWritingNumber[]
-  commissionImportPresets CommissionImportPreset[]
-  commissionLevelHistory CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryForUser")
-  commissionLevelChangesMade CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
-  premiumMilestoneAwards IssuedPremiumMilestoneAward[]
-  promotionThresholdAlerts PromotionThresholdAlert[]
-  compChangeRequests        PendingCompChangeRequest[] @relation("CompChangeRequestForUser")
-  compChangeRequestsMade    PendingCompChangeRequest[] @relation("CompChangeRequestRequestedBy")
-  compChangeRequestsDecided PendingCompChangeRequest[] @relation("CompChangeRequestDecidedBy")
-  commissionImportBatchesImported CommissionImportBatch[] @relation("CommissionImportBatchImportedBy")
-  commissionImportBatchesReverted CommissionImportBatch[] @relation("CommissionImportBatchRevertedBy")
+  downlines                       User[]                         @relation("ManagerHierarchy")
+  assignedLeads                   Lead[]                         @relation("AssignedLeads")
+  notes                           LeadNote[]
+  contactLogEntries               ContactLogEntry[]
+  imports                         Import[]
+  notifications                   Notification[]
+  assignmentFlags                 AssignmentRunFlag[]
+  trainingProgress                TrainingProgress[]
+  kpiEntries                      KpiEntry[]
+  policies                        Policy[]                       @relation("AgentPolicies")
+  goals                           Goal[]
+  policyStatusChanges             PolicyStatusHistory[]          @relation("PolicyStatusChangedBy")
+  stageChanges                    PipelineStageHistory[]         @relation("PipelineStageHistoryChangedBy")
+  recruitStatusChanges            RecruitStatusHistory[]         @relation("RecruitStatusChangedBy")
+  jobApplicationChanges           JobApplicationStatusHistory[]  @relation("JobApplicationStatusChangedBy")
+  chatMessages                    ChatMessage[]
+  chatReads                       ChatRead[]
+  chatReactions                   ChatReaction[]
+  chatPins                        ChatMessage[]                  @relation("ChatPinnedBy")
+  chatChannelMemberships          ChatChannelMember[]
+  chatGroupMeBridgesMade          ChatGroupMeBridge[]
+  pushSubscriptions               PushSubscription[]
+  announcementItems               AnnouncementItem[]
+  calendarEventsCreated           CalendarEvent[]                @relation("CalendarEventsCreated")
+  calendarEventsOwned             CalendarEvent[]                @relation("CalendarEventsOwned")
+  leadTasksAssigned               LeadTask[]                     @relation("LeadTasksAssigned")
+  leadTasksCreated                LeadTask[]                     @relation("LeadTasksCreated")
+  smartLists                      SmartList[]                    @relation("SmartListsOwned")
+  agencyOptions                   AgencyOption[]                 @relation("AgencyOptionsOwned")
+  clientIntakeLinksSent           ClientIntakeLink[]             @relation("ClientIntakeLinksSent")
+  automationRulesCreated          AutomationRule[]               @relation("AutomationRulesCreated")
+  carrierWritingNumbers           AgentCarrierWritingNumber[]
+  commissionImportPresets         CommissionImportPreset[]
+  commissionLevelHistory          CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryForUser")
+  commissionLevelChangesMade      CommissionLevelChangeHistory[] @relation("CommissionLevelHistoryChangedBy")
+  premiumMilestoneAwards          IssuedPremiumMilestoneAward[]
+  promotionThresholdAlerts        PromotionThresholdAlert[]
+  compChangeRequests              PendingCompChangeRequest[]     @relation("CompChangeRequestForUser")
+  compChangeRequestsMade          PendingCompChangeRequest[]     @relation("CompChangeRequestRequestedBy")
+  compChangeRequestsDecided       PendingCompChangeRequest[]     @relation("CompChangeRequestDecidedBy")
+  commissionImportBatchesImported CommissionImportBatch[]        @relation("CommissionImportBatchImportedBy")
+  commissionImportBatchesReverted CommissionImportBatch[]        @relation("CommissionImportBatchRevertedBy")
+
+  // Outbound Suite — the "many"/non-FK side of each relation below, so none
+  // of these add a column to this table; see each model's own FK field for
+  // where the actual foreign key lives.
+  outboundContacts  Contact[]
+  outboundCampaigns Campaign[]
+  outboundAlerts    Alert[]
+  outboundSyncRuns  SyncRun[]
+  outboundSecrets   OutboundSecret[]
+  outboundSettings  OutboundAgentSettings?
 
   @@map("users")
 }
@@ -277,19 +287,19 @@ model User {
 /// never the legacy status enum, so none of that existing business logic
 /// has to know these stages exist.
 model PipelineStage {
-  id         String        @id @default(cuid())
-  phase      PipelinePhase
-  name       String
-  order      Int           @default(0)
-  colorToken String        @default("gray")
-  systemKey  String?
+  id          String        @id @default(cuid())
+  phase       PipelinePhase
+  name        String
+  order       Int           @default(0)
+  colorToken  String        @default("gray")
+  systemKey   String?
   /// Admin-toggled — moving a Lead/Policy into this stage prompts the agent
   /// for a lost reason (see PipelineStageHistory.lostReason), the way
   /// GoHighLevel lets any pipeline stage be marked as a "Lost" stage rather
   /// than hardcoding it to one fixed status.
-  isLostStage Boolean      @default(false)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  isLostStage Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   leads    Lead[]   @relation("LeadStage")
   policies Policy[] @relation("PolicyStage")
@@ -378,16 +388,16 @@ enum PhoneType {
 }
 
 model Lead {
-  id              String         @id @default(cuid())
-  firstName       String
-  lastName        String
-  phone           String
+  id               String         @id @default(cuid())
+  firstName        String
+  lastName         String
+  phone            String
   // Only name/phone/state are truly required at intake — DOB and
   // everything below is optional, filled in by whatever the source
   // (import or manual entry) actually provides.
-  dateOfBirth     DateTime?
-  state           String
-  leadType        LeadType       @default(VETERANS_FINAL_EXPENSE)
+  dateOfBirth      DateTime?
+  state            String
+  leadType         LeadType       @default(VETERANS_FINAL_EXPENSE)
   /// Set only when this Lead's real product line is a custom AgencyOption
   /// (kind LEAD_TYPE) an admin or agent added beyond the 7 built-in
   /// LeadType enum values above — `leadType` itself has no slot for a
@@ -398,8 +408,8 @@ model Lead {
   /// using one of the 7 built-in types, which keep working exactly as
   /// before through the legacy enum column alone.
   leadTypeOptionId String?
-  leadTypeOption  AgencyOption?  @relation("LeadCustomLeadType", fields: [leadTypeOptionId], references: [id], onDelete: SetNull)
-  status          LeadStatus     @default(NEW)
+  leadTypeOption   AgencyOption?  @relation("LeadCustomLeadType", fields: [leadTypeOptionId], references: [id], onDelete: SetNull)
+  status           LeadStatus     @default(NEW)
   /// The Opportunity board's own stage pointer — richer and admin-
   /// extensible, unlike `status` above (which stays exactly as-is so the
   /// Vault state machine and every status-driven report keep working
@@ -407,25 +417,25 @@ model Lead {
   /// backfills every lead from its current `status`; kept in sync with
   /// `status` going forward only when the stage has a systemKey — see
   /// PipelineStage's own doc comment.
-  pipelineStageId String?
-  pipelineStage   PipelineStage? @relation("LeadStage", fields: [pipelineStageId], references: [id], onDelete: SetNull)
-  isArchived      Boolean        @default(false)
-  isVaulted       Boolean        @default(false)
-  vaultOrigin     Boolean        @default(false)
-  wasRecycled     Boolean        @default(false)
-  assignedAgentId String?
-  assignedAgent   User?          @relation("AssignedLeads", fields: [assignedAgentId], references: [id])
-  assignedAt      DateTime?
-  sourceImportId  String?
-  sourceImport    Import?        @relation(fields: [sourceImportId], references: [id])
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  pipelineStageId  String?
+  pipelineStage    PipelineStage? @relation("LeadStage", fields: [pipelineStageId], references: [id], onDelete: SetNull)
+  isArchived       Boolean        @default(false)
+  isVaulted        Boolean        @default(false)
+  vaultOrigin      Boolean        @default(false)
+  wasRecycled      Boolean        @default(false)
+  assignedAgentId  String?
+  assignedAgent    User?          @relation("AssignedLeads", fields: [assignedAgentId], references: [id])
+  assignedAt       DateTime?
+  sourceImportId   String?
+  sourceImport     Import?        @relation(fields: [sourceImportId], references: [id])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
   /// A short reference code ("VL00" + 6 digits) shown anywhere a human
   /// needs to point at one specific lead — nullable only because the
   /// one-time admin backfill (see /api/admin/leads/backfill-lead-numbers)
   /// fills it in for leads that existed before this field did; every lead
   /// created from here on gets one at insert time (see lib/leadNumber.ts).
-  leadNumber      String?        @unique
+  leadNumber       String?        @unique
 
   /// Everything below is optional supplemental info a lead source may or
   /// may not provide — never required to create or import a lead.
@@ -620,6 +630,9 @@ model Lead {
   secondaryEmails   LeadEmail[]
   secondaryPhones   LeadPhone[]
   intakeLinks       ClientIntakeLink[]
+  // Outbound Suite — the non-FK side of Contact's optional link back to a
+  // full CRM Lead; adds no column here (the FK lives on Contact).
+  outboundContacts  Contact[]
 
   @@index([state])
   @@index([status])
@@ -810,21 +823,21 @@ model PushSubscription {
 }
 
 model TrainingModule {
-  id           String   @id @default(cuid())
-  title        String
-  description  String?
+  id                       String   @id @default(cuid())
+  title                    String
+  description              String?
   /// Cover image for the module's card on the agent-facing course list —
   /// optional, falls back to a plain placeholder tile when unset.
-  thumbnailUrl String?
-  order        Int      @default(0)
+  thumbnailUrl             String?
+  order                    Int      @default(0)
   /// Admin-flagged: completing every lesson in this module fires the
   /// Annuity Readiness notification (lib/complianceCheck.ts) to the agent.
   /// A flag rather than matching on title/order so it stays correct no
   /// matter how modules get renamed or reordered later. At most one module
   /// should carry this, but it's not enforced at the DB level.
-  isAnnuityReadinessModule Boolean @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isAnnuityReadinessModule Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   chapters TrainingChapter[]
 
@@ -1049,10 +1062,10 @@ model Policy {
   /// agent themselves wants reminding about, on whatever date they pick.
   followUpAt DateTime?
 
-  statusHistory  PolicyStatusHistory[]
-  calendarEvents CalendarEvent[]
-  stageHistory   PipelineStageHistory[]
-  customFieldValues CustomFieldValue[]
+  statusHistory             PolicyStatusHistory[]
+  calendarEvents            CalendarEvent[]
+  stageHistory              PipelineStageHistory[]
+  customFieldValues         CustomFieldValue[]
   commissionImportBatchRows CommissionImportBatchRow[]
 
   @@index([agentId])
@@ -1153,7 +1166,7 @@ model CommissionImportPreset {
 /// Apply; the per-policy before/after state lives on CommissionImportBatchRow
 /// below, which is what actually makes a revert possible.
 model CommissionImportBatch {
-  id            String    @id @default(cuid())
+  id            String                     @id @default(cuid())
   carrierName   String
   presetName    String?
   filename      String
@@ -1162,12 +1175,12 @@ model CommissionImportBatch {
   unmappedCount Int
   updatedCount  Int
   importedById  String?
-  importedBy    User?     @relation("CommissionImportBatchImportedBy", fields: [importedById], references: [id], onDelete: SetNull)
+  importedBy    User?                      @relation("CommissionImportBatchImportedBy", fields: [importedById], references: [id], onDelete: SetNull)
   revertedAt    DateTime?
   revertedById  String?
-  revertedBy    User?     @relation("CommissionImportBatchRevertedBy", fields: [revertedById], references: [id], onDelete: SetNull)
+  revertedBy    User?                      @relation("CommissionImportBatchRevertedBy", fields: [revertedById], references: [id], onDelete: SetNull)
   rows          CommissionImportBatchRow[]
-  createdAt     DateTime  @default(now())
+  createdAt     DateTime                   @default(now())
 
   @@index([createdAt])
   @@map("commission_import_batches")
@@ -1489,11 +1502,11 @@ model ChatChannelPing {
 }
 
 model ChatMessage {
-  id                String      @id @default(cuid())
+  id                String        @id @default(cuid())
   channelId         String
-  channel           ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  channel           ChatChannel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
   authorId          String?
-  author            User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  author            User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
   /// Denormalised so a deleted agent's history still reads sensibly.
   authorName        String
   body              String
@@ -1511,8 +1524,8 @@ model ChatMessage {
   deletedAt         DateTime?
   pinnedAt          DateTime?
   pinnedById        String?
-  pinnedBy          User?       @relation("ChatPinnedBy", fields: [pinnedById], references: [id], onDelete: SetNull)
-  createdAt         DateTime    @default(now())
+  pinnedBy          User?         @relation("ChatPinnedBy", fields: [pinnedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
   /// Set only for messages relayed in from an external bridge (currently
   /// just GroupMe) — the sending platform's own message id, so a retried
   /// webhook delivery doesn't get inserted twice.
@@ -1525,7 +1538,7 @@ model ChatMessage {
   /// Resolved from the composer's @mention picker at send time, not
   /// re-parsed from text — avoids guessing which "@Dana" of two was meant.
   /// Always a subset of who could already see the channel.
-  mentionedUserIds  String[]    @default([])
+  mentionedUserIds  String[]      @default([])
   /// The message this one replies to, plus a snapshot of its author/body at
   /// reply time (same denormalisation reasoning as authorName) — a reply
   /// still reads sensibly after its parent is edited, deleted, or has
@@ -1916,29 +1929,29 @@ model Calendar {
 }
 
 model CalendarEvent {
-  id              String             @id @default(cuid())
-  title           String
-  description     String?
+  id                 String                   @id @default(cuid())
+  title              String
+  description        String?
   /// A join/registration/recording link — Zoom, a video call, a signup
   /// page, whatever the training actually needs. Shown as a "Join" button
   /// wherever this event renders.
-  link            String?
-  phoneNumber     String?
-  location        String?
-  startAt         DateTime
-  endAt           DateTime
+  link               String?
+  phoneNumber        String?
+  location           String?
+  startAt            DateTime
+  endAt              DateTime
   /// All-day events store startAt as midnight and endAt as the following
   /// midnight — this flag is what actually drives the UI not showing a
   /// time for them, not the midnight-to-midnight span alone (a genuine
   /// midnight-to-midnight timed event is vanishingly unlikely, but treating
   /// the span itself as the signal would misrender one if it ever happened).
-  allDay          Boolean            @default(false)
+  allDay             Boolean                  @default(false)
   /// A PIPELINE_STAGE_COLOR_TOKENS value (copper/teal/gold/green/red/blue/
   /// amber/muted) — the same fixed palette already used for pipeline
   /// stages, so a calendar event never introduces a color outside the
   /// existing design system.
-  color           String             @default("copper")
-  scope           CalendarEventScope @default(AGENCY)
+  color              String                   @default("copper")
+  scope              CalendarEventScope       @default(AGENCY)
   /// Only meaningful for an AGENCY event — which named Calendar it's filed
   /// under (see Calendar's own doc comment). Null means the built-in
   /// "Agency" calendar, including every AGENCY event that existed before
@@ -1947,25 +1960,25 @@ model CalendarEvent {
   /// "My Events", never a named Calendar row. Deleting a Calendar nulls
   /// this back to the built-in Agency bucket rather than deleting the
   /// events it held.
-  calendarId      String?
-  calendar        Calendar?          @relation(fields: [calendarId], references: [id], onDelete: SetNull)
+  calendarId         String?
+  calendar           Calendar?                @relation(fields: [calendarId], references: [id], onDelete: SetNull)
   /// Set only for a PERSONAL event — whose calendar it belongs to. Null for
   /// every AGENCY event (those belong to everyone, not one agent).
-  ownerId         String?
-  owner           User?              @relation("CalendarEventsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId            String?
+  owner              User?                    @relation("CalendarEventsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
   /// Traceability for an event Book of Business created automatically (an
   /// appointment, a follow-up, an Annual Review) — null for anything
   /// created directly on the calendar itself. Not used to drive any
   /// behavior beyond letting that originating Lead/Policy keep its own
   /// date in sync with the event it spawned.
-  leadId          String?
-  lead            Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  policyId        String?
-  policy          Policy?            @relation(fields: [policyId], references: [id], onDelete: SetNull)
+  leadId             String?
+  lead               Lead?                    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  policyId           String?
+  policy             Policy?                  @relation(fields: [policyId], references: [id], onDelete: SetNull)
   /// Null = a one-off event. Set = repeats on this pattern from `startAt`
   /// until `recurrenceEndAt` (or forever, if that's also null).
-  recurrenceRule  RecurrenceRule?
-  recurrenceEndAt DateTime?
+  recurrenceRule     RecurrenceRule?
+  recurrenceEndAt    DateTime?
   /// The startAt of the specific occurrence a "starts soon" push reminder
   /// was last sent for — not a plain boolean, since a recurring event's
   /// `startAt` only marks its first occurrence; comparing this against the
@@ -1973,11 +1986,11 @@ model CalendarEvent {
   /// same recurring event get its own reminder instead of only the first
   /// one ever firing. Null until the first reminder goes out.
   lastReminderSentAt DateTime?
-  createdById     String?
-  createdBy       User?              @relation("CalendarEventsCreated", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  exceptions      CalendarEventException[]
+  createdById        String?
+  createdBy          User?                    @relation("CalendarEventsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  exceptions         CalendarEventException[]
 
   @@index([startAt])
   @@index([ownerId])
@@ -2140,32 +2153,32 @@ enum AgencyOptionKind {
 /// use for their own lists, but shaped so it covers all three with one
 /// model instead of three near-identical ones.
 model AgencyOption {
-  id        String           @id @default(cuid())
-  kind      AgencyOptionKind
-  label     String
+  id         String           @id @default(cuid())
+  kind       AgencyOptionKind
+  label      String
   /// Stable slug derived from label at create time — what actually gets
   /// stored on the record (Lead.leadTypeOptionId points at this row
   /// directly, so `key` is mostly for display-independent matching/CSV
   /// stability if the label is later renamed). For TAG, key === label,
   /// since Lead.tags already stores the literal display text.
-  key       String
+  key        String
   /// TAG only — which suggestion-list grouping it shows under (e.g.
   /// "Lead Origin & Product", matching lib/suggestedTags.ts's old
   /// SUGGESTED_TAG_CATEGORIES). Null for every other kind.
-  category  String?
+  category   String?
   /// TAG only — hex color for the pill. Null for every other kind.
   colorToken String?
-  order     Int              @default(0)
-  ownerId   String
-  owner     User             @relation("AgencyOptionsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
+  order      Int              @default(0)
+  ownerId    String
+  owner      User             @relation("AgencyOptionsOwned", fields: [ownerId], references: [id], onDelete: Cascade)
   /// false (default) = personal, visible only to its owner (plus
   /// admins/managers, who see everything, same as every other
   /// admin-bypass in this app). true = agency-wide, visible to everyone —
   /// the same Private/Global convention as SmartList.isGlobal. An admin
   /// promotes a personal option to global with one click rather than
   /// recreating it from scratch.
-  isGlobal  Boolean          @default(false)
-  createdAt DateTime         @default(now())
+  isGlobal   Boolean          @default(false)
+  createdAt  DateTime         @default(now())
 
   leadsUsingAsLeadType    Lead[]   @relation("LeadCustomLeadType")
   policiesUsingAsLeadType Policy[] @relation("PolicyCustomLeadType")
@@ -2182,16 +2195,16 @@ model AgencyOption {
 /// LEAD/CLIENT phases) since Leads and Policies are different records with
 /// different field sets.
 model CustomFieldDefinition {
-  id        String            @id @default(cuid())
+  id        String          @id @default(cuid())
   phase     PipelinePhase
   name      String
   type      CustomFieldType
   /// Only meaningful for type SELECT — the picklist options, in display
   /// order. Empty for every other type.
-  options   String[]          @default([])
-  order     Int               @default(0)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  options   String[]        @default([])
+  order     Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   values CustomFieldValue[]
 
@@ -2270,4 +2283,368 @@ model SmartList {
 
   @@index([ownerId, scope, order])
   @@map("smart_lists")
+}
+
+// =============================================================================
+// Outbound Suite — SMS lead texting (Sendblue) synced from a per-agent
+// Google Sheet, with Claude-assisted replies. See AGENTS.md/CLAUDE.md
+// session notes for the feature spec. Single-agency app (see AgencySettings
+// above) — none of these need an agencyId column; "agency-wide" below means
+// "every agent in this one deployment."
+// =============================================================================
+
+enum ContactSentiment {
+  NEW
+  POSITIVE
+  INTERESTED
+  NEUTRAL
+  NEGATIVE
+  BOOKED
+}
+
+enum ContactTextingStatus {
+  UNTEXTED
+  QUEUED
+  TEXTED
+  REPLIED
+  OPTED_OUT
+  SKIPPED
+}
+
+enum ContactPhoneStatus {
+  ACTIVE
+  REPLIED
+  OPTED_OUT
+  INVALID
+}
+
+enum CommunicationDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum CampaignStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  DONE
+}
+
+enum CampaignEnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  STOPPED
+}
+
+enum OutboundQueueStatus {
+  PENDING
+  SENDING
+  SENT
+  CANCELLED
+  FAILED
+  SKIPPED
+}
+
+/// A texting target synced from the agent's Google Sheet — deliberately a
+/// separate, lighter table from Lead (the full Client Suitability Sheet
+/// model above) rather than overloading it: this is bulk, external,
+/// spreadsheet-sourced data that may never become a worked CRM Lead.
+/// `leadId` is an optional bridge for cross-referencing the two when an
+/// agent wants it, not a requirement.
+model Contact {
+  id              String               @id @default(cuid())
+  agentId         String
+  agent           User                 @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  leadId          String?
+  lead            Lead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  firstName       String
+  lastName        String
+  dob             DateTime?
+  age             Int?
+  state           String?
+  city            String?
+  zip             String?
+  address         String?
+  email           String?
+  /// Free text, not a closed enum — the sheet's own wording varies per
+  /// agent/vendor ("Final Expense", "FE", "Mortgage Protection", ...).
+  productInterest String?
+  coverageAmount  Decimal?             @db.Decimal(12, 2)
+  beneficiary     String?
+  /// Raw value of the sheet's own lead-source column, not Lead.source's
+  /// AgencyOption-backed picker — this table never constrains it.
+  leadSource      String?
+  leadDate        DateTime?
+  /// Raw value of the sheet's own consent column — any non-empty value
+  /// counts as consented (see lib/outbound/consent.ts). Never inferred or
+  /// defaulted; absent means untexted, full stop.
+  consent         String?
+  /// Every sheet column that isn't one of the mapped fields above, keyed
+  /// by header name exactly as the sheet has it — grid, templates
+  /// ({{column_name}}) and the AI all read from here for anything not
+  /// promoted to its own column.
+  extra           Json                 @default("{}")
+  sentimentTag    ContactSentiment     @default(NEW)
+  textingStatus   ContactTextingStatus @default(UNTEXTED)
+  skipReason      String?
+  aiPaused        Boolean              @default(false)
+  aiSummary       String?
+  lastInboundAt   DateTime?
+  lastOutboundAt  DateTime?
+  /// Hash of the sheet row's own values (not including Status, which this
+  /// app writes back) — how re-imports tell "unchanged" from "edited since
+  /// last sync" without re-reading every column by name.
+  sheetRowHash    String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  phones         ContactPhone[]
+  communications Communication[]
+  enrollments    CampaignEnrollment[]
+  queueItems     OutboundQueueItem[]
+  alerts         Alert[]
+
+  @@unique([agentId, sheetRowHash])
+  @@index([agentId, textingStatus])
+  @@index([agentId, sentimentTag])
+  @@map("contacts")
+}
+
+model ContactPhone {
+  id        String             @id @default(cuid())
+  contactId String
+  contact   Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneE164 String
+  /// 1-3 — which of the lead's numbers this is, matching the sheet's own
+  /// Phone 1/2/3 columns and the campaign step "which number" picker.
+  priority  Int
+  status    ContactPhoneStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  communications Communication[]
+  queueItems     OutboundQueueItem[]
+
+  @@unique([contactId, phoneE164])
+  // An inbound webhook looks a contact up by from_number across the whole
+  // table (not scoped to one contact first) — unindexed, that's a full
+  // table scan on every single inbound text.
+  @@index([phoneE164])
+  @@map("contact_phones")
+}
+
+/// Agency-wide: blocks a number for every agent, not just whoever texted it
+/// first. No agencyId (see file header) — this table itself already is the
+/// agency-wide scope.
+model OptOut {
+  phoneE164 String   @id
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@map("opt_outs")
+}
+
+model Communication {
+  id          String                 @id @default(cuid())
+  contactId   String
+  contact     Contact                @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneId     String?
+  phone       ContactPhone?          @relation(fields: [phoneId], references: [id], onDelete: SetNull)
+  direction   CommunicationDirection
+  body        String
+  /// Sendblue's own status string (REGISTERED/PENDING/SENT/DELIVERED/
+  /// RECEIVED/QUEUED/ERROR/DECLINED/ACCEPTED/SUCCESS) — kept as free text
+  /// rather than a closed enum so a new status Sendblue adds never needs a
+  /// migration to record.
+  status      String
+  /// Sendblue's message_handle — the webhook's own idempotency key (a
+  /// unique-constraint violation on insert means "already processed this
+  /// delivery", not an error to surface).
+  providerId  String?                @unique
+  aiGenerated Boolean                @default(false)
+  mediaUrls   String[]               @default([])
+  createdAt   DateTime               @default(now())
+
+  @@index([contactId, createdAt])
+  @@map("communications")
+}
+
+/// One per agent, "main" campaign receives every freshly-synced sheet lead.
+model Campaign {
+  id            String         @id @default(cuid())
+  agentId       String
+  agent         User           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  name          String
+  status        CampaignStatus @default(DRAFT)
+  /// Enforced in application code, not a DB constraint — Prisma can't
+  /// express a partial unique index ("only one TRUE per agentId"), and
+  /// this app has no other DB-level constraint of that shape either (see
+  /// the no-RLS finding) — setting one campaign's isMain always unsets the
+  /// agent's previous one in the same transaction.
+  isMain        Boolean        @default(false)
+  sendStartHour Int            @default(10)
+  sendEndHour   Int            @default(19)
+  /// 0 = Sunday, matching JS Date#getDay() directly — no conversion needed
+  /// anywhere this is read.
+  sendDays      Int[]          @default([1, 2, 3, 4, 5])
+  startsAt      DateTime?
+  aiReplies     Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  steps       CampaignStep[]
+  enrollments CampaignEnrollment[]
+
+  @@index([agentId, status])
+  @@map("campaigns")
+}
+
+model CampaignStep {
+  id              String   @id @default(cuid())
+  campaignId      String
+  campaign        Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stepOrder       Int
+  /// Business days after enrollment (step 1 is day 0 = immediate).
+  dayOffset       Int
+  phonePriority   Int
+  messageTemplate String
+  /// Up to 3 additional A/B versions; empty = no A/B test on this step.
+  variants        String[] @default([])
+  useAi           Boolean  @default(false)
+
+  queueItems OutboundQueueItem[]
+
+  @@unique([campaignId, stepOrder])
+  @@map("campaign_steps")
+}
+
+model CampaignEnrollment {
+  id          String                   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign                 @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId   String
+  contact     Contact                  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  currentStep Int                      @default(0)
+  status      CampaignEnrollmentStatus @default(ACTIVE)
+  stopReason  String?
+  enrolledAt  DateTime                 @default(now())
+
+  queueItems OutboundQueueItem[]
+
+  @@unique([campaignId, contactId])
+  @@map("campaign_enrollments")
+}
+
+model OutboundQueueItem {
+  id           String              @id @default(cuid())
+  contactId    String
+  contact      Contact             @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneId      String
+  phone        ContactPhone        @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+  enrollmentId String?
+  enrollment   CampaignEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  stepId       String?
+  step         CampaignStep?       @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  scheduledFor DateTime
+  status       OutboundQueueStatus @default(PENDING)
+  /// Index into the step's variants (0 = the step's own base template) —
+  /// recorded so per-version reply-rate stats can be computed later.
+  variant      Int                 @default(0)
+  body         String
+  error        String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([status, scheduledFor])
+  @@map("outbound_queue")
+}
+
+model Alert {
+  id        String    @id @default(cuid())
+  agentId   String
+  agent     User      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  contactId String?
+  contact   Contact?  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  kind      String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([agentId, readAt])
+  @@map("alerts")
+}
+
+model SyncRun {
+  id          String   @id @default(cuid())
+  agentId     String
+  agent       User     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  trigger     String
+  rowsRead    Int      @default(0)
+  rowsNew     Int      @default(0)
+  rowsUpdated Int      @default(0)
+  rowsSkipped Int      @default(0)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([agentId, createdAt])
+  @@map("sync_runs")
+}
+
+/// Per-agent Outbound Suite config — kept off the already-very-wide User
+/// model as its own 1:1 table (see outboundSettings relation on User
+/// above), so none of this adds columns to `users`.
+model OutboundAgentSettings {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sendblueNumber        String?
+  dailySendCap          Int       @default(150)
+  sendIntervalMinSec    Int       @default(30)
+  sendIntervalMaxSec    Int       @default(60)
+  aiSystemPrompt        String?
+  aiQualifyingRules     String?
+  bookingLink           String?
+  aiAutoReplyEnabled    Boolean   @default(false)
+  sheetId               String?
+  sheetTab              String?
+  /// { sheetHeader: fieldName } — Manage page's column-mapping UI reads
+  /// and writes this directly.
+  columnMap             Json      @default("{}")
+  /// Google Drive push-notification watch channel for this agent's sheet
+  /// (registered on sync, renewed daily by the import cron) — null means
+  /// no active channel, fall back to the 15-minute polling window alone.
+  driveChannelId        String?
+  driveResourceId       String?
+  driveChannelExpiresAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("outbound_agent_settings")
+}
+
+/// Encrypted (AES-256-GCM, see lib/outbound/encryption.ts) credentials at
+/// rest — Sendblue key/secret per agent, the Google service account
+/// agency-wide (agentUserId null). Read only from server-side lib code;
+/// every Prisma access in this app is already server-only by construction
+/// (there's no client-side DB access path to guard against), so this
+/// doesn't need (and this app has no mechanism for) a real Postgres RLS
+/// policy on top — see the no-RLS finding above.
+model OutboundSecret {
+  id          String   @id @default(cuid())
+  agentUserId String?
+  agentUser   User?    @relation(fields: [agentUserId], references: [id], onDelete: Cascade)
+  /// e.g. "sendblue_api_key", "sendblue_api_secret", "google_service_account".
+  key         String
+  iv          String
+  authTag     String
+  ciphertext  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Postgres treats NULLs as distinct, so this doesn't by itself stop two
+  // global (agentUserId null) rows sharing a key — enforced the same way
+  // as Campaign.isMain above: application code checks before writing a
+  // global secret.
+  @@unique([agentUserId, key])
+  @@map("outbound_secrets")
 }
