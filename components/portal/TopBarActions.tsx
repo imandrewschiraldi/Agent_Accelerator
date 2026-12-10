@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bot, Mic, Send, X, Volume2, VolumeX, Ear, EarOff } from "lucide-react";
+import { ArrowLeft, Bot, Mic, Send, X, Volume2, VolumeX, Ear, EarOff } from "lucide-react";
 import { NotificationBell } from "@/components/agent/NotificationBell";
 import { HEADER_HEIGHT } from "@/components/portal/Sidebar";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
@@ -765,6 +765,28 @@ function AtlasAssistant({
  * tool's own header instead, for the same reason — it needs to scroll
  * away with that header, not hover above it.
  */
+/** Browser-history back, not a fixed href — there's no single "parent page"
+ *  to point this at (sidebar tabs can jump here from anywhere), so this
+ *  just steps back through wherever the agent actually came from, the same
+ *  way a browser's own back button would. A no-op click when there's
+ *  nothing to go back to (e.g. this is the first page loaded this tab) —
+ *  not worth hiding the button over, since there's no reliable way to know
+ *  that from here without tracking navigation ourselves. */
+function BackButton() {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => router.back()}
+      aria-label="Go back"
+      title="Go back"
+      className="flex h-9 w-9 shrink-0 items-center justify-center text-muted transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="h-5 w-5" />
+    </button>
+  );
+}
+
 export function TopBarActions({
   role,
   name,
@@ -851,21 +873,25 @@ export function TopBarActions({
 
   return (
     <>
-      {/* Desktop: A.T.L.A.S.'s pill (left) and utility icon cluster (right)
-          are two independently-anchored containers, not two flex children
-          of one "justify-between" row — each keeps its own fixed anchor so
-          neither depends on the other being present. Shown for every
-          role and every page except ADMIN (see isAdmin above) — the small
-          pill never collides with a page's own heading the way the old
-          wide search input sometimes did, for the roles that keep it. */}
-      {!isAdmin && (
-        <div
-          className="absolute top-0 left-4 z-40 hidden items-center sm:left-6 lg:left-10 lg:flex"
-          style={{ height: HEADER_HEIGHT }}
-        >
+      {/* Desktop: the left-anchored group (back button + A.T.L.A.S.'s pill)
+          and the right-anchored utility icon cluster are two independently-
+          anchored containers, not two flex children of one
+          "justify-between" row — each keeps its own fixed anchor so
+          neither depends on the other being present. The back button shows
+          for every role on every page this component renders on at all
+          (there's no page it would collide with — it's a single icon, not
+          a pill); the A.T.L.A.S. pill itself still drops out for ADMIN
+          (see isAdmin above), whose longer page titles it used to collide
+          with. */}
+      <div
+        className="absolute top-0 left-4 z-40 hidden items-center gap-3 sm:left-6 lg:left-10 lg:flex"
+        style={{ height: HEADER_HEIGHT }}
+      >
+        <BackButton />
+        {!isAdmin && (
           <AtlasAssistant firstName={name.split(" ")[0] || name} timeZone={profile?.timeZone} />
-        </div>
-      )}
+        )}
+      </div>
       {!isVault && !isAdmin && (
         <div
           className="absolute top-0 right-4 z-40 hidden items-center sm:right-6 lg:right-10 lg:flex"
