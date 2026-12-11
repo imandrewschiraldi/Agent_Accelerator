@@ -941,10 +941,10 @@ export function F90Panel({
         <PageHeading slug="first-90" alt="First 90" />
         <div className="mt-3 mb-3 flex justify-center">
           <Image
-            src="/headings/standard-operating-procedures-light.png"
+            src="/headings/standard-operating-procedures.png"
             alt="Standard Operating Procedures"
-            width={1022}
-            height={36}
+            width={1030}
+            height={34}
             className="h-[17px] w-auto lg:h-[26px]"
             priority
           />

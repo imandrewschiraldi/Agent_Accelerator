@@ -276,47 +276,9 @@
   display: block;
 }
 
-/* PageHeading's dark/light wordmark pair — same reasoning and the same
-   data-theme-attribute mechanism as the tool iframes just above: picking
-   the visible one from a `theme` value read via useTheme() only resolves
-   post-hydration, so every navigation (PageHeading remounts fresh on each
-   page) would flash the dark wordmark at the dark crop's dimensions before
-   swapping to the light one at a different size, for every light-theme
-   viewer. Green theme has no green wordmark of its own, so it (like the
-   default, attribute-less dark theme) just falls through to the dark one
-   below, same as .tool-iframe-dark needs no theme-specific rule either. */
-.heading-img-light {
-  display: none;
-}
-/* Only hides the dark wordmark where a light one actually exists to take
-   its place — a slug missing from HEADINGS_LIGHT (see PageHeading.tsx)
-   renders no .heading-img-light element at all, so hiding the dark one
-   unconditionally left the heading blank in light mode instead of falling
-   through to the dark PNG the way the component's own doc comment says it
-   should. The :has() scopes this to wrappers that actually contain both
-   images. */
-:root[data-theme="light"] div:has(> .heading-img-light) > .heading-img-dark {
-  display: none;
-}
-:root[data-theme="light"] .heading-img-light {
-  display: block;
-}
-/* The F90 page's card is always white (see .overlay-card-surface-light),
-   so its own PageHeading wordmark needs the light/white-background-tuned
-   PNG too, even when the agency's real theme is dark or green — otherwise
-   it'd show the dark theme's brighter wordmark, tuned for a dark
-   background, sitting on this one white card. Same :has() scoping and
-   same desktop/non-standalone gating as that class's own definition. */
-@media (min-width: 1024px) {
-  @media not (display-mode: standalone) {
-    .overlay-card-surface-light div:has(> .heading-img-light) > .heading-img-dark {
-      display: none;
-    }
-    .overlay-card-surface-light .heading-img-light {
-      display: block;
-    }
-  }
-}
+/* PageHeading now renders a single wordmark PNG per slug, used
+   unconditionally across dark/light/green — no per-theme image swap, so
+   no CSS toggle is needed here any more (see PageHeading.tsx). */
 
 @theme inline {
   --color-background: var(--background);
