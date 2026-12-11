@@ -12,8 +12,6 @@ import { optimizableImageUrl } from "@/lib/profileImage";
 import { US_STATES } from "@/lib/usStates";
 import { TIME_ZONES } from "@/lib/timeZones";
 import { ROLE_SWITCH_EMAIL, SwitchableRole } from "@/lib/roleSwitch";
-import { dispatchCardLayoutChanged } from "@/lib/cardLayoutEvent";
-import { togglePageLayoutBetaAction } from "@/lib/actions/pageLayoutBeta";
 import { rankLabelForCompLevel } from "@/lib/promotionRanks";
 
 const PIN_PATTERN = /^\d{4}$/;
@@ -111,11 +109,6 @@ export function ProfilePanel() {
   const [complianceMessage, setComplianceMessage] = useState<string | null>(null);
 
   const [togglingDemoMode, setTogglingDemoMode] = useState(false);
-  // Agency-wide now (see lib/actions/pageLayoutBeta.ts), not part of this
-  // admin's own Profile row — read off the same /api/profile payload
-  // AppShell itself polls, rather than a second fetch for the same value.
-  const [pageLayoutBetaEnabled, setPageLayoutBetaEnabled] = useState(false);
-  const [togglingPageLayoutBeta, setTogglingPageLayoutBeta] = useState(false);
 
   useEffect(() => {
     fetch("/api/profile")
@@ -129,7 +122,6 @@ export function ProfilePanel() {
         setEditLicenseExpiresAt(toDateInputValue(data.profile?.licenseExpiresAt));
         setEditEoExpiresAt(toDateInputValue(data.profile?.eoExpiresAt));
         setEditAmlExpiresAt(toDateInputValue(data.profile?.amlExpiresAt));
-        setPageLayoutBetaEnabled(Boolean(data.profile?.pageLayoutBetaEnabled));
         setHasGoldenInfoPin(Boolean(data.profile?.hasGoldenInfoPin));
       });
   }, []);
@@ -366,33 +358,6 @@ export function ProfilePanel() {
       setProfile(data.profile);
     } else {
       setError("Failed to toggle Demo Mode.");
-    }
-  }
-
-  async function togglePageLayoutBeta() {
-    const next = !pageLayoutBetaEnabled;
-    // Optimistic: flip the switch and the whole shell (this tab included,
-    // via the event below) immediately rather than waiting on the save to
-    // round-trip first — it almost never fails, so waiting on it before the
-    // UI reacts was pure added lag for the common case. Rolled back below on
-    // the rare failure.
-    setPageLayoutBetaEnabled(next);
-    dispatchCardLayoutChanged(next);
-    setTogglingPageLayoutBeta(true);
-    setError(null);
-    try {
-      // A Server Function, not a fetch()-based PATCH — see its own doc
-      // comment for why that's what actually gets every other already-open
-      // or already-prefetched page to pick up the new value instead of
-      // being stuck on whatever this flag was the moment that page's nav
-      // link was first prefetched.
-      await togglePageLayoutBetaAction(next);
-    } catch {
-      setPageLayoutBetaEnabled(!next);
-      dispatchCardLayoutChanged(!next);
-      setError("Failed to toggle the new page layout.");
-    } finally {
-      setTogglingPageLayoutBeta(false);
     }
   }
 
@@ -650,34 +615,6 @@ export function ProfilePanel() {
           </Button>
         </div>
       </Card>
-
-      {profile.role === "ADMIN" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>New Page Layout (Beta)</CardTitle>
-          </CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <p className="max-w-md text-sm text-muted">
-              Switches every agent to the rounded &ldquo;overlay card&rdquo;
-              page shell instead of today&apos;s full-bleed layout, in dark,
-              light, and green mode alike — applies account-wide the moment you
-              flip it, for every agent, not just your own view. Flip it back any
-              time.
-            </p>
-            <Button
-              variant={pageLayoutBetaEnabled ? "ghost" : "secondary"}
-              onClick={togglePageLayoutBeta}
-              disabled={togglingPageLayoutBeta}
-            >
-              {togglingPageLayoutBeta
-                ? "Saving..."
-                : pageLayoutBetaEnabled
-                  ? "On — Turn Off"
-                  : "Off — Turn On"}
-            </Button>
-          </div>
-        </Card>
-      )}
 
       {(profile.role === "AGENT" || profile.role === "MANAGER") && (
         <Card>

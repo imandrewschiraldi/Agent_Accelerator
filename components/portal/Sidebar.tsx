@@ -425,11 +425,6 @@ export type SidebarProfile = {
   recruitingRadarEnabled?: boolean;
   leaderboardEnabled?: boolean;
   f90Enrolled?: boolean;
-  // Not a nav-gating flag like the others above — AppShell reads this one
-  // off the same server-fetched object to seed its own overlay-card beta
-  // state. See getInitialSidebarProfile's doc for why it has to come from
-  // here rather than AppShell's own client-side fetch alone.
-  cardLayoutEnabled?: boolean;
 };
 type Profile = SidebarProfile;
 
@@ -456,16 +451,13 @@ function NavLeaf({
       title={collapsed ? label : undefined}
       onClick={onNavigate}
       className={cn(
-        "font-condensed relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-bold tracking-[0.05em] uppercase transition-all duration-200",
+        "font-condensed relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-bold tracking-[0.05em] uppercase transition-all duration-200",
         collapsed && "justify-center px-0",
         active
-          ? "bg-copper-gradient-12 text-[var(--copper-metal)] shadow-[inset_0_0_0_1px_rgba(172,90,42,0.25)]"
+          ? "metal-copper-surface text-black shadow-md"
           : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)] hover:glow-copper-gradient",
       )}
     >
-      {active && (
-        <span className="metal-copper-line absolute top-1/2 left-0 h-4 w-[3px] -translate-y-1/2 rounded-r" />
-      )}
       <span className="relative shrink-0">
         <Icon className="h-4.5 w-4.5" />
         {showDot && collapsed && (
@@ -473,7 +465,7 @@ function NavLeaf({
         )}
       </span>
       {!collapsed && (
-        <span className={cn("truncate", active && "metal-copper-text")}>
+        <span className="truncate">
           {label}
         </span>
       )}
@@ -714,9 +706,9 @@ function SuiteToggle({
           aria-label="Home"
           onClick={() => go("home")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
             active === "home"
-              ? "metal-copper-surface text-white shadow-sm"
+              ? "bg-copper-gradient-12 text-white"
               : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
           )}
         >
@@ -728,9 +720,9 @@ function SuiteToggle({
           aria-label="Outbound Suite"
           onClick={() => go("outbound")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
             active === "outbound"
-              ? "metal-copper-surface text-white shadow-sm"
+              ? "bg-copper-gradient-12 text-white"
               : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
           )}
         >
@@ -741,18 +733,20 @@ function SuiteToggle({
     );
   }
 
-  // A rounded pill/segmented-control, not the app's usual uppercase nav
-  // treatment — this is a mode switch, not a nav link, so it reads more
-  // like a toggle (two full-height buttons sharing one rounded-full
-  // track, the active one solid-filled) than another item in the list.
+  // Same rounded-lg shape as the search box right below it (not a fully
+  // rounded pill), and the same hazed-copper tint NavLeaf's own active
+  // state uses below in the list — not a solid fill — so the toggle reads
+  // as part of this sidebar's visual language rather than a bright,
+  // separate control. White (not copper) text on the active segment keeps
+  // the selected label readable against that tint.
   return (
-    <div className="mb-3 flex gap-1 rounded-full border border-border bg-input-bg p-1">
+    <div className="mb-3 flex gap-1 rounded-lg border border-border bg-input-bg p-1">
       <button
         type="button"
         onClick={() => go("home")}
         className={cn(
-          "font-condensed flex-1 rounded-full py-2 text-[13px] font-bold transition-colors",
-          active === "home" ? "metal-copper-surface text-white shadow-sm" : "text-muted hover:text-foreground",
+          "flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors",
+          active === "home" ? "bg-copper-gradient-12 text-white" : "text-muted hover:text-foreground",
         )}
       >
         Home
@@ -761,8 +755,8 @@ function SuiteToggle({
         type="button"
         onClick={() => go("outbound")}
         className={cn(
-          "font-condensed flex-1 rounded-full py-2 text-[13px] font-bold transition-colors",
-          active === "outbound" ? "metal-copper-surface text-white shadow-sm" : "text-muted hover:text-foreground",
+          "flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors",
+          active === "outbound" ? "bg-copper-gradient-12 text-white" : "text-muted hover:text-foreground",
         )}
       >
         Outbound Suite
@@ -848,18 +842,12 @@ export function Sidebar({
   name,
   mobileOpen,
   onCloseMobile,
-  cardLayoutEnabled = false,
   initialProfile = null,
 }: {
   role: Role;
   name: string;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  // Admin-only beta toggle (see AppShell) — when on, main renders as a
-  // rounded overlay card instead of a flush panel, so the sidebar's own
-  // border and copper-line segment (which existed to meet main's own
-  // hard edge) no longer have anything to line up against.
-  cardLayoutEnabled?: boolean;
   // Fetched server-side in the portal layout and passed straight through
   // AppShell, so the nav list's feature-gated items (Vault, Agency
   // Dashboard, Recruiting Radar, Leaderboard) are already correct on the
@@ -1011,8 +999,8 @@ export function Sidebar({
         </div>
         <div className="metal-copper-line h-0.5 shrink-0" />
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
-          <SuiteToggle active={suiteActive} collapsed={false} onNavigate={onCloseMobile} />
           <SidebarSearch value={search} onChange={setSearch} navItems={items} />
+          <SuiteToggle active={suiteActive} collapsed={false} onNavigate={onCloseMobile} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={visibleItems}
@@ -1038,14 +1026,12 @@ export function Sidebar({
         className={cn(
           "sticky top-0 hidden h-screen shrink-0 flex-col bg-background transition-all duration-300 ease-out lg:flex",
           // Base = always bordered, same as the rest of this file's
-          // desktop-browser-only gating for the overlay-card beta (see
-          // AppShell's own comment on cardLayoutEnabled) — a phone-width
-          // screen or the installed web app keeps this border regardless
-          // of the flag, since main there is still the original full-bleed
-          // layout it exists to line up against.
+          // desktop-browser-only gating for the overlay-card layout (see
+          // AppShell) — a phone-width screen or the installed web app
+          // keeps this border, since main there is still the original
+          // full-bleed layout it exists to line up against.
           "border-r border-white/[0.06]",
-          cardLayoutEnabled &&
-            "lg:[@media_not_(display-mode:standalone)]:border-r-0",
+          "lg:[@media_not_(display-mode:standalone)]:border-r-0",
           collapsed ? "w-[68px]" : "w-60",
         )}
       >
@@ -1111,8 +1097,7 @@ export function Sidebar({
         <div
           className={cn(
             "metal-copper-line h-0.5 shrink-0",
-            cardLayoutEnabled &&
-              "lg:[@media_not_(display-mode:standalone)]:hidden",
+            "lg:[@media_not_(display-mode:standalone)]:hidden",
           )}
         />
 
@@ -1128,7 +1113,6 @@ export function Sidebar({
         )}
 
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
-          <SuiteToggle active={suiteActive} collapsed={collapsed} />
           {!collapsed && (
             <SidebarSearch
               value={search}
@@ -1136,6 +1120,7 @@ export function Sidebar({
               navItems={items}
             />
           )}
+          <SuiteToggle active={suiteActive} collapsed={collapsed} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={collapsed ? items : visibleItems}
