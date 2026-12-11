@@ -714,9 +714,9 @@ function SuiteToggle({
           aria-label="Home"
           onClick={() => go("home")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
             active === "home"
-              ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+              ? "metal-copper-surface text-white shadow-sm"
               : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
           )}
         >
@@ -728,9 +728,9 @@ function SuiteToggle({
           aria-label="Outbound Suite"
           onClick={() => go("outbound")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
             active === "outbound"
-              ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+              ? "metal-copper-surface text-white shadow-sm"
               : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
           )}
         >
@@ -741,16 +741,18 @@ function SuiteToggle({
     );
   }
 
+  // A rounded pill/segmented-control, not the app's usual uppercase nav
+  // treatment — this is a mode switch, not a nav link, so it reads more
+  // like a toggle (two full-height buttons sharing one rounded-full
+  // track, the active one solid-filled) than another item in the list.
   return (
-    <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-border bg-input-bg p-1">
+    <div className="mb-3 flex gap-1 rounded-full border border-border bg-input-bg p-1">
       <button
         type="button"
         onClick={() => go("home")}
         className={cn(
-          "font-condensed rounded-md py-1.5 text-[11px] font-bold tracking-[0.05em] uppercase transition-colors",
-          active === "home"
-            ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
-            : "text-muted hover:text-foreground",
+          "font-condensed flex-1 rounded-full py-2 text-[13px] font-bold transition-colors",
+          active === "home" ? "metal-copper-surface text-white shadow-sm" : "text-muted hover:text-foreground",
         )}
       >
         Home
@@ -759,10 +761,8 @@ function SuiteToggle({
         type="button"
         onClick={() => go("outbound")}
         className={cn(
-          "font-condensed rounded-md py-1.5 text-[11px] font-bold tracking-[0.05em] uppercase transition-colors",
-          active === "outbound"
-            ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
-            : "text-muted hover:text-foreground",
+          "font-condensed flex-1 rounded-full py-2 text-[13px] font-bold transition-colors",
+          active === "outbound" ? "metal-copper-surface text-white shadow-sm" : "text-muted hover:text-foreground",
         )}
       >
         Outbound Suite
