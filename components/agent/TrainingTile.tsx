@@ -89,7 +89,7 @@ export function TrainingTile({
             className="flex h-full w-full items-center justify-center"
             style={{
               backgroundImage:
-                "linear-gradient(135deg, rgb(202 126 64 / 0.28) 0%, rgb(172 90 42 / 0.2) 45%, rgb(10 6 3 / 0.95) 100%)",
+                "linear-gradient(135deg, rgb(241 140 65 / 0.28) 0%, rgb(198 109 53 / 0.2) 45%, rgb(10 6 3 / 0.95) 100%)",
             }}
           >
             <div className="text-white/25">{fallbackIcon}</div>

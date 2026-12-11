@@ -23,10 +23,10 @@ import { getCarrierLogoFile } from "@/lib/carrierLogos";
 
 var WC_COLORS = {
   bg: ["#1a1005", "#0c0703", "#050302"],
-  copperDk: "#833d1a",
-  copperHi: "#ca7e40",
-  copperBase: "#ac5a2a",
-  copperFlat: "#c87941",
+  copperDk: "#8c2c0c",
+  copperHi: "#f18c41",
+  copperBase: "#c66d35",
+  copperFlat: "#c66d35",
   silver: ["#ffffff", "#c7ccd1", "#7f868c"],
   white: "#ffffff",
   dim: "#8a8a8a",

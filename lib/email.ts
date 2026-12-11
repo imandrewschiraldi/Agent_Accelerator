@@ -28,11 +28,11 @@ export async function sendInviteEmail(params: { to: string; agentName: string; i
     subject: "You've been added to Agent Accelerator",
     html: `
       <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto;">
-        <h1 style="color: #c97c4b;">Welcome, ${agentName}</h1>
+        <h1 style="color: #c66d35;">Welcome, ${agentName}</h1>
         <p>You've been set up as an agent in Agent Accelerator. We're excited to have you joining Tier 1 Financial.</p>
         <p>Click below to set your password and get started.</p>
         <p style="margin: 32px 0;">
-          <a href="${inviteUrl}" style="background: #c87941; color: #0a0a0a; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 6px;">
+          <a href="${inviteUrl}" style="background: #c66d35; color: #0a0a0a; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 6px;">
             Set Your Password
           </a>
         </p>

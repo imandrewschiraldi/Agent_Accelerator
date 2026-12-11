@@ -45,7 +45,7 @@ export function StatusAnalytics({
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.max(b.percent, b.count > 0 ? 2 : 0)}%`,
-                  backgroundImage: metallicGradient(STATUS_COLORS[b.status] ?? "#ac5a2a"),
+                  backgroundImage: metallicGradient(STATUS_COLORS[b.status] ?? "#c66d35"),
                 }}
               />
             </div>

@@ -54,9 +54,9 @@
      same relative step so it still reads as raised, not just lighter. */
   --input-bg: #2a2a2a;
 
-  --copper: #c87941;
+  --copper: #c66d35;
   --copper-dim: #7a4a26;
-  --copper-glow: rgba(200, 121, 65, 0.12);
+  --copper-glow: rgba(198, 109, 53, 0.12);
   /* --teal-* is royal blue now, and --green-light is pine green — swapped
      by request (Overview/Dashboard "View All" links + positive deltas,
      Book of Business's ISSUED status, DistributionAnalytics' chart bars).
@@ -89,9 +89,9 @@
      drive the gradient treatment. Gray and blue have no brand button to
      anchor to, so they're tuned to sit at the same depth as the rest.
      See lib/metallic.ts for the JS-side version of this same table. */
-  --copper-metal: #ac5a2a;
-  --copper-metal-hi: #ca7e40;
-  --copper-metal-dk: #833d1a;
+  --copper-metal: #c66d35;
+  --copper-metal-hi: #f18c41;
+  --copper-metal-dk: #8c2c0c;
   --green-metal-hi: #79cd9c;
   --green-metal-dk: #156035;
   --red-metal-hi: #d8847c;
@@ -846,19 +846,19 @@ body {
    rgb()/alpha. Pick whichever is closest to the original bg-copper/[x]
    opacity; exact match isn't essential, visual consistency is. */
 @utility bg-copper-gradient-05 {
-  background-image: linear-gradient(135deg, rgb(202 126 64 / 0.05) 0%, rgb(172 90 42 / 0.05) 45%, rgb(131 61 26 / 0.05) 100%);
+  background-image: linear-gradient(135deg, rgb(241 140 65 / 0.05) 0%, rgb(198 109 53 / 0.05) 45%, rgb(140 44 12 / 0.05) 100%);
 }
 @utility bg-copper-gradient-08 {
-  background-image: linear-gradient(135deg, rgb(202 126 64 / 0.08) 0%, rgb(172 90 42 / 0.08) 45%, rgb(131 61 26 / 0.08) 100%);
+  background-image: linear-gradient(135deg, rgb(241 140 65 / 0.08) 0%, rgb(198 109 53 / 0.08) 45%, rgb(140 44 12 / 0.08) 100%);
 }
 @utility bg-copper-gradient-10 {
-  background-image: linear-gradient(135deg, rgb(202 126 64 / 0.1) 0%, rgb(172 90 42 / 0.1) 45%, rgb(131 61 26 / 0.1) 100%);
+  background-image: linear-gradient(135deg, rgb(241 140 65 / 0.1) 0%, rgb(198 109 53 / 0.1) 45%, rgb(140 44 12 / 0.1) 100%);
 }
 @utility bg-copper-gradient-12 {
-  background-image: linear-gradient(135deg, rgb(202 126 64 / 0.12) 0%, rgb(172 90 42 / 0.12) 45%, rgb(131 61 26 / 0.12) 100%);
+  background-image: linear-gradient(135deg, rgb(241 140 65 / 0.12) 0%, rgb(198 109 53 / 0.12) 45%, rgb(140 44 12 / 0.12) 100%);
 }
 @utility bg-copper-gradient-15 {
-  background-image: linear-gradient(135deg, rgb(202 126 64 / 0.15) 0%, rgb(172 90 42 / 0.15) 45%, rgb(131 61 26 / 0.15) 100%);
+  background-image: linear-gradient(135deg, rgb(241 140 65 / 0.15) 0%, rgb(198 109 53 / 0.15) 45%, rgb(140 44 12 / 0.15) 100%);
 }
 
 /* Gradient-APPROXIMATE glows. box-shadow can never hold a real gradient —
@@ -868,8 +868,8 @@ body {
    Swaps inline shadow-[0_0_...rgba(200,121,65,x)] glows. */
 @utility glow-copper-gradient {
   box-shadow:
-    0 0 10px 0px rgb(202 126 64 / 0.35),
-    0 0 20px 2px rgb(131 61 26 / 0.22);
+    0 0 10px 0px rgb(241 140 65 / 0.35),
+    0 0 20px 2px rgb(140 44 12 / 0.22);
 }
 
 h1,

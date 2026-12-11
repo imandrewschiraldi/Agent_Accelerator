@@ -319,7 +319,7 @@ function YoutubeChannelCard({
             className="h-full w-full"
             style={{
               backgroundImage:
-                "linear-gradient(135deg, rgb(202 126 64 / 0.3) 0%, rgb(172 90 42 / 0.2) 45%, rgb(20 10 5 / 0.95) 100%)",
+                "linear-gradient(135deg, rgb(241 140 65 / 0.3) 0%, rgb(198 109 53 / 0.2) 45%, rgb(20 10 5 / 0.95) 100%)",
             }}
           />
         )}
@@ -472,7 +472,7 @@ function VideoEntry({
             className="flex h-full w-full items-center justify-center"
             style={{
               backgroundImage:
-                "linear-gradient(135deg, rgb(202 126 64 / 0.22) 0%, rgb(172 90 42 / 0.16) 45%, rgb(20 10 5 / 0.9) 100%)",
+                "linear-gradient(135deg, rgb(241 140 65 / 0.22) 0%, rgb(198 109 53 / 0.16) 45%, rgb(20 10 5 / 0.9) 100%)",
             }}
           >
             <Link2 className="h-5 w-5 text-white/25" strokeWidth={1.5} />
