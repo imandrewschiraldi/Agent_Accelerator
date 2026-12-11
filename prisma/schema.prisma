@@ -2614,6 +2614,9 @@ enum OutboundQueueKind {
   /// Sent once, appointmentReminderLeadHours before the appointment's
   /// startAt — same prewritten-template convention as the confirmation.
   APPOINTMENT_REMINDER
+  /// A live AI-generated reply to an inbound text — no enrollment/step,
+  /// goes out once, aiGenerated true on its Communication row.
+  AI_REPLY
 }
 
 model OutboundQueueItem {
@@ -2717,6 +2720,11 @@ model OutboundAgentSettings {
   /// this, not just the channel/resource ids, before treating a ping as
   /// real and triggering a re-sync.
   driveChannelToken               String?
+  /// Unguessable id for this agent's inbound-telephony-webhook URL (/api/
+  /// webhooks/sendblue/[webhookToken]) — same convention as the GroupMe
+  /// bridge's own token, generated lazily the first time Manage needs to
+  /// show the agent their webhook URL, not at row-creation time.
+  webhookToken                    String?   @unique
   createdAt                       DateTime  @default(now())
   updatedAt                       DateTime  @updatedAt
 

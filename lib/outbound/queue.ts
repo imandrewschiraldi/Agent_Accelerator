@@ -91,6 +91,17 @@ export async function scheduleNextStep(
   await db.contact.update({ where: { id: contact.id }, data: { textingStatus: "QUEUED" } });
 }
 
+/** Queues a live AI-generated reply to an inbound text, on the exact
+ *  phone the lead just texted from (not a priority pick — replying on a
+ *  different number than the one the conversation is happening on would
+ *  make no sense). Still goes through the normal dispatch queue (window/
+ *  cap/pacing all still apply) rather than sending immediately inline. */
+export async function queueAiReply(contactId: string, phoneId: string, body: string): Promise<void> {
+  await db.outboundQueueItem.create({
+    data: { contactId, phoneId, kind: "AI_REPLY", scheduledFor: new Date(), body },
+  });
+}
+
 /** Queues a prewritten appointment-confirmation send right when the AI
  *  books a CalendarEvent (Phase 4's job to call this) — not routed
  *  through a campaign/enrollment at all, since it fires once regardless

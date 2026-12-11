@@ -111,7 +111,7 @@ async function dispatchForAgent(agentId: string, now: Date, outcome: DispatchOut
           body: item.body,
           status: "queued",
           providerId: result.providerId,
-          aiGenerated: false,
+          aiGenerated: item.kind === "AI_REPLY",
         },
       }),
       db.contact.update({
