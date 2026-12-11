@@ -72,7 +72,13 @@ export function NotificationBell() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         {unreadCount > 0 && (
-          <span className="metal-copper-surface absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-black">
+          // z-10: the button's own border-copper-hover-gradient utility
+          // paints a masked ::after covering the whole button (see
+          // globals.css) — pseudo-elements paint after normal children with
+          // z-index:auto, so without an explicit z-index here that border
+          // layer rendered in front of this badge right where the two
+          // overlap at the corner.
+          <span className="metal-red-surface absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white">
             {unreadCount}
           </span>
         )}
