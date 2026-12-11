@@ -102,6 +102,16 @@ export async function queueAiReply(contactId: string, phoneId: string, body: str
   });
 }
 
+/** Same shape as queueAiReply, for a message the agent typed themselves
+ *  in the Inbox — kept as its own kind (MANUAL_REPLY, not AI_REPLY) so
+ *  dispatch.ts's aiGenerated flag on the resulting Communication comes
+ *  out false, and so campaign/reply stats can tell the two apart later. */
+export async function queueManualReply(contactId: string, phoneId: string, body: string): Promise<void> {
+  await db.outboundQueueItem.create({
+    data: { contactId, phoneId, kind: "MANUAL_REPLY", scheduledFor: new Date(), body },
+  });
+}
+
 /** Queues a prewritten appointment-confirmation send right when the AI
  *  books a CalendarEvent (Phase 4's job to call this) — not routed
  *  through a campaign/enrollment at all, since it fires once regardless

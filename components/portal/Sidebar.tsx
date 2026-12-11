@@ -39,6 +39,10 @@ import {
   Link2,
   Upload,
   ShieldCheck,
+  Inbox,
+  Megaphone,
+  Bot,
+  Settings,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -51,7 +55,7 @@ const COLLAPSE_STORAGE_KEY = "portal-sidebar-collapsed";
 // desktop sidebar's own logo row at the same height.
 export const HEADER_HEIGHT = 74;
 
-type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin";
+type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin" | "outbound";
 
 type NavItem = {
   href: string;
@@ -347,6 +351,57 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+// A completely separate nav list, swapped in for NAV_ITEMS wholesale by the
+// Home/Outbound Suite toggle below (not a NavSection folded into the list
+// above) — per the user's own screenshots, this is its own standalone view,
+// not a new section among the existing ones. One flat "outbound" section,
+// so no divider ever renders between these (NavLinks only draws one
+// between two items whose section actually differs).
+const OUTBOUND_NAV_ITEMS: NavItem[] = [
+  {
+    href: "/outbound/overview",
+    label: "Overview",
+    icon: Home,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+  {
+    href: "/outbound/inbox",
+    label: "Inbox",
+    icon: Inbox,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+  {
+    href: "/outbound/leads",
+    label: "Outbound Leads",
+    icon: Users,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+  {
+    href: "/outbound/campaigns",
+    label: "Campaigns",
+    icon: Megaphone,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+  {
+    href: "/outbound/ai-agent",
+    label: "AI Agent",
+    icon: Bot,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+  {
+    href: "/outbound/manage",
+    label: "Manage",
+    icon: Settings,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "outbound",
+  },
+];
+
 // "/admin/leads" is a strict prefix of "/admin/leads/vault", so a plain
 // startsWith() would light up both nav items whenever Vault is the active
 // page. Leads is active for itself and its all/import/assign children, but
@@ -630,6 +685,92 @@ function SidebarSearch({
   );
 }
 
+// Swaps the entire nav list below it between the normal app and the
+// Outbound Suite — a standalone view per the user's own screenshots, not
+// a section folded into the existing list. Active state is derived from
+// the current path rather than its own persisted toggle state, so it
+// never drifts out of sync with whichever list is actually on screen.
+function SuiteToggle({
+  active,
+  collapsed,
+  onNavigate,
+}: {
+  active: "home" | "outbound";
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const router = useRouter();
+  function go(mode: "home" | "outbound") {
+    router.push(mode === "home" ? "/overview" : "/outbound/overview");
+    onNavigate?.();
+  }
+
+  if (collapsed) {
+    return (
+      <div className="mb-2 flex flex-col items-center gap-1">
+        <button
+          type="button"
+          title="Home"
+          aria-label="Home"
+          onClick={() => go("home")}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            active === "home"
+              ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+              : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
+          )}
+        >
+          <Home className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          title="Outbound Suite"
+          aria-label="Outbound Suite"
+          onClick={() => go("outbound")}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            active === "outbound"
+              ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+              : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
+          )}
+        >
+          <Megaphone className="h-4 w-4" />
+        </button>
+        <div className="mx-1 mt-1 w-full border-t border-sidebar-divider" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-border bg-input-bg p-1">
+      <button
+        type="button"
+        onClick={() => go("home")}
+        className={cn(
+          "font-condensed rounded-md py-1.5 text-[11px] font-bold tracking-[0.05em] uppercase transition-colors",
+          active === "home"
+            ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+            : "text-muted hover:text-foreground",
+        )}
+      >
+        Home
+      </button>
+      <button
+        type="button"
+        onClick={() => go("outbound")}
+        className={cn(
+          "font-condensed rounded-md py-1.5 text-[11px] font-bold tracking-[0.05em] uppercase transition-colors",
+          active === "outbound"
+            ? "bg-copper-gradient-12 text-[var(--copper-metal)]"
+            : "text-muted hover:text-foreground",
+        )}
+      >
+        Outbound Suite
+      </button>
+    </div>
+  );
+}
+
 function NavLinks({
   items,
   pathname,
@@ -784,7 +925,10 @@ export function Sidebar({
     });
   }
 
-  const items = NAV_ITEMS.filter(
+  const suiteActive: "home" | "outbound" = pathname.startsWith("/outbound") ? "outbound" : "home";
+  const activeNavItems = suiteActive === "outbound" ? OUTBOUND_NAV_ITEMS : NAV_ITEMS;
+
+  const items = activeNavItems.filter(
     (item) =>
       item.roles.includes(role) &&
       (!item.requiresVault || profile?.hasVaultAccess) &&
@@ -867,6 +1011,7 @@ export function Sidebar({
         </div>
         <div className="metal-copper-line h-0.5 shrink-0" />
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
+          <SuiteToggle active={suiteActive} collapsed={false} onNavigate={onCloseMobile} />
           <SidebarSearch value={search} onChange={setSearch} navItems={items} />
           <div className="flex flex-col gap-1">
             <NavLinks
@@ -983,6 +1128,7 @@ export function Sidebar({
         )}
 
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
+          <SuiteToggle active={suiteActive} collapsed={collapsed} />
           {!collapsed && (
             <SidebarSearch
               value={search}

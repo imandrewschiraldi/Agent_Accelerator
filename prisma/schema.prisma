@@ -2617,6 +2617,9 @@ enum OutboundQueueKind {
   /// A live AI-generated reply to an inbound text — no enrollment/step,
   /// goes out once, aiGenerated true on its Communication row.
   AI_REPLY
+  /// The agent typed this themselves from the Inbox — same no-enrollment
+  /// shape as AI_REPLY, but aiGenerated stays false on its Communication.
+  MANUAL_REPLY
 }
 
 model OutboundQueueItem {
