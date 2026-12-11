@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { createListFromCsv } from "@/lib/outbound/listIngest";
 import type { ColumnMap } from "@/lib/outbound/contactIngest";
 
 export async function GET() {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const lists = await db.contactList.findMany({
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const body = await req.json().catch(() => null);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 import { getOutboundSecret } from "@/lib/outbound/secrets";
 
@@ -20,7 +20,7 @@ const PATCHABLE_FIELDS = [
 ] as const;
 
 export async function GET() {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const settings = await db.outboundAgentSettings.findUnique({
@@ -40,7 +40,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const body = await req.json().catch(() => null);

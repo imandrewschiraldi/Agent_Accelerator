@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { readSheet } from "@/lib/outbound/googleSheets";
 import { guessColumnMap } from "@/lib/outbound/contactIngest";
 
@@ -7,7 +7,7 @@ import { guessColumnMap } from "@/lib/outbound/contactIngest";
  *  Manage's column-map step can show real column names and a starting
  *  guess, without running a full sync. */
 export async function POST(req: NextRequest) {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const body = await req.json().catch(() => null);

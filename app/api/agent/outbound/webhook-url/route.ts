@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { getOrCreateWebhookToken } from "@/lib/outbound/webhookToken";
 
 export async function GET() {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const token = await getOrCreateWebhookToken(auth.session.user.id);

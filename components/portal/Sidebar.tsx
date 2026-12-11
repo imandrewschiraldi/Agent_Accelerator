@@ -43,6 +43,7 @@ import {
   Megaphone,
   Bot,
   Settings,
+  Lock,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -685,14 +686,21 @@ function SidebarSearch({
 function SuiteToggle({
   active,
   collapsed,
+  locked,
   onNavigate,
 }: {
   active: "home" | "outbound";
   collapsed: boolean;
+  // Outbound Suite is admin-only for now — the toggle itself still shows
+  // for every role (so agents/managers know it exists), but its "Outbound
+  // Suite" side is inert for them: no click, a lock icon instead of the
+  // normal active/hover treatment. "Home" is never affected.
+  locked: boolean;
   onNavigate?: () => void;
 }) {
   const router = useRouter();
   function go(mode: "home" | "outbound") {
+    if (mode === "outbound" && locked) return;
     router.push(mode === "home" ? "/overview" : "/outbound/overview");
     onNavigate?.();
   }
@@ -716,17 +724,20 @@ function SuiteToggle({
         </button>
         <button
           type="button"
-          title="Outbound Suite"
+          title={locked ? "Outbound Suite (admin only)" : "Outbound Suite"}
           aria-label="Outbound Suite"
+          aria-disabled={locked}
           onClick={() => go("outbound")}
           className={cn(
             "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
-            active === "outbound"
-              ? "bg-copper-gradient-12 text-white"
-              : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
+            locked
+              ? "cursor-not-allowed text-muted/50"
+              : active === "outbound"
+                ? "bg-copper-gradient-12 text-white"
+                : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
           )}
         >
-          <Megaphone className="h-4 w-4" />
+          {locked ? <Lock className="h-3.5 w-3.5" /> : <Megaphone className="h-4 w-4" />}
         </button>
         <div className="mx-1 mt-1 w-full border-t border-sidebar-divider" />
       </div>
@@ -753,12 +764,19 @@ function SuiteToggle({
       </button>
       <button
         type="button"
+        title={locked ? "Admin only" : undefined}
+        aria-disabled={locked}
         onClick={() => go("outbound")}
         className={cn(
-          "flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors",
-          active === "outbound" ? "bg-copper-gradient-12 text-white" : "text-muted hover:text-foreground",
+          "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold transition-colors",
+          locked
+            ? "cursor-not-allowed text-muted/50"
+            : active === "outbound"
+              ? "bg-copper-gradient-12 text-white"
+              : "text-muted hover:text-foreground",
         )}
       >
+        {locked && <Lock className="h-3.5 w-3.5" />}
         Outbound Suite
       </button>
     </div>
@@ -1000,7 +1018,7 @@ export function Sidebar({
         <div className="metal-copper-line h-0.5 shrink-0" />
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
           <SidebarSearch value={search} onChange={setSearch} navItems={items} />
-          <SuiteToggle active={suiteActive} collapsed={false} onNavigate={onCloseMobile} />
+          <SuiteToggle active={suiteActive} collapsed={false} locked={role !== "ADMIN"} onNavigate={onCloseMobile} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={visibleItems}
@@ -1120,7 +1138,7 @@ export function Sidebar({
               navItems={items}
             />
           )}
-          <SuiteToggle active={suiteActive} collapsed={collapsed} />
+          <SuiteToggle active={suiteActive} collapsed={collapsed} locked={role !== "ADMIN"} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={collapsed ? items : visibleItems}

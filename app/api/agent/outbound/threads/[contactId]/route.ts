@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 
 export async function GET(req: Request, { params }: { params: Promise<{ contactId: string }> }) {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const { contactId } = await params;
 

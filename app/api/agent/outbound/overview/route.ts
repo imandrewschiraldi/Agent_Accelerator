@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 
 export async function GET() {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const agentId = auth.session.user.id;
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAnyRole } from "@/lib/apiAuth";
+import { requireAdmin } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 
 /** Inbox list — every contact this agent has texted or heard from at
  *  least once, most recently active first, with just enough of the last
  *  message to render a thread-list row. */
 export async function GET(req: NextRequest) {
-  const auth = await requireAnyRole();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const agentId = auth.session.user.id;
 
