@@ -256,6 +256,7 @@ model User {
   // of these add a column to this table; see each model's own FK field for
   // where the actual foreign key lives.
   outboundContacts  Contact[]
+  outboundLists     ContactList[]
   outboundCampaigns Campaign[]
   outboundAlerts    Alert[]
   outboundSyncRuns  SyncRun[]
@@ -1975,6 +1976,15 @@ model CalendarEvent {
   lead               Lead?                    @relation(fields: [leadId], references: [id], onDelete: SetNull)
   policyId           String?
   policy             Policy?                  @relation(fields: [policyId], references: [id], onDelete: SetNull)
+  /// Outbound Suite — set when the AI agent booked this appointment itself
+  /// out of an SMS thread, so a confirmation/reminder send (and the
+  /// Inbox's own appointment display) can trace back to the Contact and
+  /// thread it came from. Null for every event created any other way.
+  contactId          String?
+  contact            Contact?                 @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  /// Outbound Suite — the non-FK side of OutboundQueueItem's link to this
+  /// event (its confirmation/reminder sends); adds no column here.
+  outboundQueueItems OutboundQueueItem[]
   /// Null = a one-off event. Set = repeats on this pattern from `startAt`
   /// until `recurrenceEndAt` (or forever, if that's also null).
   recurrenceRule     RecurrenceRule?
@@ -1997,6 +2007,7 @@ model CalendarEvent {
   @@index([leadId])
   @@index([policyId])
   @@index([calendarId])
+  @@index([contactId])
   @@map("calendar_events")
 }
 
@@ -2357,6 +2368,12 @@ model Contact {
   agent           User                 @relation(fields: [agentId], references: [id], onDelete: Cascade)
   leadId          String?
   lead            Lead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  /// Set for a CSV/manual/existing-CRM contact (belongs to exactly one
+  /// list, matching ContactList's own "one campaign targets one list"
+  /// model) — null for a live-sheet-synced contact, which has no list at
+  /// all and is instead found via its own sheetRowHash below.
+  listId          String?
+  list            ContactList?         @relation(fields: [listId], references: [id], onDelete: SetNull)
   firstName       String
   lastName        String
   dob             DateTime?
@@ -2393,8 +2410,10 @@ model Contact {
   lastOutboundAt  DateTime?
   /// Hash of the sheet row's own values (not including Status, which this
   /// app writes back) — how re-imports tell "unchanged" from "edited since
-  /// last sync" without re-reading every column by name.
-  sheetRowHash    String
+  /// last sync" without re-reading every column by name. Null for a CSV/
+  /// manual/existing-CRM contact (see listId above) — there's no sheet row
+  /// to hash, and nothing re-imports those on a schedule.
+  sheetRowHash    String?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -2403,11 +2422,40 @@ model Contact {
   enrollments    CampaignEnrollment[]
   queueItems     OutboundQueueItem[]
   alerts         Alert[]
+  calendarEvents CalendarEvent[]
 
   @@unique([agentId, sheetRowHash])
   @@index([agentId, textingStatus])
   @@index([agentId, sentimentTag])
+  @@index([listId])
   @@map("contacts")
+}
+
+enum ContactListSourceType {
+  CSV
+  MANUAL
+  EXISTING_CRM
+}
+
+/// A named, static snapshot of contacts a LIST-type Campaign targets — a
+/// CSV upload, a manual pick of existing contacts, or contacts pulled in
+/// from the existing CRM's own Lead records. Distinct from the live
+/// Google Sheet (which has no list at all; see Contact.listId/sheetRowHash)
+/// because a list is a one-time snapshot you start or schedule a blast
+/// against, not something that keeps auto-enrolling new rows forever.
+model ContactList {
+  id         String                @id @default(cuid())
+  agentId    String
+  agent      User                  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  name       String
+  sourceType ContactListSourceType
+  createdAt  DateTime              @default(now())
+
+  contacts  Contact[]
+  campaigns Campaign[]
+
+  @@index([agentId])
+  @@map("contact_lists")
 }
 
 model ContactPhone {
@@ -2470,32 +2518,54 @@ model Communication {
 }
 
 /// One per agent, "main" campaign receives every freshly-synced sheet lead.
+enum CampaignSourceType {
+  /// A static ContactList snapshot (CSV/manual/existing-CRM) — built, then
+  /// started immediately or at a scheduled startsAt. Never auto-enrolls
+  /// anything after that one batch.
+  LIST
+  /// The agent's always-on main campaign — every freshly-synced, consented,
+  /// untexted live-sheet contact auto-enrolls continuously. Exactly one
+  /// LIVE_SHEET campaign per agent can have isMain true (see isMain below).
+  LIVE_SHEET
+}
+
 model Campaign {
-  id            String         @id @default(cuid())
+  id            String             @id @default(cuid())
   agentId       String
-  agent         User           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agent         User               @relation(fields: [agentId], references: [id], onDelete: Cascade)
   name          String
-  status        CampaignStatus @default(DRAFT)
-  /// Enforced in application code, not a DB constraint — Prisma can't
-  /// express a partial unique index ("only one TRUE per agentId"), and
-  /// this app has no other DB-level constraint of that shape either (see
-  /// the no-RLS finding) — setting one campaign's isMain always unsets the
-  /// agent's previous one in the same transaction.
-  isMain        Boolean        @default(false)
-  sendStartHour Int            @default(10)
-  sendEndHour   Int            @default(19)
+  sourceType    CampaignSourceType
+  /// Set only for a LIST campaign — which snapshot it targets. Always null
+  /// for LIVE_SHEET (that mode has no list; it works directly off every
+  /// live-sheet-synced Contact).
+  listId        String?
+  list          ContactList?       @relation(fields: [listId], references: [id], onDelete: SetNull)
+  status        CampaignStatus     @default(DRAFT)
+  /// Only meaningful for a LIVE_SHEET campaign. Enforced in application
+  /// code, not a DB constraint — Prisma can't express a partial unique
+  /// index ("only one TRUE per agentId"), and this app has no other
+  /// DB-level constraint of that shape either (see the no-RLS finding) —
+  /// setting one campaign's isMain always unsets the agent's previous one
+  /// in the same transaction.
+  isMain        Boolean            @default(false)
+  sendStartHour Int                @default(10)
+  sendEndHour   Int                @default(19)
   /// 0 = Sunday, matching JS Date#getDay() directly — no conversion needed
   /// anywhere this is read.
-  sendDays      Int[]          @default([1, 2, 3, 4, 5])
+  sendDays      Int[]              @default([1, 2, 3, 4, 5])
+  /// For a LIST campaign: null + status RUNNING means "Start" (send now);
+  /// a future value is "Start Later". For LIVE_SHEET: when the always-on
+  /// campaign first goes live — never edited again after that.
   startsAt      DateTime?
-  aiReplies     Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  aiReplies     Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   steps       CampaignStep[]
   enrollments CampaignEnrollment[]
 
   @@index([agentId, status])
+  @@index([listId])
   @@map("campaigns")
 }
 
@@ -2535,27 +2605,45 @@ model CampaignEnrollment {
   @@map("campaign_enrollments")
 }
 
+enum OutboundQueueKind {
+  /// A normal campaign-step send — enrollmentId/stepId are set.
+  CAMPAIGN_STEP
+  /// Sent once, right when the AI books an appointment — prewritten, not
+  /// AI-generated (OutboundAgentSettings.appointmentConfirmationTemplate).
+  APPOINTMENT_CONFIRMATION
+  /// Sent once, appointmentReminderLeadHours before the appointment's
+  /// startAt — same prewritten-template convention as the confirmation.
+  APPOINTMENT_REMINDER
+}
+
 model OutboundQueueItem {
-  id           String              @id @default(cuid())
-  contactId    String
-  contact      Contact             @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  phoneId      String
-  phone        ContactPhone        @relation(fields: [phoneId], references: [id], onDelete: Cascade)
-  enrollmentId String?
-  enrollment   CampaignEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
-  stepId       String?
-  step         CampaignStep?       @relation(fields: [stepId], references: [id], onDelete: SetNull)
-  scheduledFor DateTime
-  status       OutboundQueueStatus @default(PENDING)
+  id              String              @id @default(cuid())
+  contactId       String
+  contact         Contact             @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneId         String
+  phone           ContactPhone        @relation(fields: [phoneId], references: [id], onDelete: Cascade)
+  enrollmentId    String?
+  enrollment      CampaignEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  stepId          String?
+  step            CampaignStep?       @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  /// Set only for an APPOINTMENT_CONFIRMATION/APPOINTMENT_REMINDER item —
+  /// which booked CalendarEvent this send is about.
+  calendarEventId String?
+  calendarEvent   CalendarEvent?      @relation(fields: [calendarEventId], references: [id], onDelete: Cascade)
+  kind            OutboundQueueKind   @default(CAMPAIGN_STEP)
+  scheduledFor    DateTime
+  status          OutboundQueueStatus @default(PENDING)
   /// Index into the step's variants (0 = the step's own base template) —
-  /// recorded so per-version reply-rate stats can be computed later.
-  variant      Int                 @default(0)
-  body         String
-  error        String?
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
+  /// recorded so per-version reply-rate stats can be computed later. Not
+  /// used for an appointment send (always 0).
+  variant         Int                 @default(0)
+  body            String
+  error           String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   @@index([status, scheduledFor])
+  @@index([calendarEventId])
   @@map("outbound_queue")
 }
 
@@ -2594,30 +2682,38 @@ model SyncRun {
 /// model as its own 1:1 table (see outboundSettings relation on User
 /// above), so none of this adds columns to `users`.
 model OutboundAgentSettings {
-  id                    String    @id @default(cuid())
-  userId                String    @unique
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sendblueNumber        String?
-  dailySendCap          Int       @default(150)
-  sendIntervalMinSec    Int       @default(30)
-  sendIntervalMaxSec    Int       @default(60)
-  aiSystemPrompt        String?
-  aiQualifyingRules     String?
-  bookingLink           String?
-  aiAutoReplyEnabled    Boolean   @default(false)
-  sheetId               String?
-  sheetTab              String?
+  id                              String    @id @default(cuid())
+  userId                          String    @unique
+  user                            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sendblueNumber                  String?
+  dailySendCap                    Int       @default(150)
+  sendIntervalMinSec              Int       @default(30)
+  sendIntervalMaxSec              Int       @default(60)
+  aiSystemPrompt                  String?
+  aiQualifyingRules               String?
+  bookingLink                     String?
+  aiAutoReplyEnabled              Boolean   @default(false)
+  sheetId                         String?
+  sheetTab                        String?
   /// { sheetHeader: fieldName } — Manage page's column-mapping UI reads
   /// and writes this directly.
-  columnMap             Json      @default("{}")
+  columnMap                       Json      @default("{}")
+  /// Prewritten (not AI-generated) — filled with {{placeholders}} the same
+  /// way a campaign step's exact-text message is, sent once right when the
+  /// AI books a CalendarEvent out of an SMS thread.
+  appointmentConfirmationTemplate String?
+  /// Same prewritten-template convention, sent appointmentReminderLeadHours
+  /// before the appointment's own startAt.
+  appointmentReminderTemplate     String?
+  appointmentReminderLeadHours    Int       @default(24)
   /// Google Drive push-notification watch channel for this agent's sheet
   /// (registered on sync, renewed daily by the import cron) — null means
   /// no active channel, fall back to the 15-minute polling window alone.
-  driveChannelId        String?
-  driveResourceId       String?
-  driveChannelExpiresAt DateTime?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  driveChannelId                  String?
+  driveResourceId                 String?
+  driveChannelExpiresAt           DateTime?
+  createdAt                       DateTime  @default(now())
+  updatedAt                       DateTime  @updatedAt
 
   @@map("outbound_agent_settings")
 }
