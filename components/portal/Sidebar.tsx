@@ -749,16 +749,22 @@ function SuiteToggle({
   // state uses below in the list — not a solid fill — so the toggle reads
   // as part of this sidebar's visual language rather than a bright,
   // separate control. White (not copper) text on the active segment keeps
-  // the selected label readable against that tint. Sized to match the
-  // search box right below it (py-1.5 input, p-0 wrapper) rather than its
-  // own earlier py-2/p-1, which read as roughly 3x too tall next to it.
+  // the selected label readable against that tint. Matched to the search
+  // box's own footprint (py-1.5 input, zero wrapper padding, 13px text) by
+  // mirroring that same structure here instead of guessing at Tailwind
+  // spacing steps — this toggle's border sits directly against its
+  // buttons' own padding, exactly like the search input's border sits
+  // against its own, so the two produce the same total height.
   return (
-    <div className="mb-3 flex gap-1 rounded-lg border border-border bg-input-bg p-0.5">
+    <div
+      data-testid="suite-toggle"
+      className="mb-3 flex gap-0.5 rounded-lg border border-border bg-input-bg p-0.5"
+    >
       <button
         type="button"
         onClick={() => go("home")}
         className={cn(
-          "flex-1 rounded-md py-1 text-[13px] font-semibold transition-colors",
+          "flex-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
           active === "home" ? "bg-copper-gradient-12 text-white" : "text-muted hover:text-foreground",
         )}
       >
@@ -770,7 +776,7 @@ function SuiteToggle({
         aria-disabled={locked}
         onClick={() => go("outbound")}
         className={cn(
-          "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 text-[13px] font-semibold transition-colors",
+          "flex flex-1 items-center justify-center gap-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
           locked
             ? "cursor-not-allowed text-muted/50"
             : active === "outbound"
@@ -778,7 +784,7 @@ function SuiteToggle({
               : "text-muted hover:text-foreground",
         )}
       >
-        {locked && <Lock className="h-3.5 w-3.5" />}
+        {locked && <Lock className="h-2.5 w-2.5" />}
         Outbound Suite
       </button>
     </div>
