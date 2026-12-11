@@ -14,9 +14,9 @@
     --black:#000000;
     --panel:#0d0d0d;
     --panel-2:#141414;
-    --copper:#AC5A2A;
-    --copper-bright:#CA7E40;
-    --copper-hi:#AC5A2A;
+    --copper:#C66D35;
+    --copper-bright:#F18C41;
+    --copper-hi:#C66D35;
     --copper-bass:#7a4a26;
     --copper-deep:#5c3418;
     --cream:#d0d0d0;
@@ -29,9 +29,9 @@
     --text-dim:#606060;
     --text-mid:#d0d0d0;
     /* ---- Metallic gradient stops (Tier 1 shared palette) ---- */
-    --copper-metal:#AC5A2A;
-    --copper-metal-hi:#CA7E40;
-    --copper-metal-dk:#833D1A;
+    --copper-metal:#C66D35;
+    --copper-metal-hi:#F18C41;
+    --copper-metal-dk:#8C2C0C;
     --green-metal-hi:#79cd9c;
     --green-metal-dk:#156035;
     --red-metal-hi:#d8847c;
@@ -40,13 +40,13 @@
     --track:rgba(255,255,255,0.10);--track-h:4px;--track-r:2px;
     --thumb-bg:#d0d0d0;--thumb-shadow:0 2px 8px rgba(0,0,0,0.6);
     --input-bg:rgba(0,0,0,0.35);--input-border:var(--line);
-    --btn-hover-bg:rgba(200,121,65,0.12);
+    --btn-hover-bg:rgba(198,109,53,0.12);
     --tab-bg:rgba(255,255,255,0.02);--card-bg:rgba(255,255,255,0.015);
-    --hover-bg:rgba(200,121,65,0.05);--active-bg:rgba(200,121,65,0.12);
+    --hover-bg:rgba(198,109,53,0.05);--active-bg:rgba(198,109,53,0.12);
     --ledger-1:#180d05;--ledger-2:#0a0503;
-    --amount-shadow:0 0 34px rgba(224,160,111,0.26);
+    --amount-shadow:0 0 34px rgba(241,140,65,0.26);
     --logo-shadow:drop-shadow(0 6px 18px rgba(0,0,0,0.6));
-    --wc-shadow:0 20px 60px rgba(0,0,0,0.6),0 0 0 1px rgba(200,121,65,0.15),inset 0 1px 0 rgba(255,255,255,0.04);
+    --wc-shadow:0 20px 60px rgba(0,0,0,0.6),0 0 0 1px rgba(198,109,53,0.15),inset 0 1px 0 rgba(255,255,255,0.04);
   }
   *{box-sizing:border-box;}
   /* ===== Tier 1 Metallic Palette ===== */
@@ -384,7 +384,7 @@ html[data-theme="light"]{
   --input-bg:#e7e3da;
   --tab-bg:rgba(0,0,0,0.03);--card-bg:rgba(0,0,0,0.02);
   --ledger-1:#ffffff;--ledger-2:#f2f0ea;
-  --amount-shadow:0 0 22px rgba(172,90,42,0.14);
+  --amount-shadow:0 0 22px rgba(198,109,53,0.14);
   --logo-shadow:drop-shadow(0 6px 18px rgba(60,40,20,0.18));
 }
 html[data-theme="green"]{
@@ -1108,11 +1108,11 @@ document.getElementById('wc-save').addEventListener('click', function(){
   g.addColorStop(0,'#1a1005');g.addColorStop(0.55,'#0c0703');g.addColorStop(1,'#050302');
   roundRect(ctx,0,0,w,h,22); ctx.fillStyle=g; ctx.fill();
   var bstroke=ctx.createLinearGradient(0,0,w,h);
-  bstroke.addColorStop(0,'#CA7E40');bstroke.addColorStop(0.45,'#AC5A2A');bstroke.addColorStop(1,'#833D1A');
+  bstroke.addColorStop(0,'#F18C41');bstroke.addColorStop(0.45,'#C66D35');bstroke.addColorStop(1,'#8C2C0C');
   ctx.lineWidth=1.5; ctx.strokeStyle=bstroke; ctx.stroke();
-  var copper='#AC5A2A', white='#ffffff', dim='#8a8a8a';
+  var copper='#C66D35', white='#ffffff', dim='#8a8a8a';
   // metallic text gradient helpers (span the text's own box each call)
-  function copperText(x,y,wd,ht){var g=ctx.createLinearGradient(x,y-ht,x+wd,y);g.addColorStop(0,'#CA7E40');g.addColorStop(0.45,'#AC5A2A');g.addColorStop(1,'#833D1A');return g;}
+  function copperText(x,y,wd,ht){var g=ctx.createLinearGradient(x,y-ht,x+wd,y);g.addColorStop(0,'#F18C41');g.addColorStop(0.45,'#C66D35');g.addColorStop(1,'#8C2C0C');return g;}
   function silverText(x,y,wd,ht){var g=ctx.createLinearGradient(x,y-ht,x+wd,y);g.addColorStop(0,'#ffffff');g.addColorStop(0.42,'#c7ccd1');g.addColorStop(0.55,'#7f868c');g.addColorStop(0.7,'#c7ccd1');g.addColorStop(1,'#ffffff');return g;}
   var pad=32;
   // logo
@@ -1130,7 +1130,7 @@ document.getElementById('wc-save').addEventListener('click', function(){
     ctx.fillText('@Tier 1 Financial', pad, 110);
     // divider
     var dg=ctx.createLinearGradient(pad,0,pad+220,0);
-    dg.addColorStop(0,'rgba(200,121,65,0.6)');dg.addColorStop(1,'rgba(200,121,65,0)');
+    dg.addColorStop(0,'rgba(198,109,53,0.6)');dg.addColorStop(1,'rgba(198,109,53,0)');
     ctx.fillStyle=dg; ctx.fillRect(pad,126,w-pad*2,1);
     // stats — 2-col grid, up to 3 rows
     var cells=document.querySelectorAll('#wc-stats .wc-stat');
@@ -1153,7 +1153,7 @@ document.getElementById('wc-save').addEventListener('click', function(){
     });
     // badge (metallic copper)
     var bg=ctx.createLinearGradient(w-pad-84,26,w-pad,50);
-    bg.addColorStop(0,'#CA7E40');bg.addColorStop(0.45,'#AC5A2A');bg.addColorStop(1,'#833D1A');
+    bg.addColorStop(0,'#F18C41');bg.addColorStop(0.45,'#C66D35');bg.addColorStop(1,'#8C2C0C');
     ctx.fillStyle=bg; roundRect(ctx,w-pad-84,26,84,24,6); ctx.fill();
     ctx.fillStyle='#1a0f07'; ctx.font='700 12px "Barlow Condensed",sans-serif'; ctx.textAlign='center';
     ctx.fillText('BIG WIN', w-pad-42, 42); ctx.textAlign='left';
