@@ -43,6 +43,14 @@
     {
       "path": "/api/cron/book-scrub-reminder",
       "schedule": "0 15 * * 5"
+    },
+    {
+      "path": "/api/cron/outbound-send",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/outbound-sync",
+      "schedule": "*/15 * * * *"
     }
   ]
 }
