@@ -34,6 +34,12 @@ const HEADINGS = {
   "kpi-tracker": { width: 478, height: 43 },
   calendar: { width: 396, height: 43 },
   "first-90": { width: 294, height: 43 },
+  "outbound-overview": { width: 594, height: 43 },
+  "outbound-inbox": { width: 222, height: 43 },
+  "outbound-leads": { width: 634, height: 43 },
+  "outbound-campaigns": { width: 434, height: 43 },
+  "outbound-ai-agent": { width: 373, height: 43 },
+  "outbound-manage": { width: 326, height: 43 },
 } as const;
 
 export type PageHeadingSlug = keyof typeof HEADINGS;

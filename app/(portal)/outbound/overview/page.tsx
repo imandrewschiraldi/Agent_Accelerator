@@ -1,13 +1,12 @@
 import { OutboundOverview } from "@/components/portal/outbound/OutboundOverview";
+import { PageHeading } from "@/components/portal/PageHeading";
 
 export const dynamic = "force-dynamic";
 
 export default function OutboundOverviewPage() {
   return (
     <div>
-      <h1 className="font-condensed mb-6 text-2xl font-extrabold tracking-wide text-white uppercase">
-        Outbound Suite
-      </h1>
+      <PageHeading slug="outbound-overview" alt="Outbound Suite" />
       <OutboundOverview />
     </div>
   );
