@@ -54,14 +54,19 @@ export type PageHeadingSlug = keyof typeof HEADINGS;
  * across dark, light and green theme alike — no per-theme variant, since
  * the gradient reads fine against any of this app's three backgrounds.
  *
- * Desktop vertical centering: content starts 8px below main's top (its
- * `pt-2`) and the accent line sits at HEADER_HEIGHT (74px, see Sidebar.tsx),
- * leaving a 66px band above the line. A 26px-tall image centered in that
- * band gets an even 20px margin-top and 20px gap before the line. The
- * wrapper's own `mb-8` below that is clearance AFTER the line — the page's
- * real content (whatever follows PageHeading) starts there, not at the
- * image's own bottom edge, so it needs enough room that it visibly starts
- * below the line instead of butting up against it. */
+ * Desktop vertical centering (measured live in the browser, not derived —
+ * the overlay-card layout's own `pt-2` plus this wrapper's margin stack on
+ * top of the card's own visible top edge, so the two don't net out to a
+ * round number): the card's visible top edge sits 16px above where its
+ * own `pt-2` content box starts, and the copper accent line sits ~67px
+ * below that content box start. A 26px-tall image wants a 16px margin-top
+ * from there — 24px of visible space above the image (16 + 8), 25px of
+ * visible space below it (down to the line) — not the 20px this used to
+ * be, which read as a visibly bigger gap above than below. The wrapper's
+ * own `mb-8` below that is clearance AFTER the line — the page's real
+ * content (whatever follows PageHeading) starts there, not at the image's
+ * own bottom edge, so it needs enough room that it visibly starts below
+ * the line instead of butting up against it. */
 export function PageHeading({
   slug,
   alt,
@@ -77,7 +82,7 @@ export function PageHeading({
   return (
     <div
       className={
-        wrapperClassName ?? "mb-8 mt-3 flex justify-center lg:mt-[20px]"
+        wrapperClassName ?? "mb-8 mt-3 flex justify-center lg:mt-[16px]"
       }
     >
       <Image
