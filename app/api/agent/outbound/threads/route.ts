@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     },
     include: {
       communications: { orderBy: { createdAt: "desc" }, take: 1 },
+      phones: { orderBy: { priority: "asc" }, take: 1 },
     },
     orderBy: [{ lastInboundAt: "desc" }, { lastOutboundAt: "desc" }],
     take: 100,
@@ -31,9 +32,12 @@ export async function GET(req: NextRequest) {
       contactId: c.id,
       firstName: c.firstName,
       lastName: c.lastName,
+      phone: c.phones[0]?.phoneE164 ?? null,
+      state: c.state,
       sentimentTag: c.sentimentTag,
       textingStatus: c.textingStatus,
       aiPaused: c.aiPaused,
+      hasLead: c.leadId !== null,
       lastMessage: c.communications[0] ?? null,
       awaitingReply: Boolean(
         c.lastInboundAt && (!c.lastOutboundAt || c.lastInboundAt > c.lastOutboundAt),

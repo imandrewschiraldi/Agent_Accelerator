@@ -389,7 +389,7 @@ const OUTBOUND_NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/outbound/ai-agent",
-    label: "AI Agent",
+    label: "AI Agents",
     icon: Bot,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
@@ -436,6 +436,7 @@ function NavLeaf({
   collapsed,
   active,
   showDot,
+  badgeCount,
   onNavigate,
 }: {
   href: string;
@@ -444,8 +445,14 @@ function NavLeaf({
   collapsed: boolean;
   active: boolean;
   showDot: boolean;
+  // A small unread-count pill (Inbox's own "3") instead of a plain dot —
+  // only one nav item uses this today, so it's its own prop rather than a
+  // generalized badge system. Takes priority over showDot when both would
+  // otherwise apply to the same leaf.
+  badgeCount?: number;
   onNavigate?: () => void;
 }) {
+  const hasBadge = Boolean(badgeCount && badgeCount > 0);
   return (
     <Link
       href={href}
@@ -461,7 +468,12 @@ function NavLeaf({
     >
       <span className="relative shrink-0">
         <Icon className="h-4.5 w-4.5" />
-        {showDot && collapsed && (
+        {hasBadge && collapsed && (
+          <span className="absolute -top-1.5 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-600 px-0.5 text-[9px] font-bold text-white ring-2 ring-surface">
+            {badgeCount}
+          </span>
+        )}
+        {!hasBadge && showDot && collapsed && (
           <span className="metal-copper-surface absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-surface" />
         )}
       </span>
@@ -470,7 +482,12 @@ function NavLeaf({
           {label}
         </span>
       )}
-      {showDot && !collapsed && (
+      {hasBadge && !collapsed && (
+        <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+          {badgeCount}
+        </span>
+      )}
+      {!hasBadge && showDot && !collapsed && (
         <span className="metal-copper-surface ml-auto h-2 w-2 shrink-0 rounded-full" />
       )}
     </Link>
@@ -797,18 +814,22 @@ function NavLinks({
   collapsed,
   onNavigate,
   chatUnread,
+  outboundInboxUnreadCount,
 }: {
   items: NavItem[];
   pathname: string;
   collapsed: boolean;
   onNavigate?: () => void;
   chatUnread?: boolean;
+  outboundInboxUnreadCount?: number;
 }) {
   return (
     <>
       {items.map((item, index) => {
         const active = isItemActive(pathname, item.href);
         const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
+        const badgeCount =
+          item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
         // A thin divider between sections instead of a text label — only
         // between two items whose section actually differs, so a search
         // filter (or a role hiding a whole section) never leaves a stray
@@ -827,6 +848,7 @@ function NavLinks({
               collapsed={collapsed}
               active={active}
               showDot={showDot}
+              badgeCount={badgeCount}
               onNavigate={onNavigate}
             />
           </div>
@@ -894,6 +916,7 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [chatUnread, setChatUnread] = useState(false);
+  const [outboundInboxUnreadCount, setOutboundInboxUnreadCount] = useState(0);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -923,6 +946,26 @@ export function Sidebar({
     const interval = setInterval(load, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    // Outbound Suite is admin-only (see SuiteToggle's own locked prop) —
+    // no point polling an endpoint every non-admin role gets a 403 from.
+    if (role !== "ADMIN") return;
+    function load() {
+      fetch("/api/agent/outbound/threads")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.threads)
+            setOutboundInboxUnreadCount(
+              data.threads.filter((t: { awaitingReply: boolean }) => t.awaitingReply).length,
+            );
+        })
+        .catch(() => {});
+    }
+    load();
+    const interval = setInterval(load, 30000);
+    return () => clearInterval(interval);
+  }, [role]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -1034,6 +1077,7 @@ export function Sidebar({
               collapsed={false}
               onNavigate={onCloseMobile}
               chatUnread={chatUnread}
+              outboundInboxUnreadCount={outboundInboxUnreadCount}
             />
           </div>
         </nav>
@@ -1153,6 +1197,7 @@ export function Sidebar({
               pathname={pathname}
               collapsed={collapsed}
               chatUnread={chatUnread}
+              outboundInboxUnreadCount={outboundInboxUnreadCount}
             />
           </div>
         </nav>

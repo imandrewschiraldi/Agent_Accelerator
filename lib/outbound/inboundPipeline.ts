@@ -3,6 +3,7 @@ import type { InboundMessage } from "@/lib/outbound/telephony/types";
 import { isOptOutMessage } from "@/lib/outbound/optOutKeywords";
 import { handleOptOut } from "@/lib/outbound/handleOptOut";
 import { labelInboundSentiment } from "@/lib/outbound/ai/labeling";
+import { generateThreadSummary } from "@/lib/outbound/ai/summary";
 import { findOfferedSlots } from "@/lib/outbound/ai/availability";
 import { generateAiReply } from "@/lib/outbound/ai/reply";
 import { queueAiReply, queueAppointmentConfirmation, queueAppointmentReminder } from "@/lib/outbound/queue";
@@ -72,6 +73,25 @@ export async function handleInboundMessage(agentUserId: string, message: Inbound
     return;
   }
 
+  // Thread summary (the Inbox's own "AI summary" banner) is advisory for a
+  // human glancing at the list — regenerated on every inbound message
+  // regardless of aiAutoReplyEnabled/aiPaused below, unlike the sentiment
+  // label and auto-reply, which only run when the AI is actually working
+  // this thread.
+  const history = await db.communication.findMany({
+    where: { contactId: contact.id },
+    orderBy: { createdAt: "asc" },
+    take: 40,
+  });
+  const summary = await generateThreadSummary({
+    beneficiary: contact.beneficiary,
+    productInterest: contact.productInterest,
+    history: history.map((h) => ({ role: h.direction === "OUTBOUND" ? "assistant" : "user", content: h.body })),
+  });
+  if (summary) {
+    await db.contact.update({ where: { id: contact.id }, data: { aiSummary: summary } });
+  }
+
   const settings = await db.outboundAgentSettings.findUnique({ where: { userId: agentUserId } });
   if (!settings?.aiAutoReplyEnabled || contact.aiPaused) return;
 
@@ -82,11 +102,6 @@ export async function handleInboundMessage(agentUserId: string, message: Inbound
   const agentName = agent?.name ?? "";
   const timeZone = getStateTimeZone(contact.state);
 
-  const history = await db.communication.findMany({
-    where: { contactId: contact.id },
-    orderBy: { createdAt: "asc" },
-    take: 40,
-  });
   const offeredSlots = await findOfferedSlots(agentUserId, timeZone);
 
   const result = await generateAiReply({
