@@ -1,17 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
+import { Inter, Michroma, IBM_Plex_Mono } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
 import "./globals.css";
 
-const barlowCondensed = Barlow_Condensed({
+// Both the body font and the "condensed" display font (uppercase nav/
+// button/heading labels, see .font-condensed in globals.css) now load the
+// same Inter family, just under the two variable names every existing
+// call site already reads — Barlow/Barlow Condensed's own narrower,
+// condensed cut is gone, but nothing else (the uppercase/letter-spacing
+// treatment included) changed, since this is a pure typeface swap.
+const barlowCondensed = Inter({
   variable: "--font-barlow-condensed",
   subsets: ["latin"],
   weight: ["400", "600", "700", "800", "900"],
 });
 
-const barlow = Barlow({
+const barlow = Inter({
   variable: "--font-barlow",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
