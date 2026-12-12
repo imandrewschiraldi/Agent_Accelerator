@@ -37,12 +37,18 @@ const ITEM_CLASS =
  * Portaling escapes that; position is computed from the trigger's own
  * getBoundingClientRect() instead of CSS anchoring, and kept in sync on
  * resize while open (the trigger doesn't otherwise move while open).
+ *
+ * `showTour` mirrors AppShell's own role gate (Manager/Agent only) —
+ * useTour() throws without a TourProvider ancestor, which only wraps the
+ * shell when showTour is true, so the Tour item is skipped for Admin
+ * entirely rather than calling the hook and crashing.
  */
 export function ProfileMenu({
   profile,
   name,
   role,
   collapsed,
+  showTour,
   onNavigate,
   menuAlign = "up",
 }: {
@@ -50,6 +56,7 @@ export function ProfileMenu({
   name: string;
   role: Role;
   collapsed: boolean;
+  showTour: boolean;
   onNavigate?: () => void;
   // "up": sidebar footer usage — opens above the trigger, since it sits at
   // the very bottom of the screen with no room below. "down": header usage
@@ -140,7 +147,7 @@ export function ProfileMenu({
         }}
       />
       <SoundMenuItem />
-      <TourMenuItem onClose={close} />
+      {showTour && <TourMenuItem onClose={close} />}
       <div className="my-1 border-t border-border" />
       <button
         type="button"

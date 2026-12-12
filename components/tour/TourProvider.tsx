@@ -106,14 +106,8 @@ export function TourProvider({ role, children }: { role: Role; children: React.R
   // that hasn't (tourCompletedAt still null) gets it started automatically,
   // including an account that skipped out last login — skippedThisSession
   // only suppresses this for the rest of the *current* session.
-  //
-  // Never auto-starts for Admin, though — every existing admin account has
-  // tourCompletedAt still null (the tour never existed for that role until
-  // now), so without this they'd all get an unsolicited full-screen tour on
-  // their next login instead of just gaining the new "Take the Platform
-  // Tour" menu item to reach it when they want it.
   useEffect(() => {
-    if (!hydrated || active || skippedThisSession || steps.length === 0 || role === "ADMIN") return;
+    if (!hydrated || active || skippedThisSession || steps.length === 0) return;
     let cancelled = false;
     fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
@@ -128,7 +122,7 @@ export function TourProvider({ role, children }: { role: Role; children: React.R
     return () => {
       cancelled = true;
     };
-  }, [hydrated, active, skippedThisSession, steps, role]);
+  }, [hydrated, active, skippedThisSession, steps]);
 
   useEffect(() => {
     if (!hydrated) return;
