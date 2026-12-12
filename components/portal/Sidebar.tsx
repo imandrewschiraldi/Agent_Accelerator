@@ -878,7 +878,6 @@ function SidebarFooter({
         name={name}
         role={role}
         collapsed={collapsed}
-        showTour={role !== "ADMIN"}
         onNavigate={onNavigate}
       />
     </div>

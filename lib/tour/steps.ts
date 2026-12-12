@@ -18,12 +18,13 @@ export type TourSection = {
   steps: TourStep[];
 };
 
-// The platform tour — Manager/Agent only, by design: it's shown to no one
-// else, and nothing admin-only is in here at all (not just filtered out per
-// viewer). Every step navigates to the real page and spotlights a real
-// element — nothing here is a mock-up, so a step whose target doesn't exist
-// for a given viewer (a flag-gated page like Vault or Recruiting Radar) is
-// skipped automatically by the tour engine rather than left dangling.
+// The platform tour — every role gets it now, Admin included (see
+// AppShell.tsx; Admin used to be excluded by design, before Outbound Suite
+// and the rest of Admin's own tooling existed). Every step navigates to the
+// real page and spotlights a real element — nothing here is a mock-up, so a
+// step whose target doesn't exist for a given viewer (a flag-gated page like
+// Vault or Recruiting Radar, or anything `roles` excludes the viewer from)
+// is skipped automatically by the tour engine rather than left dangling.
 export const TOUR_SECTIONS: TourSection[] = [
   {
     label: "Getting Started",
@@ -140,6 +141,54 @@ export const TOUR_SECTIONS: TourSection[] = [
     ],
   },
   {
+    label: "Agency Overview",
+    steps: [
+      {
+        id: "agency-dashboard",
+        path: "/agency",
+        selector: 'a[href="/agency"]',
+        title: "Agency Dashboard",
+        body: "The whole agency's production rolled up in one place — the same KPIs and analytics as your own Dashboard, just agency-wide instead of personal.",
+      },
+      {
+        id: "leaderboard",
+        path: "/leaderboard",
+        selector: 'a[href="/leaderboard"]',
+        title: "Leaderboard",
+        body: "Where the agency's top producers stack up — an admin can turn this off agency-wide from here too.",
+      },
+      {
+        id: "calendar",
+        path: "/calendar",
+        selector: 'a[href="/calendar"]',
+        title: "Calendar",
+        body: "Your own appointments plus anything agency-wide — add an event, or switch between Month/Week/Day up top.",
+      },
+      {
+        id: "reports",
+        path: "/reports",
+        selector: 'a[href="/reports"]',
+        title: "Reports",
+        body: "Pull a production report across any date range and export it — the same underlying numbers as Dashboard, in a flat exportable table.",
+      },
+      {
+        id: "recruiting-radar",
+        path: "/admin/recruiting-radar",
+        selector: 'a[href="/admin/recruiting-radar"]',
+        title: "Recruiting Radar",
+        body: "Track recruiting conversations and candidates through each stage, from first contact to licensed.",
+      },
+      {
+        id: "hierarchy",
+        path: "/hierarchy",
+        selector: 'a[href="/hierarchy"]',
+        title: "Hierarchy",
+        body: "The agency's full downline tree — who reports to whom, and each person's comp level.",
+        roles: ["ADMIN", "MANAGER"],
+      },
+    ],
+  },
+  {
     label: "Training",
     steps: [
       {
@@ -148,6 +197,14 @@ export const TOUR_SECTIONS: TourSection[] = [
         selector: 'a[href="/agent/training"]',
         title: "Training",
         body: "Onboarding lessons and ongoing training modules — each module breaks down into chapters, then individual lessons.",
+        roles: ["MANAGER", "AGENT"],
+      },
+      {
+        id: "f90-sop",
+        path: "/f90",
+        selector: 'a[href="/f90"]',
+        title: "First 90 Days",
+        body: "Your day-by-day roadmap for your first 90 days — check off each step as you go, and a certificate unlocks once you've hit the graduation requirements.",
         roles: ["MANAGER", "AGENT"],
       },
     ],
@@ -187,6 +244,14 @@ export const TOUR_SECTIONS: TourSection[] = [
         selector: 'a[href="/agent/dashboard"]',
         title: "Contacts",
         body: "Every lead currently assigned to you, with its status and contact info.",
+        roles: ["MANAGER", "AGENT"],
+      },
+      {
+        id: "agent-vault",
+        path: "/agent/vault",
+        selector: 'a[href="/agent/vault"]',
+        title: "Vault",
+        body: "Fresh leads waiting to be claimed — grab one and it moves straight to your own Contacts.",
         roles: ["MANAGER", "AGENT"],
       },
       {
@@ -248,6 +313,199 @@ export const TOUR_SECTIONS: TourSection[] = [
         title: "Carrier Resources",
         body: "Phone numbers and portal links for every carrier you write with, in one place.",
         roles: ["MANAGER", "AGENT"],
+      },
+    ],
+  },
+  {
+    label: "Admin Tools",
+    steps: [
+      {
+        id: "admin-leads",
+        path: "/admin/leads",
+        selector: 'a[href="/admin/leads"]',
+        title: "Leads",
+        body: "The agency-wide opportunity board, every agent's leads included — drag between pipeline stages, filter, and bulk-assign.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-leads-vault",
+        path: "/admin/leads/vault",
+        selector: 'a[href="/admin/leads/vault"]',
+        title: "Vault",
+        body: "Fresh, unclaimed leads waiting for an agent to grab them — manage what's in here agency-wide.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-lead-vendors",
+        path: "/admin/lead-vendors",
+        selector: 'a[href="/admin/lead-vendors"]',
+        title: "Lead Vendors",
+        body: "The third-party vendors agents can buy leads from on their own Buy Leads page — add or edit one here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "pipeline-stages",
+        path: "/admin/pipeline-stages",
+        selector: 'a[href="/admin/pipeline-stages"]',
+        title: "Pipeline Stages",
+        body: "The columns every agent's Book of Business and Leads boards are built from — add, rename, reorder, or recolor a stage here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "custom-fields",
+        path: "/admin/custom-fields",
+        selector: 'a[href="/admin/custom-fields"]',
+        title: "Custom Fields",
+        body: "Add your own fields to a lead's record, beyond what's built in.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "automations",
+        path: "/admin/automations",
+        selector: 'a[href="/admin/automations"]',
+        title: "Automations",
+        body: "Rules that fire on their own — move a lead to a stage, send a notification, assign an agent — triggered by whatever condition you set.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "tags-lead-types",
+        path: "/admin/agency-options",
+        selector: 'a[href="/admin/agency-options"]',
+        title: "Tags & Lead Types",
+        body: "The tag and lead-type options available everywhere else in the app — manage the list here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-carrier-resources",
+        path: "/admin/carrier-resources",
+        selector: 'a[href="/admin/carrier-resources"]',
+        title: "Carrier Resources",
+        body: "The phone numbers and portal links every agent sees on their own Carrier Resources page — manage the list here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-agents",
+        path: "/admin/agents",
+        selector: 'a[href="/admin/agents"]',
+        title: "Agents",
+        body: "Every agent in the agency — invite a new one, change a role or comp level, or deactivate an account.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "carrier-rates",
+        path: "/admin/carriers",
+        selector: 'a[href="/admin/carriers"]',
+        title: "Carrier Rates",
+        body: "Carrier and product contract levels — what the Commission Calculator and commission imports both pull from.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "commission-import",
+        path: "/admin/commission-import",
+        selector: 'a[href="/admin/commission-import"]',
+        title: "Commission Import",
+        body: "Upload a carrier's commission statement and match it against submitted policies, instead of entering each one by hand.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "compliance",
+        path: "/admin/compliance",
+        selector: 'a[href="/admin/compliance"]',
+        title: "Compliance",
+        body: "Licensing, E&O, and AML renewal dates across every agent — see what's expiring before it lapses.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "quick-links",
+        path: "/admin/quick-links",
+        selector: 'a[href="/admin/quick-links"]',
+        title: "Quick Links",
+        body: "The shortcuts that show up on every agent's own Overview page — manage the list here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-kpi-tracker",
+        path: "/admin/kpi-tracker",
+        selector: 'a[href="/admin/kpi-tracker"]',
+        title: "KPI Tracker",
+        body: "Dials, appointments, presentations, and closes rolled up agency-wide instead of per agent.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-f90",
+        path: "/admin/f90",
+        selector: 'a[href="/admin/f90"]',
+        title: "F90 S.O.P.",
+        body: "See every agent's progress through their First 90 Days roadmap, and edit the roadmap's own content.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "admin-training",
+        path: "/admin/training",
+        selector: 'a[href="/admin/training"]',
+        title: "Training",
+        body: "Build and edit the modules, chapters, and lessons every agent sees on their own Training page.",
+        roles: ["ADMIN"],
+      },
+    ],
+  },
+  {
+    label: "Outbound Suite",
+    steps: [
+      {
+        id: "outbound-suite-intro",
+        path: "/overview",
+        title: "Outbound Suite",
+        body: "A whole second sidebar for text-based outreach, lead by lead or in bulk campaigns — switch to it any time with the Home/Outbound Suite toggle above the search box.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-overview",
+        path: "/outbound/overview",
+        selector: 'a[href="/outbound/overview"]',
+        title: "Overview",
+        body: "Total contacts, active campaigns, replies and appointments in the last 24 hours, and anything the AI handed back to a human — all at a glance.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-inbox",
+        path: "/outbound/inbox",
+        selector: 'a[href="/outbound/inbox"]',
+        title: "Inbox",
+        body: "Every text conversation in one place — filter by Interested/Booked/Neutral/Leads/Needs You, search by name or number, and reply right from the thread. An AI-written summary sits at the top of each conversation so you can catch up in a glance.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-leads",
+        path: "/outbound/leads",
+        selector: 'a[href="/outbound/leads"]',
+        title: "Outbound Leads",
+        body: "Every contact enrolled in outbound texting, with their sentiment and status — this is the pool campaigns and lists pull from.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-campaigns",
+        path: "/outbound/campaigns",
+        selector: 'a[href="/outbound/campaigns"]',
+        title: "Campaigns",
+        body: "Scripted multi-step text sequences — build one, pick a list to run it against, then start or pause it from here.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-ai-agent",
+        path: "/outbound/ai-agent",
+        selector: 'a[href="/outbound/ai-agent"]',
+        title: "AI Agents",
+        body: "Turn on AI auto-reply so replies get handled (and appointments booked) without you typing a word — give it its own instructions and qualifying rules, and it hands a conversation back to a human the moment it's out of its depth.",
+        roles: ["ADMIN"],
+      },
+      {
+        id: "outbound-manage",
+        path: "/outbound/manage",
+        selector: 'a[href="/outbound/manage"]',
+        title: "Manage",
+        body: "Connect Sendblue (the number texts actually send from) and your Google Sheet (for a live-synced lead source) — the two things Outbound Suite needs to actually run.",
+        roles: ["ADMIN"],
       },
     ],
   },

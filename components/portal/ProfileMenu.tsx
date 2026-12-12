@@ -27,11 +27,6 @@ const ITEM_CLASS =
  * straight to the Profile page, so those controls don't need their own
  * separate spots around the shell. Closes on an outside click.
  *
- * `showTour` mirrors AppShell's own role gate (Manager/Agent only) —
- * useTour() throws without a TourProvider ancestor, which only wraps the
- * shell when showTour is true, so the Tour item is skipped for Admin
- * entirely rather than calling the hook and crashing.
- *
  * The dropdown itself portals to document.body instead of rendering
  * in place (same reasoning as Modal.tsx): the collapsed desktop sidebar
  * wraps this trigger in an `overflow-hidden` flex column (added so the
@@ -48,7 +43,6 @@ export function ProfileMenu({
   name,
   role,
   collapsed,
-  showTour,
   onNavigate,
   menuAlign = "up",
 }: {
@@ -56,7 +50,6 @@ export function ProfileMenu({
   name: string;
   role: Role;
   collapsed: boolean;
-  showTour: boolean;
   onNavigate?: () => void;
   // "up": sidebar footer usage — opens above the trigger, since it sits at
   // the very bottom of the screen with no room below. "down": header usage
@@ -147,7 +140,7 @@ export function ProfileMenu({
         }}
       />
       <SoundMenuItem />
-      {showTour && <TourMenuItem onClose={close} />}
+      <TourMenuItem onClose={close} />
       <div className="my-1 border-t border-border" />
       <button
         type="button"

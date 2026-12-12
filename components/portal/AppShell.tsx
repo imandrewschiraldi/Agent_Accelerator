@@ -40,12 +40,6 @@ export function AppShell({
   // needs to open the same drawer Sidebar renders.
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // The guided tour is a Manager/Agent onboarding feature — Admin never
-  // sees it (no header button, no auto-start, no "Take the Platform Tour"
-  // button on their Profile page), not just a filtered-down version of it,
-  // so TourProvider/TourOverlay aren't even mounted for that role.
-  const showTour = role !== "ADMIN";
-
   // The overlay-card page shell — a rounded, shadowed, slightly inset card
   // instead of a full-bleed column, with the sidebar dropping its own
   // border/copper-line to match (see Sidebar.tsx) — used to be an
@@ -174,11 +168,14 @@ export function AppShell({
           {mainContent}
         </div>
       </main>
-      {showTour && <TourOverlay role={role} />}
+      <TourOverlay role={role} />
     </div>
   );
 
   // Wraps the whole shell (not just TourOverlay) so page content — like the
   // "Take the Platform Tour" button on Profile — can also reach useTour().
-  return showTour ? <TourProvider role={role}>{shell}</TourProvider> : shell;
+  // Every role gets the guided tour now, Admin included — see
+  // lib/tour/steps.ts for the admin-only section covering Outbound Suite
+  // and the rest of the admin-only pages.
+  return <TourProvider role={role}>{shell}</TourProvider>;
 }

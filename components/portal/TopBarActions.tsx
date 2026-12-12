@@ -865,7 +865,6 @@ export function TopBarActions({
         name={name}
         role={role}
         collapsed
-        showTour={role !== "ADMIN"}
         menuAlign="down"
       />
     </div>
