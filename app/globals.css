@@ -20,18 +20,16 @@
      (badges, inputs, progress tracks) that are meant to read as raised
      above the card, not sunken below it. Same darkening as --surface. */
   --surface2: #1c1c1c;
-  /* The "New Page Layout" beta's overlay-card page shell wants a clearly
-     different shade from --background, the same way this dark theme's own
-     --surface already reads as a distinct step up from pure black — not
-     the same thing for every theme below, since --surface itself is tuned
-     per-theme for everyday subtle panels, and green mode's version in
-     particular is only ~18% brighter than its background (barely visible
-     at this larger scale) where this theme's is already a solid jump. A
-     dedicated token, used nowhere but that one card, so its sibling blocks
-     below are free to pick their own stronger value without touching
-     --surface everywhere else it's already used. Same value as --surface
-     here since this theme's existing jump is already the right amount. */
-  --overlay-card-surface: #161616;
+  /* The "New Page Layout" beta's overlay-card page shell — the big rounded
+     panel that holds the whole page on desktop (see AppShell.tsx). Used to
+     match --surface (#161616) in a gradient down to pure --background,
+     which read as a flat gray wash across the entire page rather than a
+     deliberate shade — especially once individual cards sit on it at that
+     same #161616. Dropped below --surface instead: this is the near-black
+     "recessed" layer, and --surface-level cards read as the one clearly
+     lighter step on top of it. A dedicated token (not --background itself)
+     since green/light mode want their own jump here, not this value. */
+  --overlay-card-surface: #0a0a0a;
   /* Bumped from 0.08 — at that strength, card outlines and dividers barely
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */

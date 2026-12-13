@@ -163,7 +163,12 @@ export function AppShell({
             // condition as the rest of these. Every other page keeps
             // following the selected theme.
             isF90Route(pathname) && "overlay-card-surface-light",
-            "lg:[@media_not_(display-mode:standalone)]:relative lg:[@media_not_(display-mode:standalone)]:h-full lg:[@media_not_(display-mode:standalone)]:overflow-y-auto lg:[@media_not_(display-mode:standalone)]:rounded-[20px] lg:[@media_not_(display-mode:standalone)]:border lg:[@media_not_(display-mode:standalone)]:border-border lg:[@media_not_(display-mode:standalone)]:bg-[linear-gradient(to_bottom,var(--overlay-card-surface),var(--background))] lg:[@media_not_(display-mode:standalone)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+            // Solid near-black fill, not a gradient down to --background —
+            // a gradient between two close darks just read as a flat gray
+            // wash across the whole page. --overlay-card-surface is now
+            // its own near-black step below --surface, so content cards
+            // sitting on this card read as the one clearly lighter layer.
+            "lg:[@media_not_(display-mode:standalone)]:relative lg:[@media_not_(display-mode:standalone)]:h-full lg:[@media_not_(display-mode:standalone)]:overflow-y-auto lg:[@media_not_(display-mode:standalone)]:rounded-[20px] lg:[@media_not_(display-mode:standalone)]:border lg:[@media_not_(display-mode:standalone)]:border-border lg:[@media_not_(display-mode:standalone)]:bg-[var(--overlay-card-surface)] lg:[@media_not_(display-mode:standalone)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
             // The card's own content inset, though, is skipped on
             // Scripts/Commission Calculator — EmbeddedTool fills flush to
             // the card's edges instead (see CardLayoutProvider above).
