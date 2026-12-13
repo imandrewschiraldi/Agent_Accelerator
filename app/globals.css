@@ -13,12 +13,17 @@
      page itself, rather than a distinct panel sitting on top of it. This
      is a single shared token every card in the app reads from (Card,
      PremiumPanel), so it applies everywhere (Agency Dashboard, Team Chat,
-     Calendar, Training, etc.), not just the personal dashboard. */
-  --surface: #1e1e1e;
+     Calendar, Training, etc.), not just the personal dashboard.
+     Re-tinted from flat neutral #1e1e1e — same luminance (so it stays
+     just as distinct from --background as that fix intended), but a
+     true R=G=B gray read as flatly "gray" next to the black+copper brand
+     palette rather than as a dark panel. A faint warm (copper-direction)
+     cast instead of equal channels fixes that without redarkening. */
+  --surface: #201d1b;
   /* A step above the new --surface — used for nested/secondary elements
      (badges, inputs, progress tracks) that are meant to read as raised
-     above the card, not sunken below it. */
-  --surface2: #242424;
+     above the card, not sunken below it. Same warm re-tint as --surface. */
+  --surface2: #27221f;
   /* The "New Page Layout" beta's overlay-card page shell wants a clearly
      different shade from --background, the same way this dark theme's own
      --surface already reads as a distinct step up from pure black — not
@@ -30,7 +35,7 @@
      below are free to pick their own stronger value without touching
      --surface everywhere else it's already used. Same value as --surface
      here since this theme's existing jump is already the right amount. */
-  --overlay-card-surface: #1e1e1e;
+  --overlay-card-surface: #201d1b;
   /* Bumped from 0.08 — at that strength, card outlines and dividers barely
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */
@@ -51,8 +56,9 @@
      behind it in both themes. A step above --surface2 — an input sitting
      inside a card should read as raised above it, not the same shade.
      Lightened back up alongside --surface/--surface2 above, keeping the
-     same relative step so it still reads as raised, not just lighter. */
-  --input-bg: #2a2a2a;
+     same relative step so it still reads as raised, not just lighter.
+     Same warm re-tint as --surface/--surface2. */
+  --input-bg: #2d2723;
 
   --copper: #c66d35;
   --copper-dim: #7a4a26;

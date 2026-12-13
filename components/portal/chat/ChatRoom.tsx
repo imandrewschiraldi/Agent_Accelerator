@@ -1687,7 +1687,7 @@ export function ChatRoom({
       >
         <aside
           data-tour="chat-channel-list"
-          className="rounded-[10px] border-copper-gradient glow-copper-gradient bg-surface p-3"
+          className="rounded-[10px] border-copper-gradient bg-surface p-3"
         >
           <div className="mb-2 flex items-center justify-between px-1">
             <p className="font-condensed text-[11px] font-extrabold tracking-[0.18em] text-muted uppercase">
@@ -1796,7 +1796,7 @@ export function ChatRoom({
           throwaway scratch route rather than guessed, so the box reaches
           down to the same ~32px bottom margin every other page's content
           ends on instead of stopping well short of it. */}
-      <section className="flex h-[calc(100vh-118px)] min-h-[420px] flex-col rounded-[10px] border-copper-gradient glow-copper-gradient bg-surface">
+      <section className="flex h-[calc(100vh-118px)] min-h-[420px] flex-col rounded-[10px] border-copper-gradient bg-surface">
         {active && (
           <header className="shrink-0 border-b-2 border-copper/25 px-5 py-3">
             <div className="flex items-start justify-between gap-4">
