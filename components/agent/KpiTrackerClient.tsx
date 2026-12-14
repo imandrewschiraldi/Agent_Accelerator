@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { format } from "date-fns";
 import { KpiTrackerPanel } from "@/components/agent/KpiTrackerPanel";
 import { KpiHistoryPanel } from "@/components/agent/KpiHistoryPanel";
@@ -19,6 +20,12 @@ export function KpiTrackerClient() {
           wordmark is horizontally centered, clear of both. Everything
           below it is safely past that band too. */}
       <PageHeading slug="kpi-tracker" alt="KPI Tracker" />
+      <Link
+        href="/overview"
+        className="mb-4 inline-block text-sm text-muted hover:text-foreground"
+      >
+        &larr; Back to Overview
+      </Link>
 
       <div className="mb-6 flex items-center justify-between gap-4 border-b border-border">
         <div className="flex items-center gap-6">
