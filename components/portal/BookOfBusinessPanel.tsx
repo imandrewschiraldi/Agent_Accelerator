@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowUpDown,
   BarChart3,
@@ -11,6 +12,7 @@ import {
   ChevronRight,
   Download,
   Filter,
+  FilePlus2,
   LayoutGrid,
   List as ListIcon,
   MessageSquare,
@@ -1644,8 +1646,19 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </div>
           <Button variant="primary" onClick={() => setShowAddForm(true)}>
             <Plus className="size-4" />
-            {phase === "CLIENT" ? "Submit Policy" : "Add Opportunity"}
+            Add Opportunity
           </Button>
+          {/* A real policy (carrier, premium, line of business) rather than
+              AddOpportunityForm's plain leadType move above — the only path
+              to that today was Overview's own button, so add a matching
+              one here too, same pill styling as Overview's. */}
+          <Link
+            href="/submit-policy?from=book-of-business"
+            className="font-condensed inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-background uppercase transition-opacity hover:opacity-90"
+          >
+            <FilePlus2 className="h-4 w-4" />
+            Submit Policy
+          </Link>
         </div>
       </div>
 
