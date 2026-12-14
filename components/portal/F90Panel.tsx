@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Lock, GraduationCap, Vault, Check, Upload, FileCheck, Power, Download } from "lucide-react";
@@ -166,58 +166,6 @@ function TrainingScheduleStrip({
             <WorksheetLinkPill link={s.link} />
           </div>
         </div>
-      ))}
-    </div>
-  );
-}
-
-// Math.random() is impure and not allowed during render — this derives the
-// same kind of scattered 0..1 jitter from a seed instead, deterministically
-// (pure), which is all confetti placement actually needs.
-function pseudoRandom(seed: number): number {
-  const x = Math.sin(seed * 12.9898) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-function confettiPieces() {
-  return Array.from({ length: 80 }, (_, i) => ({
-    id: i,
-    left: pseudoRandom(i * 1.37) * 100,
-    delay: pseudoRandom(i * 2.91) * 1.2,
-    duration: 2.2 + pseudoRandom(i * 5.19) * 1.8,
-    color: ["var(--copper-metal-hi)", "var(--copper-metal-dk)", "#f5c76b", "#ffffff"][i % 4],
-    size: 6 + pseudoRandom(i * 7.63) * 6,
-  }));
-}
-
-export function Confetti() {
-  const pieces = useMemo(() => confettiPieces(), []);
-  // Purely decorative and never meaningful in the initial server-rendered
-  // HTML — rendering only after mount avoids a hydration mismatch, since
-  // the browser re-serializes the pieces' long floating-point inline
-  // style values (position, size, animation timing) with different
-  // rounding/precision than the server did, which React's hydration diff
-  // otherwise flags even though nothing actually differs visually.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-  if (!mounted) return null;
-  return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-      {pieces.map((p) => (
-        <span
-          key={p.id}
-          className="absolute top-0 block rounded-sm"
-          style={{
-            left: `${p.left}%`,
-            width: p.size,
-            height: p.size * 0.5,
-            background: p.color,
-            animation: `f90-confetti-fall ${p.duration}s ease-in ${p.delay}s 1 forwards`,
-          }}
-        />
       ))}
     </div>
   );

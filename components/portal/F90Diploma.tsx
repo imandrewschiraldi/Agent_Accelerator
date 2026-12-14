@@ -6,7 +6,6 @@ import { Playfair_Display, Pacifico } from "next/font/google";
 import { Lock, GraduationCap, Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { F90_GRADUATION_AP } from "@/lib/f90Content";
-import { Confetti } from "@/components/portal/F90Panel";
 
 const playfair = Playfair_Display({ subsets: ["latin"], weight: ["400", "700", "900"] });
 const pacifico = Pacifico({ subsets: ["latin"], weight: "400" });
@@ -129,21 +128,6 @@ export function F90Diploma({
       </p>
 
       <div className="relative">
-        {unlocked && (
-          <div key={celebrationKey} className="pointer-events-none absolute inset-0 z-20">
-            <Confetti />
-            <div className="absolute inset-0 overflow-hidden rounded-xl">
-              <div
-                className="animate-f90-shimmer absolute top-0 bottom-0 w-1/3"
-                style={{
-                  background:
-                    "linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent)",
-                }}
-              />
-            </div>
-          </div>
-        )}
-
         <div style={{ filter: unlocked ? "none" : "blur(6px) grayscale(0.4) brightness(0.75)" }}>
           <DiplomaFace agentName={agentName} issuedAP={issuedAP} />
         </div>

@@ -1020,17 +1020,6 @@ h4,
 .animate-f90-panel-in {
   animation: f90-panel-in 0.22s ease-out;
 }
-@keyframes f90-confetti-fall {
-  from {
-    transform: translateY(-10vh) rotate(0deg);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(110vh) rotate(540deg);
-    opacity: 0.9;
-  }
-}
-
 .animate-lead-card-next {
   animation: lead-card-slide-from-right 0.16s ease-out;
 }
@@ -1061,22 +1050,10 @@ h4,
     100% 100%;
 }
 
-/* F90 diploma graduation celebration — a diagonal gold-gradient bar
-   sweeping once across the frame, and a crest badge rising into place with
-   a small bounce. Both keyed by a changing React `key` on replay so the
+/* F90 diploma graduation celebration — a crest badge rising into place
+   with a small bounce, keyed by a changing React `key` on replay so the
    animation restarts from its own 0% state instead of being a no-op the
    second time the same element re-renders. */
-@keyframes f90-shimmer-sweep {
-  from {
-    transform: translateX(-120%) skewX(-20deg);
-  }
-  to {
-    transform: translateX(220%) skewX(-20deg);
-  }
-}
-.animate-f90-shimmer {
-  animation: f90-shimmer-sweep 1.6s ease-in-out;
-}
 @keyframes f90-crest-rise {
   0% {
     opacity: 0;
