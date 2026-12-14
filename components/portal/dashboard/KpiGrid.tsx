@@ -39,14 +39,31 @@ function formatKpiValue(format: "currency" | "count" | "percent", value: number 
   return Math.round(value).toLocaleString("en-US");
 }
 
-function DeltaBadge({ value, previousValue }: { value: number | undefined; previousValue: number | undefined }) {
+// Lower is the good direction for these two (money paid back out,
+// distance left to a goal) — every other tile here is the opposite (more
+// premium, more policies, closer to 100% is good).
+const LOWER_IS_BETTER: Partial<Record<PersonalKpiKey, true>> = {
+  chargebackPremium: true,
+  goalRemaining: true,
+};
+
+function DeltaBadge({
+  value,
+  previousValue,
+  lowerIsBetter,
+}: {
+  value: number | undefined;
+  previousValue: number | undefined;
+  lowerIsBetter?: boolean;
+}) {
   if (value === undefined || previousValue === undefined || previousValue === 0) return null;
   const change = ((value - previousValue) / previousValue) * 100;
   if (!Number.isFinite(change) || Math.round(change) === 0) return null;
   const isUp = change > 0;
+  const isGood = lowerIsBetter ? !isUp : isUp;
   const Icon = isUp ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={cn("flex items-center gap-0.5 text-xs font-semibold", isUp ? "text-green-light" : "text-red-light")}>
+    <span className={cn("flex items-center gap-0.5 text-xs font-semibold", isGood ? "text-green-light" : "text-red-light")}>
       <Icon className="h-3.5 w-3.5" />
       {Math.abs(change).toFixed(0)}%
     </span>
@@ -55,12 +72,24 @@ function DeltaBadge({ value, previousValue }: { value: number | undefined; previ
 
 type KpiEntry = { value: number; previousValue?: number; label?: string; format?: "currency" | "count" | "percent" };
 
+// Chargeback Premium is the one tile on this grid where "up" is
+// unambiguously bad (money paid out coming back) — so it's the one case
+// color is earned rather than decorative. Flags only when it's actually
+// worse than the prior period, never as a permanent label color.
+function isElevatedChargeback(kpiKey: PersonalKpiKey, entry: KpiEntry | undefined) {
+  if (kpiKey !== "chargebackPremium") return false;
+  if (entry?.value === undefined || entry?.previousValue === undefined) return false;
+  if (entry.previousValue <= 0) return false;
+  return entry.value > entry.previousValue;
+}
+
 function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiKey; entry: KpiEntry | undefined }) {
   const animated = useCountUp(entry?.value);
   const Icon = KPI_ICONS[kpiKey];
   const meta = PERSONAL_KPI_META[kpiKey];
   const label = entry?.label ?? meta.label;
   const format = entry?.format ?? meta.format;
+  const elevated = isElevatedChargeback(kpiKey, entry);
 
   return (
     <motion.div
@@ -72,10 +101,19 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
     >
       <PremiumPanel className="h-full p-4 transition-colors duration-200 hover:border-copper-dim-gradient">
         <div className="flex items-center justify-between">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border">
-            <Icon className="h-4.5 w-4.5 text-[var(--copper-metal)]" />
+          <div
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-lg border",
+              elevated ? "border-red/40 bg-red/15" : "border-border",
+            )}
+          >
+            <Icon className={cn("h-4.5 w-4.5", elevated ? "text-red-light" : "text-[var(--copper-metal)]")} />
           </div>
-          <DeltaBadge value={entry?.value} previousValue={entry?.previousValue} />
+          <DeltaBadge
+            value={entry?.value}
+            previousValue={entry?.previousValue}
+            lowerIsBetter={LOWER_IS_BETTER[kpiKey]}
+          />
         </div>
         <p className="mt-3 truncate text-[13px] text-muted">{label}</p>
         <p className="mt-0.5 text-[26px] leading-tight font-bold text-white">{formatKpiValue(format, animated)}</p>
