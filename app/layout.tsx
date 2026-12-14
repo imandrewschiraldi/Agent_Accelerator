@@ -1,23 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Michroma, IBM_Plex_Mono } from "next/font/google";
+import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
 import "./globals.css";
 
-// Site-wide type system, replacing Barlow/Barlow Condensed — same two CSS
-// variable names so every existing font-condensed/font-sans call site
-// (buttons, headings, body text everywhere) picks this up with no other
-// changes. Two separate calls, not one reused, since next/font assigns the
-// CSS variable at the call site.
-const interCondensed = Inter({
+const barlowCondensed = Barlow_Condensed({
   variable: "--font-barlow-condensed",
   subsets: ["latin"],
+  weight: ["400", "600", "700", "800", "900"],
 });
 
-const interBody = Inter({
+const barlow = Barlow({
   variable: "--font-barlow",
   subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
 });
 
 // Used only by the boot-animation loader (components/loader/AppLoader.tsx) —
@@ -100,7 +97,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${interCondensed.variable} ${interBody.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first
