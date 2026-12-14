@@ -21,19 +21,18 @@ export type RankCode =
   | "PC"
   | "CH"
   | "JP"
-  | "SP";
+  | "SP"
+  | "MP";
 
 export type RankDef = {
   code: RankCode;
   label: string;
-  /** Display string for the override percentage — a plain number for every
-   *  rank except Senior Partner's "140/145%". */
+  /** Display string for the override percentage — always just the plain
+   *  number (e.g. "140%"). */
   overrideLabel: string;
-  /** The same override as a plain number — Senior Partner's "140/145%"
-   *  uses its lower bound (140), since reaching the upper one still clears
-   *  this rank's own floor. Used to translate an agent's admin-set
-   *  Profile Comp Level (User.compLevel, the same field commissions are
-   *  actually calculated from) into a starting rank — see
+  /** The same override as a plain number. Used to translate an agent's
+   *  admin-set Profile Comp Level (User.compLevel, the same field
+   *  commissions are actually calculated from) into a starting rank — see
    *  rankForCompLevelPercent below. */
   overridePercent: number;
   /** Lower ranks (Associate through Elite Producer) are judged on the
@@ -87,7 +86,7 @@ export const RANK_LADDER: RankDef[] = [
     overridePercent: 100,
     volumeType: "TEAM",
     threshold: 100_000,
-    altPersonalThreshold: 60_000,
+    altPersonalThreshold: 50_000,
     downlineRequirement: { D: 2 },
   },
   {
@@ -97,6 +96,7 @@ export const RANK_LADDER: RankDef[] = [
     overridePercent: 105,
     volumeType: "TEAM",
     threshold: 150_000,
+    altPersonalThreshold: 60_000,
     downlineRequirement: { D: 3 },
   },
   {
@@ -105,7 +105,8 @@ export const RANK_LADDER: RankDef[] = [
     overrideLabel: "110%",
     overridePercent: 110,
     volumeType: "TEAM",
-    threshold: 200_000,
+    threshold: 250_000,
+    altPersonalThreshold: 80_000,
     downlineRequirement: { SD: 1, D: 2 },
   },
   {
@@ -124,7 +125,7 @@ export const RANK_LADDER: RankDef[] = [
     overridePercent: 120,
     volumeType: "TEAM",
     threshold: 500_000,
-    downlineRequirement: { NSD: 1, RSD: 1, SD: 1, D: 1 },
+    downlineRequirement: { EMD: 1, RSD: 1, SD: 1, D: 1 },
   },
   {
     code: "PC",
@@ -133,7 +134,7 @@ export const RANK_LADDER: RankDef[] = [
     overridePercent: 125,
     volumeType: "TEAM",
     threshold: 750_000,
-    downlineRequirement: { EMD: 1, NSD: 1, SD: 1, D: 2 },
+    downlineRequirement: { EMD: 1, RSD: 1, SD: 1, D: 2 },
   },
   {
     code: "CH",
@@ -142,7 +143,7 @@ export const RANK_LADDER: RankDef[] = [
     overridePercent: 130,
     volumeType: "TEAM",
     threshold: 1_250_000,
-    downlineRequirement: { AMB: 1, EMD: 1, SD: 1, D: 5 },
+    downlineRequirement: { AMB: 1, EMD: 1, SD: 1, NSD: 1 },
   },
   {
     code: "JP",
@@ -156,10 +157,19 @@ export const RANK_LADDER: RankDef[] = [
   {
     code: "SP",
     label: "Senior Partner",
-    overrideLabel: "140/145%",
+    overrideLabel: "140%",
     overridePercent: 140,
     volumeType: "TEAM",
-    threshold: 3_000_000,
+    threshold: 2_500_000,
+    downlineRequirement: { AMB: 2, EMD: 3, SD: 2, D: 5 },
+  },
+  {
+    code: "MP",
+    label: "Managing Partner",
+    overrideLabel: "145%",
+    overridePercent: 145,
+    volumeType: "TEAM",
+    threshold: 3_500_000,
     downlineRequirement: { AMB: 3, EMD: 3, SD: 3, D: 5 },
   },
 ];

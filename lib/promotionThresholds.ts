@@ -5,18 +5,18 @@ import { parseCompLevelNumber } from "@/lib/commission";
 import { getFullDownlineIds } from "@/lib/orgTree";
 import { notifyAllAdmins } from "@/lib/adminNotify";
 
-// The agency's full Pinnacle promotional chart, Associate through Senior
-// Partner, as one ordered ladder. The Personal Volume track (Associate
-// through Elite Producer) needs only a monthly personal issued-AP
-// threshold. The Team Volume track (Director and up) needs a monthly team
-// volume threshold (an agent's own monthly issued AP + their FULL
-// downline's, every level) — some rungs also take a personal-volume
+// The agency's full Pinnacle promotional chart, Associate through Managing
+// Partner, as one ordered ladder — kept in sync by hand with RANK_LADDER
+// in lib/promotionRanks.ts (that file's own copy, used by the Promotion
+// card; this one's used for threshold alerting). The Personal Volume track
+// (Associate through Elite Producer) needs only a monthly personal
+// issued-AP threshold. The Team Volume track (Director and up) needs a
+// monthly team volume threshold (an agent's own monthly issued AP + their
+// FULL downline's, every level) — some rungs also take a personal-volume
 // alternative, a downline team-composition quota (counted "at this rank or
 // higher," matched as distinct people per slot, never one person filling
 // more than one slot), and/or special rules unique to that rung (Director's
-// 5-writer minimum and $25K personal-pen cap). Senior Partner's chart entry
-// ("140/145%") is stored as 140 — it's the top of the ladder, so the exact
-// number never matters for alerting since there's no rung above it.
+// 5-writer minimum and $25K personal-pen cap).
 type PersonalVolumeRung = { kind: "PV"; pct: number; label: string; threshold: number };
 type TeamVolumeRung = {
   kind: "TV";
@@ -48,15 +48,16 @@ export const COMP_LADDER: LadderRung[] = [
     personalPenCap: 25000,
     requires: {},
   },
-  { kind: "TV", pct: 100, label: "Sales Director", code: "SD", threshold: 100000, personalVolumeAlt: 60000, requires: { D: 2 } },
-  { kind: "TV", pct: 105, label: "Regional Sales Director", code: "RSD", threshold: 150000, requires: { D: 3 } },
-  { kind: "TV", pct: 110, label: "National Sales Director", code: "NSD", threshold: 200000, requires: { SD: 1, D: 2 } },
+  { kind: "TV", pct: 100, label: "Sales Director", code: "SD", threshold: 100000, personalVolumeAlt: 50000, requires: { D: 2 } },
+  { kind: "TV", pct: 105, label: "Regional Sales Director", code: "RSD", threshold: 150000, personalVolumeAlt: 60000, requires: { D: 3 } },
+  { kind: "TV", pct: 110, label: "National Sales Director", code: "NSD", threshold: 250000, personalVolumeAlt: 80000, requires: { SD: 1, D: 2 } },
   { kind: "TV", pct: 115, label: "Executive Marketing Director", code: "EMD", threshold: 350000, requires: { RSD: 1, SD: 1, D: 2 } },
-  { kind: "TV", pct: 120, label: "Ambassador", code: "AMB", threshold: 500000, requires: { NSD: 1, RSD: 1, SD: 1, D: 1 } },
-  { kind: "TV", pct: 125, label: "Presidential Council", code: "PC", threshold: 750000, requires: { EMD: 1, NSD: 1, SD: 1, D: 2 } },
-  { kind: "TV", pct: 130, label: "Chairman Council", code: "CH", threshold: 1250000, requires: { AMB: 1, EMD: 1, SD: 1, D: 5 } },
+  { kind: "TV", pct: 120, label: "Ambassador", code: "AMB", threshold: 500000, requires: { EMD: 1, RSD: 1, SD: 1, D: 1 } },
+  { kind: "TV", pct: 125, label: "Presidential Council", code: "PC", threshold: 750000, requires: { EMD: 1, RSD: 1, SD: 1, D: 2 } },
+  { kind: "TV", pct: 130, label: "Chairman Council", code: "CH", threshold: 1250000, requires: { AMB: 1, EMD: 1, SD: 1, NSD: 1 } },
   { kind: "TV", pct: 135, label: "Junior Partner", code: "JP", threshold: 2000000, requires: { AMB: 2, EMD: 2, SD: 2, D: 5 } },
-  { kind: "TV", pct: 140, label: "Senior Partner", code: "SP", threshold: 3000000, requires: { AMB: 3, EMD: 3, SD: 3, D: 5 } },
+  { kind: "TV", pct: 140, label: "Senior Partner", code: "SP", threshold: 2500000, requires: { AMB: 2, EMD: 3, SD: 2, D: 5 } },
+  { kind: "TV", pct: 145, label: "Managing Partner", code: "MP", threshold: 3500000, requires: { AMB: 3, EMD: 3, SD: 3, D: 5 } },
 ];
 
 const ALERT_PCTS = [90, 100] as const;
@@ -118,7 +119,7 @@ export async function checkAndAlertPromotionThreshold(userId: string, now: Date 
   if (user.onFreeLeads && differenceInCalendarMonths(now, user.createdAt) < MIN_MONTHS_ACTIVE) return;
 
   const currentIdx = rankIndexForPct(parseCompLevelNumber(user.compLevel));
-  if (currentIdx === -1 || currentIdx === COMP_LADDER.length - 1) return; // unknown level, or already Senior Partner
+  if (currentIdx === -1 || currentIdx === COMP_LADDER.length - 1) return; // unknown level, or already Managing Partner
   const nextRung = COMP_LADDER[currentIdx + 1];
 
   const monthStart = startOfMonth(now);
