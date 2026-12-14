@@ -13,10 +13,15 @@ import { PipelinePhase, PolicyStatus } from "@prisma/client";
 type BulkAction =
   | { action: "setStage"; pipelineStageId: string; lostReason?: string }
   | { action: "delete" }
-  | { action: "setFollowUpAt"; followUpAt: string | null };
+  | { action: "setFollowUpAt"; followUpAt: string | null }
+  | { action: "addTag"; tag: string }
+  | { action: "removeTag"; tag: string }
+  | { action: "createTask"; title: string; dueAt: string | null; description: string };
 
 // The Book of Business list view's bulk action bar (checked rows -> Move
-// to Stage / Delete / Set Follow-Up Date). Unlike the Contacts page's own
+// to Stage / Delete / Set Follow-Up Date / Add Tag / Remove Tag / Create
+// Bulk Task — the last three LEAD-phase only, see handleLeadAction's own
+// comment). Unlike the Contacts page's own
 // bulk route, there's no "select all N matching this filter" mode here —
 // Book of Business already loads its FULL filtered dataset client-side
 // (the Kanban board needs it unbounded), so the list view always has every
@@ -44,6 +49,63 @@ export async function POST(req: NextRequest) {
 }
 
 async function handleLeadAction(agentId: string, ids: string[], action: BulkAction) {
+  // Tags and tasks only exist on Lead (see Contacts' own identical bulk
+  // route, app/api/agent/leads/bulk/route.ts) — Policy has neither concept
+  // at all, so these two only ever run in the LEAD phase; the CLIENT-phase
+  // branch below falls through to "Unknown action" for them, same as it
+  // already does for setStage/delete's own phase mismatches.
+  if (action.action === "addTag" || action.action === "removeTag") {
+    const tag = action.tag?.trim();
+    if (!tag) return NextResponse.json({ error: "Tag is required" }, { status: 400 });
+    const leads = await db.lead.findMany({
+      where: { id: { in: ids }, assignedAgentId: agentId },
+      select: { id: true, tags: true },
+    });
+    await db.$transaction(
+      leads.map((lead) =>
+        db.lead.update({
+          where: { id: lead.id },
+          data: {
+            tags:
+              action.action === "addTag"
+                ? Array.from(new Set([...lead.tags, tag]))
+                : lead.tags.filter((t) => t !== tag),
+          },
+        }),
+      ),
+    );
+    if (action.action === "addTag") {
+      const { colorForTagName } = await import("@/app/api/agent/tag-colors/route");
+      await db.tagColor.upsert({
+        where: { name: tag },
+        update: {},
+        create: { name: tag, color: colorForTagName(tag) },
+      });
+    }
+    return NextResponse.json({ updated: leads.length });
+  }
+
+  if (action.action === "createTask") {
+    const title = action.title?.trim();
+    if (!title) return NextResponse.json({ error: "Task title is required" }, { status: 400 });
+    const leads = await db.lead.findMany({
+      where: { id: { in: ids }, assignedAgentId: agentId },
+      select: { id: true },
+    });
+    const dueAt = action.dueAt ? new Date(action.dueAt) : null;
+    await db.leadTask.createMany({
+      data: leads.map((lead) => ({
+        leadId: lead.id,
+        title,
+        description: action.description?.trim() || null,
+        dueAt,
+        assignedToId: agentId,
+        createdById: agentId,
+      })),
+    });
+    return NextResponse.json({ created: leads.length });
+  }
+
   if (action.action === "delete") {
     // Same restriction as the Contacts page's own bulk delete — only
     // leads this agent imported themselves, silently skipping the rest

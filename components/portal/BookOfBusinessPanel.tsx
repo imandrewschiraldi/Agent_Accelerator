@@ -49,6 +49,7 @@ import {
   type BookOfBusinessPhase,
 } from "@/lib/bookOfBusinessFieldPrefs";
 import { AddOpportunityForm } from "@/components/portal/AddOpportunityForm";
+import { BulkTaskModal } from "@/components/agent/contacts/ContactsPage";
 import { BookAppointmentForm } from "@/components/portal/BookAppointmentForm";
 import {
   PolicySubmitForm,
@@ -996,6 +997,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
   // selects every id already in sortedLeads/sortedPolicies below.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActing, setBulkActing] = useState(false);
+  const [bulkTaskPrompt, setBulkTaskPrompt] = useState(false);
   // Set instead of ever patching a Lead straight to a "Sold" stage — see
   // isSoldStage below.
   const [soldLeadPrompt, setSoldLeadPrompt] = useState<OpportunityLead | null>(
@@ -1843,6 +1845,44 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
               Set Follow-Up Date
             </Button>
           )}
+          {/* Tags and tasks only exist on Lead, not Policy (see the bulk
+              route's own comment) — same phase split as Set Follow-Up Date
+              above, just the other phase. Matches Contacts' own bulk bar
+              exactly, including reusing its BulkTaskModal. */}
+          {phase === "LEAD" && (
+            <>
+              <Button
+                variant="ghost"
+                className="text-xs"
+                disabled={bulkActing}
+                onClick={() => {
+                  const tag = window.prompt("Tag to add:");
+                  if (tag) bulkAction({ action: "addTag", tag });
+                }}
+              >
+                Add Tag
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-xs"
+                disabled={bulkActing}
+                onClick={() => {
+                  const tag = window.prompt("Tag to remove:");
+                  if (tag) bulkAction({ action: "removeTag", tag });
+                }}
+              >
+                Remove Tag
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-xs"
+                disabled={bulkActing}
+                onClick={() => setBulkTaskPrompt(true)}
+              >
+                Create Bulk Task
+              </Button>
+            </>
+          )}
           <Button
             variant="ghost"
             className="!text-red-light text-xs"
@@ -2417,6 +2457,16 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
             </div>
           </div>
         </Modal>
+      )}
+
+      {bulkTaskPrompt && (
+        <BulkTaskModal
+          onClose={() => setBulkTaskPrompt(false)}
+          onCreate={(title, dueAt, description) => {
+            bulkAction({ action: "createTask", title, dueAt, description });
+            setBulkTaskPrompt(false);
+          }}
+        />
       )}
 
       {showManageFields && (

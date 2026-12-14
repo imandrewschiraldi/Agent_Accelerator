@@ -1348,7 +1348,7 @@ function ManageSmartListsModal({
   );
 }
 
-function BulkTaskModal({
+export function BulkTaskModal({
   onClose,
   onCreate,
 }: {
