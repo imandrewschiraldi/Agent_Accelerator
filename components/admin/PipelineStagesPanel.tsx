@@ -523,7 +523,7 @@ export function PipelineStagesPanel() {
         <PhaseColumn
           phase="LEAD"
           title="Lead Stages"
-          description="Shared by My Leads, the Vault, and every lead pipeline (Mortgage Protection Leads, Final Expense Leads, ...)."
+          description="Shared by Contacts, the Vault, and every lead pipeline (Mortgage Protection Leads, Final Expense Leads, ...)."
         />
         <PhaseColumn
           phase="CLIENT"

@@ -179,6 +179,11 @@ model User {
   amlExpiresAt           DateTime?
   npn                    String?
   residentState          String?
+  /// Self-reported contact number — shown inline on the Hierarchy page
+  /// (components/portal/HierarchyPanel.tsx) alongside resident state and
+  /// tenure, so a manager/admin doesn't have to open "View Details" just to
+  /// see it. No format validation: agents enter it however they'd dial it.
+  phone                  String?
   /// IANA zone name (e.g. "America/New_York") — null means "use the
   /// viewer's own browser/device time zone," the original behavior for
   /// everyone until they explicitly set one on Profile.

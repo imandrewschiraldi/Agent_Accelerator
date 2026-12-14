@@ -8,8 +8,9 @@ import { getFullDownlineIds } from "@/lib/orgTree";
  *  everyone; a manager gets their FULL downline (every level, not just
  *  direct reports) — never their own row, so the client naturally renders
  *  their direct reports as the tree's roots. Each node carries its comp
- *  level and this-month submitted/issued production inline, computed in
- *  one batched query rather than one per agent. */
+ *  level, resident state, phone and account-created-at (tenure) alongside
+ *  this-month submitted/issued production inline, computed in one batched
+ *  query rather than one per agent. */
 export async function GET() {
   const guard = await requireAdminOrManager();
   if ("error" in guard) return guard.error;
@@ -19,14 +20,36 @@ export async function GET() {
   const users = isAdmin
     ? await db.user.findMany({
         where: { role: { in: ["ADMIN", "MANAGER", "AGENT"] } },
-        select: { id: true, name: true, email: true, role: true, managerId: true, compLevel: true, active: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          managerId: true,
+          compLevel: true,
+          active: true,
+          residentState: true,
+          phone: true,
+          createdAt: true,
+        },
       })
     : await (async () => {
         const downlineIds = await getFullDownlineIds(guard.session.user.id);
         if (downlineIds.length === 0) return [];
         return db.user.findMany({
           where: { id: { in: downlineIds } },
-          select: { id: true, name: true, email: true, role: true, managerId: true, compLevel: true, active: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            managerId: true,
+            compLevel: true,
+            active: true,
+            residentState: true,
+            phone: true,
+            createdAt: true,
+          },
         });
       })();
 

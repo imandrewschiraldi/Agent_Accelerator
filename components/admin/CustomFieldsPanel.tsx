@@ -325,7 +325,7 @@ export function CustomFieldsPanel() {
       <PhaseColumn
         phase="LEAD"
         title="Lead Fields"
-        description="Extra fields shown on every Lead's detail page, in My Leads and the Vault."
+        description="Extra fields shown on every Lead's detail page, in Contacts and the Vault."
       />
       <PhaseColumn
         phase="CLIENT"

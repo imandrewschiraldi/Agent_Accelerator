@@ -33,6 +33,7 @@ type Profile = {
   compLevel: string | null;
   npn: string | null;
   residentState: string | null;
+  phone: string | null;
   timeZone: string | null;
   demoModeEnabled: boolean;
   licenseExpiresAt: string | null;
@@ -68,6 +69,7 @@ export function ProfilePanel() {
   const [editStates, setEditStates] = useState<string[]>([]);
   const [editNpn, setEditNpn] = useState("");
   const [editResidentState, setEditResidentState] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editTimeZone, setEditTimeZone] = useState("");
   const [savingTimeZone, setSavingTimeZone] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -118,6 +120,7 @@ export function ProfilePanel() {
         setEditStates(data.profile?.licensedStates ?? []);
         setEditNpn(data.profile?.npn ?? "");
         setEditResidentState(data.profile?.residentState ?? "");
+        setEditPhone(data.profile?.phone ?? "");
         setEditTimeZone(data.profile?.timeZone ?? "");
         setEditLicenseExpiresAt(toDateInputValue(data.profile?.licenseExpiresAt));
         setEditEoExpiresAt(toDateInputValue(data.profile?.eoExpiresAt));
@@ -267,6 +270,7 @@ export function ProfilePanel() {
         licensedStates: editStates,
         npn: editNpn,
         residentState: editResidentState,
+        phone: editPhone,
       }),
     });
     setSaving(false);
@@ -553,6 +557,7 @@ export function ProfilePanel() {
         <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-5 sm:grid-cols-4">
           <StatField label="NPN" value={profile.npn} />
           <StatField label="Resident State" value={profile.residentState} />
+          <StatField label="Phone" value={profile.phone} />
           <StatField
             label="Licensed States"
             value={profile.licensedStates.length > 0 ? `${profile.licensedStates.length} states` : null}
@@ -647,6 +652,17 @@ export function ProfilePanel() {
                   </option>
                 ))}
               </Select>
+            </div>
+            <div>
+              <label className="font-condensed mb-1 block text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                Phone
+              </label>
+              <Input
+                type="tel"
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                placeholder="e.g. (555) 123-4567"
+              />
             </div>
           </div>
 

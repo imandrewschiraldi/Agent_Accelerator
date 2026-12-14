@@ -125,7 +125,7 @@ export function LeadDetailPanel({
   navigation,
   basePath = "/agent/leads",
   backHref = "/agent/dashboard",
-  backLabel = "Back to My Leads",
+  backLabel = "Back to Contacts",
   canEdit = false,
   canDelete = false,
 }: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { formatDistanceToNowStrict } from "date-fns";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -14,8 +15,17 @@ type TreeNode = {
   managerId: string | null;
   compLevel: string | null;
   active: boolean;
+  residentState: string | null;
+  phone: string | null;
+  createdAt: string;
   metrics: { submittedAP: number; submittedCount: number; issuedAP: number; issuedCount: number };
 };
+
+/** "2 years"/"3 months" etc. — how long someone's been with the agency,
+ *  shown inline on their Hierarchy row instead of only on their profile. */
+function formatTenure(createdAt: string): string {
+  return formatDistanceToNowStrict(new Date(createdAt));
+}
 
 type PendingCompRequest = {
   id: string;
@@ -144,6 +154,18 @@ export function HierarchyPanel() {
             <div className="text-sm">
               <p className="text-white">{node.compLevel ?? "—"}</p>
               <p className="text-[11px] text-muted uppercase">Comp Level</p>
+            </div>
+            <div className="text-sm">
+              <p className="text-white">{node.residentState ?? "—"}</p>
+              <p className="text-[11px] text-muted uppercase">State</p>
+            </div>
+            <div className="text-sm">
+              <p className="text-white">{node.phone ?? "—"}</p>
+              <p className="text-[11px] text-muted uppercase">Phone</p>
+            </div>
+            <div className="text-sm">
+              <p className="text-white">{formatTenure(node.createdAt)}</p>
+              <p className="text-[11px] text-muted uppercase">Tenure</p>
             </div>
             <div className="text-sm">
               <p className="text-white">

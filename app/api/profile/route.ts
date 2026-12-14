@@ -20,6 +20,7 @@ export async function GET() {
       compLevel: true,
       npn: true,
       residentState: true,
+      phone: true,
       timeZone: true,
       demoModeEnabled: true,
       licenseExpiresAt: true,
@@ -66,6 +67,7 @@ export async function PATCH(req: NextRequest) {
     licensedStates,
     npn,
     residentState,
+    phone,
     timeZone,
     demoModeEnabled,
     licenseExpiresAt,
@@ -75,6 +77,7 @@ export async function PATCH(req: NextRequest) {
     licensedStates?: string[];
     npn?: string | null;
     residentState?: string | null;
+    phone?: string | null;
     timeZone?: string | null;
     demoModeEnabled?: boolean;
     licenseExpiresAt?: string | null;
@@ -119,6 +122,7 @@ export async function PATCH(req: NextRequest) {
       ...(residentState !== undefined
         ? { residentState: residentState?.trim().toUpperCase() || null }
         : {}),
+      ...(phone !== undefined ? { phone: phone?.trim() || null } : {}),
       ...(timeZone !== undefined ? { timeZone: timeZone || null } : {}),
       ...(demoModeEnabled !== undefined ? { demoModeEnabled } : {}),
       ...(parsedLicense.value !== undefined ? { licenseExpiresAt: parsedLicense.value } : {}),
@@ -135,6 +139,7 @@ export async function PATCH(req: NextRequest) {
       compLevel: true,
       npn: true,
       residentState: true,
+      phone: true,
       timeZone: true,
       demoModeEnabled: true,
       agencyDashboardEnabled: true,
