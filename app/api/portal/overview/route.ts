@@ -5,14 +5,12 @@ import { visibleChannelRoles, ADMIN_MARK_URL, BOT_MARK_URL } from "@/lib/chat";
 import { rangeSince } from "@/lib/dashboardRange";
 import { getAgencySettings } from "@/lib/agencySettings";
 import { resolveOverviewLayout } from "@/lib/overviewWidgets";
-import { getDownlineIds } from "@/lib/hierarchy";
 import { getOverviewTodo } from "@/lib/overviewTodo";
 import { getPromotionStatus } from "@/lib/promotionTracker";
-import {
-  generateDemoPolicies,
-  generateDemoAgencyPolicies,
-} from "@/lib/demoData";
+import { generateDemoPolicies } from "@/lib/demoData";
 import { personalLifeTrackAP } from "@/lib/hallOfFame";
+import { bonusEligibleAP } from "@/lib/carrierBonus";
+import { persistencyCohortWindow, computePersistencyPct } from "@/lib/persistency";
 
 const RECENT_MESSAGES = 5;
 const RECENT_LESSONS = 5;
@@ -28,15 +26,13 @@ export async function GET() {
   );
   const yearStart = rangeSince("ytd")!;
   const monthStart = rangeSince("monthly")!;
-  // Resolved up front (not inside the Promise.all below) since the Agency
-  // track's issued-premium query depends on it.
-  const downlineIds = await getDownlineIds(userId);
+  const persistencyWindow = persistencyCohortWindow();
 
   const [
     visibleChannelIds,
     lessons,
     yearIssuedPolicies,
-    agencyIssued,
+    persistencyCohort,
     settings,
     widgetRows,
     recruitingUser,
@@ -79,15 +75,22 @@ export async function GET() {
         status: "ISSUED",
         issuedAt: { gte: yearStart },
       },
-      select: { annualPremium: true, line: true, issuedAt: true },
+      select: { annualPremium: true, line: true, issuedAt: true, carrier: true },
     }),
+    // The 6-month-seasoned cohort for the Bonus card's persistency rate
+    // (see lib/persistency.ts) — policies issued 6-12 months ago, which
+    // have all had the chance to reach the 6-month mark one way or the
+    // other. Includes CHARGEBACK alongside ISSUED (a still-pending
+    // SUBMITTED app was never part of this cohort), using each policy's
+    // CURRENT status as a proxy for "retained at 6 months" since we don't
+    // track exactly when within its life a policy charged back.
     db.policy.findMany({
       where: {
-        agentId: { in: downlineIds },
-        status: "ISSUED",
-        issuedAt: { gte: yearStart },
+        agentId: userId,
+        status: { in: ["ISSUED", "CHARGEBACK"] },
+        issuedAt: { gte: persistencyWindow.start, lt: persistencyWindow.end },
       },
-      select: { annualPremium: true },
+      select: { status: true },
     }),
     getAgencySettings(),
     db.overviewWidget.findMany({
@@ -145,24 +148,30 @@ export async function GET() {
   let personalAnnuityAP = yearIssuedPolicies
     .filter((p) => p.line === "ANNUITY")
     .reduce((sum, p) => sum + Number(p.annualPremium), 0);
-  let agencyAP = agencyIssued.reduce(
-    (sum, p) => sum + Number(p.annualPremium),
-    0,
-  );
-  // Bonus Volume is a monthly schedule, not calendar-YTD like Hall of
-  // Fame — it resets at the start of every month, so it reads against its
+  // Health has no product of its own to sell yet (see lib/products.ts), so
+  // this reads 0 until the Product catalog gets a Health entry — not a
+  // bug, just nothing has ever been tagged line: HEALTH.
+  let personalHealthAP = yearIssuedPolicies
+    .filter((p) => p.line === "HEALTH")
+    .reduce((sum, p) => sum + Number(p.annualPremium), 0);
+  // Bonus Volume is a monthly schedule, not calendar-YTD like President's
+  // Club — it resets at the start of every month, so it reads against its
   // own monthly-only issued total rather than the year-to-date figure.
+  // Weighted by each policy's carrier (see lib/carrierBonus.ts) — the
+  // agency's own Monthly Producer Bonus chart only counts carriers on its
+  // list, several at less than 100%.
   let monthlyIssuedAP = yearIssuedPolicies
     // issuedAt is nullable in the schema, but every row here already
     // matched `status: "ISSUED"` server-side, so it's always set in
     // practice — the `p.issuedAt &&` guard is just to satisfy the type.
     .filter((p) => p.issuedAt && p.issuedAt >= monthStart)
-    .reduce((sum, p) => sum + Number(p.annualPremium), 0);
+    .reduce((sum, p) => sum + bonusEligibleAP(Number(p.annualPremium), p.carrier), 0);
+  let persistencyPct = computePersistencyPct(persistencyCohort);
 
   // Demo Mode: same per-viewer, read-time-only overlay every other page
   // applies (nothing written back, no other viewer's numbers touched) —
-  // Hall of Fame's three tracks and Bonus Volume all swap to fake
-  // production instead of the viewer's own real (often near-empty) rows.
+  // President's Club's tracks and Bonus Volume all swap to fake production
+  // instead of the viewer's own real (often near-empty) rows.
   if (viewer?.demoModeEnabled) {
     const demoPolicies = generateDemoPolicies();
     const demoIssuedSince = (since: Date) =>
@@ -177,28 +186,17 @@ export async function GET() {
     personalAnnuityAP = demoYearIssued
       .filter((p) => p.product === "Annuities")
       .reduce((sum, p) => sum + p.annualPremium, 0);
+    // Same reason as the real figure above: no demo product maps to
+    // Health yet either.
+    personalHealthAP = 0;
     monthlyIssuedAP = demoIssuedSince(monthStart).reduce(
-      (sum, p) => sum + p.annualPremium,
+      (sum, p) => sum + bonusEligibleAP(p.annualPremium, p.carrier),
       0,
     );
-
-    // The Agency track reads as the whole agency, not just this viewer's
-    // downline, same "reads as one thriving agency" approach the Agency
-    // Dashboard's own Demo Mode overlay already uses — fake production for
-    // every other active agent, generated fresh (not stored) same as the
-    // viewer's own.
-    const otherAgents = await db.user.findMany({
-      where: { active: true, id: { not: userId } },
-      select: { id: true, name: true, profileImageUrl: true },
-    });
-    const demoAgencyPolicies = generateDemoAgencyPolicies(otherAgents);
-    const demoAgencyYearIssued = demoAgencyPolicies.filter(
-      (p) => p.status === "ISSUED" && p.issuedAt && p.issuedAt >= yearStart,
-    );
-    agencyAP =
-      personalLifeAP +
-      personalAnnuityAP +
-      demoAgencyYearIssued.reduce((sum, p) => sum + p.annualPremium, 0);
+    // A representative "doing great" figure rather than a fully modeled
+    // fake 6-12-month cohort — Demo Mode is a sales/onboarding showcase,
+    // not a test of the persistency math itself.
+    persistencyPct = 92;
   }
 
   return NextResponse.json({
@@ -252,9 +250,9 @@ export async function GET() {
         issuedAP: personalLifeTrackAP(personalLifeAP, personalAnnuityAP),
         targetAP: Number(settings.hallOfFameTargetAP),
       },
-      agency: {
-        issuedAP: agencyAP,
-        targetAP: Number(settings.hallOfFameAgencyTargetAP),
+      health: {
+        issuedAP: personalHealthAP,
+        targetAP: Number(settings.hallOfFameHealthTargetAP),
       },
       annuity: {
         issuedAP: personalAnnuityAP,
@@ -263,6 +261,7 @@ export async function GET() {
     },
     bonusVolume: {
       issuedAP: monthlyIssuedAP,
+      persistencyPct,
     },
     promotion,
     layout,

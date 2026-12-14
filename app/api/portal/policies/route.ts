@@ -111,7 +111,8 @@ export async function POST(req: NextRequest) {
     status?: PolicyStatus;
     carrierPlanId?: string;
   };
-  const resolvedLine: PolicyLine = line === "ANNUITY" ? "ANNUITY" : "LIFE";
+  const resolvedLine: PolicyLine =
+    line === "ANNUITY" ? "ANNUITY" : line === "HEALTH" ? "HEALTH" : "LIFE";
 
   let parsedEffectiveDate: Date | null = null;
   if (effectiveDate) {

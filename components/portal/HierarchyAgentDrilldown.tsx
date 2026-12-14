@@ -12,7 +12,7 @@ type Deal = {
   clientName: string;
   carrier: string;
   product: string | null;
-  line: "LIFE" | "ANNUITY";
+  line: "LIFE" | "ANNUITY" | "HEALTH";
   annualPremium: string;
   status: "SUBMITTED" | "ISSUED" | "CHARGEBACK";
   submittedAt: string;

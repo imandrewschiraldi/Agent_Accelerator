@@ -119,10 +119,10 @@ type OverviewData = {
   todo: OverviewTodo | null;
   hallOfFame: {
     personal: { issuedAP: number; targetAP: number };
-    agency: { issuedAP: number; targetAP: number };
+    health: { issuedAP: number; targetAP: number };
     annuity: { issuedAP: number; targetAP: number };
   };
-  bonusVolume: { issuedAP: number };
+  bonusVolume: { issuedAP: number; persistencyPct: number | null };
   promotion: PromotionStatus;
   layout: LayoutWidget[];
 };
@@ -141,12 +141,17 @@ function WidgetContent({
       return (
         <HallOfFameCard
           personal={data.hallOfFame.personal}
-          agency={data.hallOfFame.agency}
+          health={data.hallOfFame.health}
           annuity={data.hallOfFame.annuity}
         />
       );
     case "bonusVolume":
-      return <BonusVolumeCard issuedAP={data.bonusVolume.issuedAP} />;
+      return (
+        <BonusVolumeCard
+          issuedAP={data.bonusVolume.issuedAP}
+          persistencyPct={data.bonusVolume.persistencyPct}
+        />
+      );
     case "promotion":
       return <PromotionCard promotion={data.promotion} />;
     case "goals":

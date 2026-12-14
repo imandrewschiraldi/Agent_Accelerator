@@ -15,12 +15,13 @@ const STATUS_LABELS: Record<PolicyStatus, string> = {
   CHARGEBACK: "Chargeback",
 };
 
-const POLICY_LINES = ["LIFE", "ANNUITY"] as const;
+const POLICY_LINES = ["LIFE", "ANNUITY", "HEALTH"] as const;
 export type PolicyLine = (typeof POLICY_LINES)[number];
 
 const LINE_LABELS: Record<PolicyLine, string> = {
   LIFE: "Life",
   ANNUITY: "Annuity",
+  HEALTH: "Health",
 };
 
 export type SubmittedPolicy = {

@@ -20,11 +20,11 @@ const TRACKS: { key: keyof HallOfFameProps; label: string; explain: string }[] =
     explain:
       "Your personal issued premium in Life for the calendar year. Once you've written $200K of Life yourself, 10% of your personal Annuity premium counts too.",
   },
-  { key: "agency", label: "Agency", explain: "Issued premium across you and your downline, all lines, for the calendar year." },
+  { key: "health", label: "Health", explain: "Your personal issued premium in Health for the calendar year." },
   { key: "annuity", label: "Annuity", explain: "Your personal issued premium in Annuities for the calendar year." },
 ];
 
-type HallOfFameProps = { personal: Track; agency: Track; annuity: Track };
+type HallOfFameProps = { personal: Track; health: Track; annuity: Track };
 
 function TrackRow({ label, explain, issuedAP, targetAP, first }: Track & { label: string; explain: string; first: boolean }) {
   const pct = targetAP > 0 ? Math.min(100, (issuedAP / targetAP) * 100) : 0;
@@ -54,8 +54,8 @@ function TrackRow({ label, explain, issuedAP, targetAP, first }: Track & { label
   );
 }
 
-export function HallOfFameCard({ personal, agency, annuity }: HallOfFameProps) {
-  const data = { personal, agency, annuity };
+export function HallOfFameCard({ personal, health, annuity }: HallOfFameProps) {
+  const data = { personal, health, annuity };
 
   return (
     <Card data-tour="hall-of-fame-card" className="flex h-full flex-col p-5">

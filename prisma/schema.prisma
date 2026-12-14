@@ -71,6 +71,7 @@ enum PolicyStatus {
 enum PolicyLine {
   LIFE
   ANNUITY
+  HEALTH
 }
 
 enum RecruitStatus {
@@ -989,10 +990,12 @@ model Policy {
   state                   String?
   carrier                 String
   product                 String?
-  /// Life vs Annuity — drives which Hall of Fame track (Personal/Annuity)
-  /// a sale counts toward. Defaults to LIFE since that's the vast majority
-  /// of existing and new business; set explicitly on the submit form when
-  /// the product sold is an annuity.
+  /// Life vs Annuity vs Health — drives which President's Club track
+  /// (Personal/Health/Annuity) a sale counts toward. Defaults to LIFE
+  /// since that's the vast majority of existing and new business; set
+  /// explicitly on the submit form when the product sold is an annuity
+  /// or (once the Product catalog has a Health entry — see lib/products.ts)
+  /// a health product.
   line                    PolicyLine     @default(LIFE)
   /// Which Client pipeline this policy belongs to (Mortgage Protection
   /// Client, Annuity Client, etc.) — a separate field from `line` above
@@ -1796,13 +1799,17 @@ model AgencySettings {
   /// non-admin; an admin can always still reach and re-enable it.
   leaderboardEnabled        Boolean               @default(true)
   leaderboardAllTimeEnabled Boolean               @default(false)
-  /// The Overview page's Hall of Fame card targets, one per track —
-  /// Personal (life-only, personally issued), Agency (all lines, you +
-  /// your downline), Annuity (annuity-only, personally issued). Matches
-  /// the org's published Hall of Fame categories. Admin-adjustable without
-  /// a code deploy, same reasoning as leaderboardAllTimeEnabled.
+  /// The Overview page's President's Club card targets, one per track —
+  /// Personal (life-only, personally issued, plus the 10% annuity
+  /// crossover above $200K life — see lib/hallOfFame.ts), Health
+  /// (health-only, personally issued), Annuity (annuity-only, personally
+  /// issued). Matches the org's published President's Club categories.
+  /// Confirmed directly with the agency, same as the bonus schedule in
+  /// lib/bonusTiers.ts — change only on an explicit instruction to update
+  /// the real thresholds, not as a guess. Not actually admin-editable yet
+  /// despite the name (no settings UI exists for these three fields).
   hallOfFameTargetAP        Decimal               @default(400000) @db.Decimal(12, 2)
-  hallOfFameAgencyTargetAP  Decimal               @default(10000000) @db.Decimal(12, 2)
+  hallOfFameHealthTargetAP  Decimal               @default(1000000) @db.Decimal(12, 2)
   hallOfFameAnnuityTargetAP Decimal               @default(2000000) @db.Decimal(12, 2)
   /// The Overview page's "Here's what's new..." subtitle, under the
   /// welcome heading — admin-editable copy and styling instead of fixed
