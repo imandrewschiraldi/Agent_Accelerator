@@ -87,7 +87,11 @@ export function CommandPalette({
   );
 
   const pageMatches = useMemo(() => {
-    if (!trimmed) return [];
+    // With nothing typed yet, list every page this role can see (capped
+    // only once actually searching) — a quick-switcher's whole point is
+    // somewhere to browse to, not a blank box you have to already know
+    // what to type into.
+    if (!trimmed) return visiblePages;
     const q = trimmed.toLowerCase();
     return visiblePages
       .filter((item) => item.label.toLowerCase().includes(q))
@@ -221,47 +225,41 @@ export function CommandPalette({
         </div>
 
         <div className="max-h-[55vh] overflow-y-auto p-2">
-          {!trimmed && (
-            <p className="px-2.5 py-6 text-center text-[13px] text-muted">
-              Start typing to jump to a page, lead, carrier, training lesson, or vendor.
-            </p>
+          {pageMatches.length > 0 && (
+            <div className="mb-1.5">
+              <p className="px-2.5 pb-1 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
+                Pages
+              </p>
+              {pageMatches.map((item) => {
+                const flatIndex = flat.findIndex(
+                  (e) => e.kind === "page" && e.item.href === item.href,
+                );
+                const active = flatIndex === safeActiveIndex;
+                const Icon = item.icon;
+                return (
+                  <button
+                    type="button"
+                    key={item.href}
+                    onMouseEnter={() => setActiveIndex(flatIndex)}
+                    onClick={() => go(item.href)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px]",
+                      active
+                        ? "metal-copper-surface text-black"
+                        : "text-foreground hover:bg-copper-gradient-08",
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {active && <span className="shrink-0 text-xs">↵</span>}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {trimmed.length > 0 && (
             <>
-              {pageMatches.length > 0 && (
-                <div className="mb-1.5">
-                  <p className="px-2.5 pb-1 text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
-                    Pages
-                  </p>
-                  {pageMatches.map((item) => {
-                    const flatIndex = flat.findIndex(
-                      (e) => e.kind === "page" && e.item.href === item.href,
-                    );
-                    const active = flatIndex === safeActiveIndex;
-                    const Icon = item.icon;
-                    return (
-                      <button
-                        type="button"
-                        key={item.href}
-                        onMouseEnter={() => setActiveIndex(flatIndex)}
-                        onClick={() => go(item.href)}
-                        className={cn(
-                          "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px]",
-                          active
-                            ? "metal-copper-surface text-black"
-                            : "text-foreground hover:bg-copper-gradient-08",
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                        {active && <span className="shrink-0 text-xs">↵</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {REMOTE_ORDER.map((type) => {
                 const group = remoteResults.filter((r) => r.type === type);
                 if (group.length === 0) return null;
