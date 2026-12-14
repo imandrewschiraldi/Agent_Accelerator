@@ -6,7 +6,7 @@
 export type OverviewWidgetDef = { id: string; label: string; defaultEnabled?: boolean };
 
 export const OVERVIEW_WIDGET_REGISTRY: OverviewWidgetDef[] = [
-  { id: "hallOfFame", label: "Hall of Fame" },
+  { id: "hallOfFame", label: "President's Club" },
   { id: "bonusVolume", label: "Bonus Volume" },
   { id: "promotion", label: "Promotion" },
   { id: "goals", label: "Goals" },

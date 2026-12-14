@@ -115,7 +115,7 @@ export const TOUR_SECTIONS: TourSection[] = [
         id: "hall-of-fame",
         path: "/overview",
         selector: '[data-tour="hall-of-fame-card"]',
-        title: "Hall of Fame",
+        title: "President's Club",
         body: "Your progress toward this calendar year's issued-premium milestone, updated the moment a policy of yours is marked issued.",
       },
     ],

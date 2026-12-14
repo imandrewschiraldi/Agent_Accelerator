@@ -56,7 +56,7 @@ export function HallOfFameCard({ personal, agency, annuity }: HallOfFameProps) {
     <Card data-tour="hall-of-fame-card" className="flex h-full flex-col p-5">
       <div className="mb-4 flex items-center gap-2 border-b border-border pb-4">
         <Trophy className="h-[18px] w-[18px]" style={{ color: "var(--copper-metal-hi)" }} />
-        <h3 className="font-condensed text-[15.5px] font-extrabold tracking-wide text-white uppercase">Hall of Fame</h3>
+        <h3 className="font-condensed text-[15.5px] font-extrabold tracking-wide text-white uppercase">President&apos;s Club</h3>
       </div>
 
       {TRACKS.map((t, i) => (
