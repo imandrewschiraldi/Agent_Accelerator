@@ -157,14 +157,16 @@ export async function GET() {
   // Bonus Volume is a monthly schedule, not calendar-YTD like President's
   // Club — it resets at the start of every month, so it reads against its
   // own monthly-only issued total rather than the year-to-date figure.
-  // Weighted by each policy's carrier (see lib/carrierBonus.ts) — the
-  // agency's own Monthly Producer Bonus chart only counts carriers on its
-  // list, several at less than 100%.
+  // Life only ("Based on Monthly Issued Paid Life Volume" per the chart —
+  // Health and Annuity production don't earn this bonus at all), weighted
+  // by each policy's carrier (see lib/carrierBonus.ts) — the agency's own
+  // Monthly Producer Bonus chart only counts carriers on its list, several
+  // at less than 100%.
   let monthlyIssuedAP = yearIssuedPolicies
     // issuedAt is nullable in the schema, but every row here already
     // matched `status: "ISSUED"` server-side, so it's always set in
     // practice — the `p.issuedAt &&` guard is just to satisfy the type.
-    .filter((p) => p.issuedAt && p.issuedAt >= monthStart)
+    .filter((p) => p.line === "LIFE" && p.issuedAt && p.issuedAt >= monthStart)
     .reduce((sum, p) => sum + bonusEligibleAP(Number(p.annualPremium), p.carrier), 0);
   let persistencyPct = computePersistencyPct(persistencyCohort);
 
@@ -189,10 +191,9 @@ export async function GET() {
     // Same reason as the real figure above: no demo product maps to
     // Health yet either.
     personalHealthAP = 0;
-    monthlyIssuedAP = demoIssuedSince(monthStart).reduce(
-      (sum, p) => sum + bonusEligibleAP(p.annualPremium, p.carrier),
-      0,
-    );
+    monthlyIssuedAP = demoIssuedSince(monthStart)
+      .filter((p) => p.product !== "Annuities")
+      .reduce((sum, p) => sum + bonusEligibleAP(p.annualPremium, p.carrier), 0);
     // A representative "doing great" figure rather than a fully modeled
     // fake 6-12-month cohort — Demo Mode is a sales/onboarding showcase,
     // not a test of the persistency math itself.
