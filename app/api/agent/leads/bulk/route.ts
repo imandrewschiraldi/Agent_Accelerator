@@ -8,13 +8,15 @@ import { computeVaultAwareStatusUpdate, shouldLogContact } from "@/lib/vault";
 import { getStageTarget, logStageChanges } from "@/lib/pipelineSync";
 import { runStageEnteredAutomations } from "@/lib/automationEngine";
 import type { LeadStatus } from "@/lib/leadStatus";
+import { isLeadType } from "@/lib/leadType";
 
 type BulkAction =
   | { action: "addTag"; tag: string }
   | { action: "removeTag"; tag: string }
   | { action: "delete" }
   | { action: "createTask"; title: string; dueAt: string | null; description: string }
-  | { action: "setStage"; pipelineStageId: string };
+  | { action: "setStage"; pipelineStageId: string }
+  | { action: "setLeadType"; leadType: string };
 
 // Either an explicit set of ids (the normal "N selected" case), or
 // "every contact matching the current Contacts page filters" (the
@@ -170,6 +172,24 @@ export async function POST(req: NextRequest) {
     await runStageEnteredAutomations(action.pipelineStageId, stageChangeRecords);
 
     return NextResponse.json({ updated: leads.length });
+  }
+
+  // Add to Opportunity/Pipeline — the bulk version of the single-contact
+  // "Add Opportunity" flow (AddOpportunityForm/BookOfBusinessPanel), which
+  // only ever does this one lead at a time. Only the native LeadType enum
+  // pipelines, same limitation that form already has — not a custom
+  // AgencyOption pipeline. Clears leadTypeOptionId same as the single-lead
+  // PATCH route does, since a lead reads from one or the other, never both
+  // (see Lead.leadTypeOptionId's own schema doc comment).
+  if (action.action === "setLeadType") {
+    if (!isLeadType(action.leadType)) {
+      return NextResponse.json({ error: "Invalid pipeline" }, { status: 400 });
+    }
+    const result = await db.lead.updateMany({
+      where,
+      data: { leadType: action.leadType, leadTypeOptionId: null },
+    });
+    return NextResponse.json({ updated: result.count });
   }
 
   if (action.action === "createTask") {

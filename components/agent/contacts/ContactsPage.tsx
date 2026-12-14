@@ -42,6 +42,7 @@ import { cn } from "@/lib/cn";
 import { formatPhone, telHref } from "@/lib/formatPhone";
 import { formatDob } from "@/lib/formatDob";
 import { resolveLeadTypeLabel } from "@/lib/agencyOptions";
+import { LEAD_TYPES, LEAD_TYPE_LABELS } from "@/lib/leadType";
 import { SUITABILITY_FIELD_OPTIONS, SUITABILITY_FIELD_VALUES } from "@/lib/suitabilityFieldValues";
 import { AddContactModal } from "./AddContactModal";
 import { ImportModal } from "./ImportModal";
@@ -798,6 +799,24 @@ export function ContactsPage({
               ))}
             </select>
           )}
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              const leadType = e.target.value;
+              e.target.value = "";
+              if (leadType) bulkAction({ action: "setLeadType", leadType });
+            }}
+            className="rounded-md border border-border bg-surface2 px-2 py-1.5 text-xs text-foreground"
+          >
+            <option value="" disabled>
+              Add to Opportunity...
+            </option>
+            {LEAD_TYPES.map((lt) => (
+              <option key={lt} value={lt}>
+                {LEAD_TYPE_LABELS[lt]}
+              </option>
+            ))}
+          </select>
           <Button
             variant="ghost"
             className="!text-red-light text-xs"
