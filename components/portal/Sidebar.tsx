@@ -58,7 +58,7 @@ export const HEADER_HEIGHT = 74;
 
 type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin" | "outbound";
 
-type NavItem = {
+export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
@@ -83,7 +83,7 @@ type NavItem = {
 // instead of one flat list — Team Chat and Training sit right after
 // Overview rather than buried near the bottom, so a new agent lands on
 // training/communication tools immediately below their dashboard.
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   {
     href: "/overview",
     label: "Overview",
@@ -358,7 +358,7 @@ const NAV_ITEMS: NavItem[] = [
 // not a new section among the existing ones. One flat "outbound" section,
 // so no divider ever renders between these (NavLinks only draws one
 // between two items whose section actually differs).
-const OUTBOUND_NAV_ITEMS: NavItem[] = [
+export const OUTBOUND_NAV_ITEMS: NavItem[] = [
   {
     href: "/outbound/overview",
     label: "Overview",
@@ -429,6 +429,35 @@ export type SidebarProfile = {
 };
 type Profile = SidebarProfile;
 
+// Same role/feature-flag gating the sidebar itself applies to NAV_ITEMS/
+// OUTBOUND_NAV_ITEMS below — pulled out so the command palette (CommandPalette.tsx)
+// filters against the exact same rules instead of a second, driftable copy.
+export function filterVisibleItems(
+  items: NavItem[],
+  role: Role,
+  profile: Profile | null,
+): NavItem[] {
+  return items.filter(
+    (item) =>
+      item.roles.includes(role) &&
+      (!item.requiresVault || profile?.hasVaultAccess) &&
+      (!item.requiresAgencyDashboard || profile?.agencyDashboardEnabled) &&
+      // Unlike requiresAgencyDashboard (default-on, admin can withdraw it),
+      // Recruiting Radar is an admin tool by default — ADMIN always sees it
+      // regardless of this flag; it only gates AGENT/MANAGER.
+      (!item.requiresRecruitingRadar ||
+        role === "ADMIN" ||
+        profile?.recruitingRadarEnabled) &&
+      // The Leaderboard master switch is agency-wide (not per-agent, unlike
+      // the two flags above) — ADMIN always keeps the link so they can
+      // reach the page to flip it back on.
+      (!item.requiresLeaderboard ||
+        role === "ADMIN" ||
+        profile?.leaderboardEnabled) &&
+      (!item.requiresF90Enrollment || profile?.f90Enrolled),
+  );
+}
+
 function NavLeaf({
   href,
   label,
@@ -494,8 +523,8 @@ function NavLeaf({
   );
 }
 
-type RemoteResultType = "lead" | "carrier" | "training" | "vendor";
-type RemoteResult = {
+export type RemoteResultType = "lead" | "carrier" | "training" | "vendor";
+export type RemoteResult = {
   type: RemoteResultType;
   id: string;
   title: string;
@@ -503,19 +532,19 @@ type RemoteResult = {
   href: string;
 };
 
-const REMOTE_ICON: Record<RemoteResultType, LucideIcon> = {
+export const REMOTE_ICON: Record<RemoteResultType, LucideIcon> = {
   lead: Users,
   carrier: Landmark,
   training: GraduationCap,
   vendor: ShoppingCart,
 };
-const REMOTE_LABEL: Record<RemoteResultType, string> = {
+export const REMOTE_LABEL: Record<RemoteResultType, string> = {
   lead: "Leads",
   carrier: "Carriers",
   training: "Training",
   vendor: "Lead Vendors",
 };
-const REMOTE_ORDER: RemoteResultType[] = [
+export const REMOTE_ORDER: RemoteResultType[] = [
   "lead",
   "carrier",
   "training",
@@ -541,8 +570,9 @@ function SidebarSearch({
   const [remoteResults, setRemoteResults] = useState<RemoteResult[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // ⌘K/Ctrl+K now opens Ask A.T.L.A.S. instead (see TopBarActions.tsx) —
-  // this box is still reachable by clicking it directly, same as before.
+  // ⌘K/Ctrl+K opens the global command palette instead (CommandPalette.tsx,
+  // which calls this same /api/portal/global-search endpoint) — this inline
+  // box is still here and still reachable by clicking it directly.
 
   // Real cross-platform search (leads/contacts, carriers, training, lead
   // vendors) — debounced so it's not firing on every keystroke. The
@@ -985,25 +1015,7 @@ export function Sidebar({
   const suiteActive: "home" | "outbound" = pathname.startsWith("/outbound") ? "outbound" : "home";
   const activeNavItems = suiteActive === "outbound" ? OUTBOUND_NAV_ITEMS : NAV_ITEMS;
 
-  const items = activeNavItems.filter(
-    (item) =>
-      item.roles.includes(role) &&
-      (!item.requiresVault || profile?.hasVaultAccess) &&
-      (!item.requiresAgencyDashboard || profile?.agencyDashboardEnabled) &&
-      // Unlike requiresAgencyDashboard (default-on, admin can withdraw it),
-      // Recruiting Radar is an admin tool by default — ADMIN always sees it
-      // regardless of this flag; it only gates AGENT/MANAGER.
-      (!item.requiresRecruitingRadar ||
-        role === "ADMIN" ||
-        profile?.recruitingRadarEnabled) &&
-      // The Leaderboard master switch is agency-wide (not per-agent, unlike
-      // the two flags above) — ADMIN always keeps the link so they can
-      // reach the page to flip it back on.
-      (!item.requiresLeaderboard ||
-        role === "ADMIN" ||
-        profile?.leaderboardEnabled) &&
-      (!item.requiresF90Enrollment || profile?.f90Enrolled),
-  );
+  const items = filterVisibleItems(activeNavItems, role, profile);
 
   const query = search.trim().toLowerCase();
   const visibleItems = query

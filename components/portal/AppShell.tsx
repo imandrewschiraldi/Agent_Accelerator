@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar, type SidebarProfile } from "@/components/portal/Sidebar";
+import { CommandPalette } from "@/components/portal/CommandPalette";
 import { PageHeader } from "@/components/portal/PageHeader";
 import { HeaderDivider } from "@/components/portal/HeaderDivider";
 import { TopBarActions } from "@/components/portal/TopBarActions";
@@ -94,6 +95,7 @@ export function AppShell({
     <div className="flex min-h-screen flex-col bg-background lg:flex-row">
       <NotificationToaster />
       <SoundEffects />
+      <CommandPalette role={role} initialProfile={initialSidebarProfile} />
       <Sidebar
         role={role}
         name={name}

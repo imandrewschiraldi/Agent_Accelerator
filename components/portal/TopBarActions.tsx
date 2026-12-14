@@ -63,9 +63,15 @@ type SpeechRecognitionWindow = typeof window & {
 
 /**
  * Ask A.T.L.A.S. — a global assistant drawer, opened from a small floating
- * trigger pill or Cmd/Ctrl+K from anywhere in the app (the shortcut used to
- * focus the sidebar's own nav search instead — see Sidebar.tsx — A.T.L.A.S.
- * owns it now, and the nav search is still reachable by just clicking it).
+ * trigger pill or Cmd/Ctrl+A from anywhere in the app (A.T.L.A.S. for
+ * "Assistant" — deliberately a different key from Cmd/Ctrl+K, which opens
+ * the separate command palette/quick-switcher instead, see
+ * CommandPalette.tsx: one jumps to a page or record, the other has a
+ * conversation, and folding the assistant's voice/streaming UI into the
+ * quick-switcher's result list would tax its fast path for a merge of two
+ * different mental models into one card. Guarded against firing while the
+ * focus is inside a text input/textarea/contenteditable below, so Ctrl/Cmd+A
+ * still means "select all" everywhere someone is actually typing).
  * Not a platform search; this asks Gemini as an open conversation, with a
  * follow-up reusing the thread above it instead of starting over. Scope is
  * broad (not just insurance/underwriting — general work topics too, live-
@@ -228,7 +234,7 @@ function AtlasAssistant({
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
-  // The actual "Hey Atlas"/widget-click wake handler — not Cmd/Ctrl+K,
+  // The actual "Hey Atlas"/widget-click wake handler — not Cmd/Ctrl+A,
   // which just opens the panel to type into. Opens the panel and speaks a
   // time-of-day greeting; speak() itself resumes listening once it's done
   // (see atlasVoice.ts), so no explicit "start listening" call is needed
@@ -239,15 +245,23 @@ function AtlasAssistant({
     atlasVoice.speak(buildWakeGreeting(firstName, timeZone), () => {});
   }
 
-  // Global Cmd/Ctrl+K opens (or focuses, if already open) this panel from
-  // anywhere in the app — takes over the shortcut the sidebar's own nav
-  // search used to own.
+  // Global Cmd/Ctrl+A opens (or focuses, if already open) this panel from
+  // anywhere in the app — Cmd/Ctrl+K is the separate command palette's
+  // shortcut instead (see CommandPalette.tsx). Unlike a plain letter
+  // shortcut, Ctrl/Cmd+A is also the universal "select all" chord, so this
+  // only fires when focus isn't inside something editable — selecting all
+  // the text in a form field (policy submission, chat, anywhere else in the
+  // app) keeps working exactly as every browser expects.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        openPanel();
-      }
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "a") return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isEditable =
+        tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable;
+      if (isEditable) return;
+      e.preventDefault();
+      openPanel();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -540,12 +554,12 @@ function AtlasAssistant({
         type="button"
         onClick={openPanel}
         aria-label="Ask A.T.L.A.S."
-        title="Ask A.T.L.A.S. (⌘K)"
+        title="Ask A.T.L.A.S. (⌘A)"
         className="flex items-center gap-1.5 rounded-full border border-border bg-input-bg px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-copper-dim-gradient hover:text-foreground"
       >
         <Bot className="h-3.5 w-3.5" />
         <span>Ask A.T.L.A.S.</span>
-        <span className="hidden text-[10px] text-muted/70 sm:inline">⌘K</span>
+        <span className="hidden text-[10px] text-muted/70 sm:inline">⌘A</span>
       </button>
 
       {/* Hands-Free Mode: continuous background listening for "Hey Atlas"
@@ -633,7 +647,7 @@ function AtlasAssistant({
             {!hasThread && !loading && !error && (
               <p className="text-muted">
                 Ask about a lead, a carrier&apos;s underwriting rules, or
-                anything else — press ⌘K to come back here from any page.
+                anything else — press ⌘A to come back here from any page.
               </p>
             )}
             {messages.map((m, i) => (
