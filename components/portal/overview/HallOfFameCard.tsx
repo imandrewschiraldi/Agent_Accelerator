@@ -14,9 +14,14 @@ function daysLeftInYear() {
 type Track = { issuedAP: number; targetAP: number };
 
 const TRACKS: { key: keyof HallOfFameProps; label: string; explain: string }[] = [
-  { key: "personal", label: "Personal", explain: "Personal issued premium in Life only for the calendar year." },
+  {
+    key: "personal",
+    label: "Personal",
+    explain:
+      "Your personal issued premium in Life for the calendar year. Once you've written $200K of Life yourself, 10% of your personal Annuity premium counts too.",
+  },
   { key: "agency", label: "Agency", explain: "Issued premium across you and your downline, all lines, for the calendar year." },
-  { key: "annuity", label: "Annuity", explain: "Personal issued premium in Annuities only for the calendar year." },
+  { key: "annuity", label: "Annuity", explain: "Your personal issued premium in Annuities for the calendar year." },
 ];
 
 type HallOfFameProps = { personal: Track; agency: Track; annuity: Track };

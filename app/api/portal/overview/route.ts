@@ -12,6 +12,7 @@ import {
   generateDemoPolicies,
   generateDemoAgencyPolicies,
 } from "@/lib/demoData";
+import { personalLifeTrackAP } from "@/lib/hallOfFame";
 
 const RECENT_MESSAGES = 5;
 const RECENT_LESSONS = 5;
@@ -248,7 +249,7 @@ export async function GET() {
     todo,
     hallOfFame: {
       personal: {
-        issuedAP: personalLifeAP,
+        issuedAP: personalLifeTrackAP(personalLifeAP, personalAnnuityAP),
         targetAP: Number(settings.hallOfFameTargetAP),
       },
       agency: {
