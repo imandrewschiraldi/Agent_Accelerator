@@ -42,9 +42,16 @@ const HEADINGS = {
   "outbound-manage": { width: 326, height: 43 },
   "socials-overview": { width: 361, height: 86 },
   "socials-composer": { width: 457, height: 86 },
+  "socials-calendar": { width: 891, height: 86 },
   "socials-clips": { width: 244, height: 86 },
-  "socials-analytics": { width: 491, height: 86 },
   "socials-connections": { width: 605, height: 86 },
+  "socials-platforms-all": { width: 704, height: 86 },
+  "socials-platforms-instagram": { width: 501, height: 86 },
+  "socials-platforms-facebook": { width: 450, height: 86 },
+  "socials-platforms-linkedin": { width: 406, height: 86 },
+  "socials-platforms-x": { width: 476, height: 86 },
+  "socials-platforms-threads": { width: 396, height: 86 },
+  "socials-platforms-tiktok": { width: 321, height: 86 },
 } as const;
 
 export type PageHeadingSlug = keyof typeof HEADINGS;
