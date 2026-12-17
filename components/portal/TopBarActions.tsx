@@ -831,11 +831,9 @@ export function TopBarActions({
       });
   }, []);
 
-  // Commission Calculator's embedded tool, and Scripts' own native header
-  // (components/agent/scripts/GuidedScriptPage.tsx — Open in New Tab, the
-  // title, New Call and the progress bar, all in one row by request) each
-  // draw their own header controls — this row would just sit on top of
-  // them rather than add anything.
+  // Scripts and Commission Calculator are both iframe-embedded tools, each
+  // with its own Notifications/Sound/Tour/Sign Out equivalents in its own
+  // header — our copy would just sit on top of (and visually block) theirs.
   if (pathname.startsWith("/scripts") || pathname.startsWith("/commission-calculator")) return null;
   // The Vault's own header already has its own PREV/NEXT lead navigation
   // and a bell/avatar-free layout by design — the profile picture,
