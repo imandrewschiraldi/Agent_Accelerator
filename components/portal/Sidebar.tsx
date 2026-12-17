@@ -44,6 +44,10 @@ import {
   Bot,
   Settings,
   Lock,
+  Share2,
+  CalendarClock,
+  Scissors,
+  BarChart3,
   LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -56,7 +60,7 @@ const COLLAPSE_STORAGE_KEY = "portal-sidebar-collapsed";
 // desktop sidebar's own logo row at the same height.
 export const HEADER_HEIGHT = 74;
 
-type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin" | "outbound";
+type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin" | "outbound" | "socials";
 
 export type NavItem = {
   href: string;
@@ -403,6 +407,48 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+// Same standalone-view treatment as OUTBOUND_NAV_ITEMS above, swapped in
+// wholesale by the three-way Home/Outbound Suite/Socials toggle — the
+// personal-brand/social-media operator suite (scheduling, connected
+// platforms, AI clipping, analytics).
+export const SOCIALS_NAV_ITEMS: NavItem[] = [
+  {
+    href: "/socials/overview",
+    label: "Overview",
+    icon: Home,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+  },
+  {
+    href: "/socials/composer",
+    label: "Composer",
+    icon: CalendarClock,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+  },
+  {
+    href: "/socials/clips",
+    label: "Clips",
+    icon: Scissors,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+  },
+  {
+    href: "/socials/analytics",
+    label: "Analytics",
+    icon: BarChart3,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+  },
+  {
+    href: "/socials/connections",
+    label: "Connections",
+    icon: Link2,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+  },
+];
+
 // "/admin/leads" is a strict prefix of "/admin/leads/vault", so a plain
 // startsWith() would light up both nav items whenever Vault is the active
 // page. Leads is active for itself and its all/import/assign children, but
@@ -725,30 +771,39 @@ function SidebarSearch({
   );
 }
 
-// Swaps the entire nav list below it between the normal app and the
-// Outbound Suite — a standalone view per the user's own screenshots, not
-// a section folded into the existing list. Active state is derived from
-// the current path rather than its own persisted toggle state, so it
-// never drifts out of sync with whichever list is actually on screen.
+type SuiteMode = "home" | "outbound" | "socials";
+
+const SUITE_ROUTES: Record<SuiteMode, string> = {
+  home: "/overview",
+  outbound: "/outbound/overview",
+  socials: "/socials/overview",
+};
+
+// Swaps the entire nav list below it between the normal app, the Outbound
+// Suite, and the Socials (personal-brand/social-media) suite — each a
+// standalone view per the user's own screenshots, not a section folded
+// into the existing list. Active state is derived from the current path
+// rather than its own persisted toggle state, so it never drifts out of
+// sync with whichever list is actually on screen.
 function SuiteToggle({
   active,
   collapsed,
   locked,
   onNavigate,
 }: {
-  active: "home" | "outbound";
+  active: SuiteMode;
   collapsed: boolean;
-  // Outbound Suite is admin-only for now — the toggle itself still shows
-  // for every role (so agents/managers know it exists), but its "Outbound
-  // Suite" side is inert for them: no click, a lock icon instead of the
+  // Outbound Suite and Socials are admin-only for now — the toggle itself
+  // still shows both for every role (so agents/managers know they exist),
+  // but they're inert for non-admins: no click, a lock icon instead of the
   // normal active/hover treatment. "Home" is never affected.
   locked: boolean;
   onNavigate?: () => void;
 }) {
   const router = useRouter();
-  function go(mode: "home" | "outbound") {
-    if (mode === "outbound" && locked) return;
-    router.push(mode === "home" ? "/overview" : "/outbound/overview");
+  function go(mode: SuiteMode) {
+    if (mode !== "home" && locked) return;
+    router.push(SUITE_ROUTES[mode]);
     onNavigate?.();
   }
 
@@ -764,7 +819,7 @@ function SuiteToggle({
             "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
             active === "home"
               ? "bg-copper-gradient-12 text-white"
-              : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
+              : "text-copper hover:bg-copper-gradient-08",
           )}
         >
           <Home className="h-4 w-4" />
@@ -781,10 +836,27 @@ function SuiteToggle({
               ? "cursor-not-allowed text-muted/50"
               : active === "outbound"
                 ? "bg-copper-gradient-12 text-white"
-                : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)]",
+                : "text-copper hover:bg-copper-gradient-08",
           )}
         >
           {locked ? <Lock className="h-3.5 w-3.5" /> : <Megaphone className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          title={locked ? "Socials (admin only)" : "Socials"}
+          aria-label="Socials"
+          aria-disabled={locked}
+          onClick={() => go("socials")}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            locked
+              ? "cursor-not-allowed text-muted/50"
+              : active === "socials"
+                ? "bg-copper-gradient-12 text-white"
+                : "text-copper hover:bg-copper-gradient-08",
+          )}
+        >
+          {locked ? <Lock className="h-3.5 w-3.5" /> : <Share2 className="h-4 w-4" />}
         </button>
         <div className="mx-1 mt-1 w-full border-t border-sidebar-divider" />
       </div>
@@ -796,12 +868,14 @@ function SuiteToggle({
   // state uses below in the list — not a solid fill — so the toggle reads
   // as part of this sidebar's visual language rather than a bright,
   // separate control. White (not copper) text on the active segment keeps
-  // the selected label readable against that tint. Matched to the search
-  // box's own footprint (py-1.5 input, zero wrapper padding, 13px text) by
-  // mirroring that same structure here instead of guessing at Tailwind
-  // spacing steps — this toggle's border sits directly against its
-  // buttons' own padding, exactly like the search input's border sits
-  // against its own, so the two produce the same total height.
+  // the selected label readable against that tint; every unselected segment
+  // is plain copper text, not muted gray, so the toggle itself reads as
+  // copper-branded chrome at a glance. Matched to the search box's own
+  // footprint (py-1.5 input, zero wrapper padding, 13px text) by mirroring
+  // that same structure here instead of guessing at Tailwind spacing
+  // steps — this toggle's border sits directly against its buttons' own
+  // padding, exactly like the search input's border sits against its own,
+  // so the two produce the same total height.
   return (
     <div
       data-testid="suite-toggle"
@@ -812,7 +886,7 @@ function SuiteToggle({
         onClick={() => go("home")}
         className={cn(
           "flex-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
-          active === "home" ? "bg-copper-gradient-12 text-white" : "text-muted hover:text-foreground",
+          active === "home" ? "bg-copper-gradient-12 text-white" : "text-copper hover:text-[var(--copper-metal-hi)]",
         )}
       >
         Home
@@ -828,11 +902,28 @@ function SuiteToggle({
             ? "cursor-not-allowed text-muted/50"
             : active === "outbound"
               ? "bg-copper-gradient-12 text-white"
-              : "text-muted hover:text-foreground",
+              : "text-copper hover:text-[var(--copper-metal-hi)]",
         )}
       >
         {locked && <Lock className="h-2.5 w-2.5" />}
         Outbound Suite
+      </button>
+      <button
+        type="button"
+        title={locked ? "Admin only" : undefined}
+        aria-disabled={locked}
+        onClick={() => go("socials")}
+        className={cn(
+          "flex flex-1 items-center justify-center gap-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
+          locked
+            ? "cursor-not-allowed text-muted/50"
+            : active === "socials"
+              ? "bg-copper-gradient-12 text-white"
+              : "text-copper hover:text-[var(--copper-metal-hi)]",
+        )}
+      >
+        {locked && <Lock className="h-2.5 w-2.5" />}
+        Socials
       </button>
     </div>
   );
@@ -1012,8 +1103,13 @@ export function Sidebar({
     });
   }
 
-  const suiteActive: "home" | "outbound" = pathname.startsWith("/outbound") ? "outbound" : "home";
-  const activeNavItems = suiteActive === "outbound" ? OUTBOUND_NAV_ITEMS : NAV_ITEMS;
+  const suiteActive: SuiteMode = pathname.startsWith("/outbound")
+    ? "outbound"
+    : pathname.startsWith("/socials")
+      ? "socials"
+      : "home";
+  const activeNavItems =
+    suiteActive === "outbound" ? OUTBOUND_NAV_ITEMS : suiteActive === "socials" ? SOCIALS_NAV_ITEMS : NAV_ITEMS;
 
   const items = filterVisibleItems(activeNavItems, role, profile);
 
