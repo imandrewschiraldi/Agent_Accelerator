@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, X } from "lucide-react";
+import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ScriptSetupScreen, type ScriptFieldValues } from "./ScriptSetupScreen";
 import { ScriptSectionAccordion } from "./ScriptSectionAccordion";
@@ -29,6 +29,7 @@ export function GuidedScriptPage({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"loading" | "setup" | "script">("loading");
   const [fieldValues, setFieldValues] = useState<ScriptFieldValues | null>(null);
+  const [useLeadPrefill, setUseLeadPrefill] = useState(true);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [openIdByType, setOpenIdByType] = useState<Record<string, string | null>>({});
   const [doneIds, setDoneIds] = useState<Set<string>>(new Set());
@@ -108,6 +109,18 @@ export function GuidedScriptPage({
 
   const dirtyCount = dirtyBlocks.size + dirtySections.size;
 
+  function handleNewCall() {
+    if (doneIds.size > 0 || fieldValues) {
+      const ok = window.confirm("Start a new call? This clears the current client's info and section progress.");
+      if (!ok) return;
+    }
+    setFieldValues(null);
+    setDoneIds(new Set());
+    setOpenIdByType({});
+    setUseLeadPrefill(false);
+    setPhase("setup");
+  }
+
   const diffForReview = useMemo((): {
     blocks: DirtyBlock[];
     sections: DirtySection[];
@@ -182,7 +195,7 @@ export function GuidedScriptPage({
     return (
       <ScriptSetupScreen
         agentName={agentName}
-        lead={lead}
+        lead={useLeadPrefill ? lead : null}
         onContinue={(values) => {
           setFieldValues(values);
           setPhase("script");
@@ -194,6 +207,9 @@ export function GuidedScriptPage({
 
   const activeType: ApiScriptType | undefined = data.scriptTypes.find((t) => t.id === activeKey);
   const openId = activeType ? (openIdByType[activeType.id] ?? activeType.sections[0]?.id ?? null) : null;
+  const progressSections = activeKey !== OBJECTIONS_KEY ? (activeType?.sections ?? []) : [];
+  const progressDone = progressSections.filter((s) => doneIds.has(s.id)).length;
+  const progressPct = progressSections.length > 0 ? Math.round((progressDone / progressSections.length) * 100) : 0;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
@@ -225,20 +241,41 @@ export function GuidedScriptPage({
             Objections
           </button>
         </div>
-        {isAdmin && activeKey !== OBJECTIONS_KEY && (
+        <div className="flex items-center gap-3">
+          {progressSections.length > 0 && (
+            <div className="flex items-center gap-2" title={`${progressDone} of ${progressSections.length} sections done`}>
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-border">
+                <div
+                  className="h-full rounded-full bg-copper transition-[width]"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <span className="font-condensed text-[12px] font-bold tabular-nums text-muted">{progressPct}%</span>
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => setEditMode((v) => !v)}
-            className={`font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors ${
-              editMode
-                ? "border-copper-dim-gradient text-copper"
-                : "border-border text-muted hover:border-copper-dim-gradient hover:text-foreground"
-            }`}
+            onClick={handleNewCall}
+            className="font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:border-copper-dim-gradient hover:text-foreground"
           >
-            {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-            {editMode ? "Exit Edit" : "Edit Script"}
+            <RotateCcw className="h-3.5 w-3.5" />
+            New Call
           </button>
-        )}
+          {isAdmin && activeKey !== OBJECTIONS_KEY && (
+            <button
+              type="button"
+              onClick={() => setEditMode((v) => !v)}
+              className={`font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors ${
+                editMode
+                  ? "border-copper-dim-gradient text-copper"
+                  : "border-border text-muted hover:border-copper-dim-gradient hover:text-foreground"
+              }`}
+            >
+              {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+              {editMode ? "Exit Edit" : "Edit Script"}
+            </button>
+          )}
+        </div>
       </div>
 
       {activeKey === OBJECTIONS_KEY ? (
