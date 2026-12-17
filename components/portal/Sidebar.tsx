@@ -47,9 +47,12 @@ import {
   Share2,
   CalendarClock,
   Scissors,
-  BarChart3,
+  Layers,
   LucideIcon,
 } from "lucide-react";
+import type { IconType } from "react-icons";
+import { SiInstagram, SiFacebook, SiX, SiThreads, SiTiktok } from "react-icons/si";
+import { FaLinkedin } from "react-icons/fa6";
 import { cn } from "@/lib/cn";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
 
@@ -65,9 +68,20 @@ type NavSection = "overview" | "team" | "leads" | "sell" | "ops" | "admin" | "ou
 export type NavItem = {
   href: string;
   label: string;
-  icon: LucideIcon;
+  // Lucide covers every icon this app used before Socials — Socials' own
+  // per-platform items need real brand marks (Instagram, TikTok, etc.),
+  // which Lucide dropped years ago, so those come from react-icons
+  // instead. Both are plain SVG components that take the same className,
+  // so NavLeaf renders either one identically.
+  icon: LucideIcon | IconType;
   roles: Role[];
   section: NavSection;
+  // An uppercase label rendered above this item, whenever it differs from
+  // the previous item's (replacing the plain divider NavLinks otherwise
+  // draws between sections) — Socials' own nav is the first one deep
+  // enough to want labeled groups (Platforms, Content) rather than a bare
+  // line; every other section leaves this unset and keeps the old look.
+  groupLabel?: string;
   requiresVault?: boolean;
   requiresAgencyDashboard?: boolean;
   requiresRecruitingRadar?: boolean;
@@ -410,7 +424,21 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
 // Same standalone-view treatment as OUTBOUND_NAV_ITEMS above, swapped in
 // wholesale by the three-way Home/Outbound Suite/Socials toggle — the
 // personal-brand/social-media operator suite (scheduling, connected
-// platforms, AI clipping, analytics).
+// platforms, AI clipping, analytics). Grouped (Platforms/Content) rather
+// than flat, per the reference layout the user supplied — see groupLabel
+// on NavItem.
+export const SOCIALS_PLATFORM_KEYS = ["instagram", "facebook", "linkedin", "x", "threads", "tiktok"] as const;
+export type SocialsPlatformKey = (typeof SOCIALS_PLATFORM_KEYS)[number];
+
+export const SOCIALS_PLATFORM_META: Record<SocialsPlatformKey, { label: string; icon: IconType; brandColor: string }> = {
+  instagram: { label: "Instagram", icon: SiInstagram, brandColor: "#E1306C" },
+  facebook: { label: "Facebook", icon: SiFacebook, brandColor: "#1877F2" },
+  linkedin: { label: "LinkedIn", icon: FaLinkedin, brandColor: "#0A66C2" },
+  x: { label: "X (Twitter)", icon: SiX, brandColor: "#FFFFFF" },
+  threads: { label: "Threads", icon: SiThreads, brandColor: "#FFFFFF" },
+  tiktok: { label: "TikTok", icon: SiTiktok, brandColor: "#FFFFFF" },
+};
+
 export const SOCIALS_NAV_ITEMS: NavItem[] = [
   {
     href: "/socials/overview",
@@ -420,11 +448,38 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     section: "socials",
   },
   {
+    href: "/socials/platforms/all",
+    label: "All Platforms",
+    icon: Layers,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Platforms",
+  },
+  ...SOCIALS_PLATFORM_KEYS.map(
+    (key): NavItem => ({
+      href: `/socials/platforms/${key}`,
+      label: SOCIALS_PLATFORM_META[key].label,
+      icon: SOCIALS_PLATFORM_META[key].icon,
+      roles: ["ADMIN", "MANAGER", "AGENT"],
+      section: "socials",
+      groupLabel: "Platforms",
+    }),
+  ),
+  {
     href: "/socials/composer",
     label: "Composer",
     icon: CalendarClock,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
+    groupLabel: "Content",
+  },
+  {
+    href: "/socials/calendar",
+    label: "Content Calendar",
+    icon: CalendarDays,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Content",
   },
   {
     href: "/socials/clips",
@@ -432,13 +487,7 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     icon: Scissors,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
-  },
-  {
-    href: "/socials/analytics",
-    label: "Analytics",
-    icon: BarChart3,
-    roles: ["ADMIN", "MANAGER", "AGENT"],
-    section: "socials",
+    groupLabel: "Content",
   },
   {
     href: "/socials/connections",
@@ -516,7 +565,7 @@ function NavLeaf({
 }: {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: LucideIcon | IconType;
   collapsed: boolean;
   active: boolean;
   showDot: boolean;
@@ -788,21 +837,26 @@ const SUITE_ROUTES: Record<SuiteMode, string> = {
 function SuiteToggle({
   active,
   collapsed,
-  locked,
+  outboundLocked,
+  socialsLocked,
   onNavigate,
 }: {
   active: SuiteMode;
   collapsed: boolean;
-  // Outbound Suite and Socials are admin-only for now — the toggle itself
-  // still shows both for every role (so agents/managers know they exist),
-  // but they're inert for non-admins: no click, a lock icon instead of the
-  // normal active/hover treatment. "Home" is never affected.
-  locked: boolean;
+  // Outbound Suite stays admin-only — the toggle itself still shows it for
+  // every role (so agents/managers know it exists), but it's inert for
+  // non-admins: no click, a lock icon instead of the normal active/hover
+  // treatment. Socials is unlocked for every role (it's a personal-brand
+  // tool agents use for themselves, not an admin-only operator console).
+  // "Home" is never locked either way.
+  outboundLocked: boolean;
+  socialsLocked: boolean;
   onNavigate?: () => void;
 }) {
   const router = useRouter();
+  const LOCKED: Record<SuiteMode, boolean> = { home: false, outbound: outboundLocked, socials: socialsLocked };
   function go(mode: SuiteMode) {
-    if (mode !== "home" && locked) return;
+    if (LOCKED[mode]) return;
     router.push(SUITE_ROUTES[mode]);
     onNavigate?.();
   }
@@ -826,37 +880,37 @@ function SuiteToggle({
         </button>
         <button
           type="button"
-          title={locked ? "Outbound Suite (admin only)" : "Outbound Suite"}
+          title={outboundLocked ? "Outbound Suite (admin only)" : "Outbound Suite"}
           aria-label="Outbound Suite"
-          aria-disabled={locked}
+          aria-disabled={outboundLocked}
           onClick={() => go("outbound")}
           className={cn(
             "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
-            locked
+            outboundLocked
               ? "cursor-not-allowed text-muted/50"
               : active === "outbound"
                 ? "bg-copper-gradient-12 text-white"
                 : "text-copper hover:bg-copper-gradient-08",
           )}
         >
-          {locked ? <Lock className="h-3.5 w-3.5" /> : <Megaphone className="h-4 w-4" />}
+          {outboundLocked ? <Lock className="h-3.5 w-3.5" /> : <Megaphone className="h-4 w-4" />}
         </button>
         <button
           type="button"
-          title={locked ? "Socials (admin only)" : "Socials"}
+          title={socialsLocked ? "Socials (admin only)" : "Socials"}
           aria-label="Socials"
-          aria-disabled={locked}
+          aria-disabled={socialsLocked}
           onClick={() => go("socials")}
           className={cn(
             "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
-            locked
+            socialsLocked
               ? "cursor-not-allowed text-muted/50"
               : active === "socials"
                 ? "bg-copper-gradient-12 text-white"
                 : "text-copper hover:bg-copper-gradient-08",
           )}
         >
-          {locked ? <Lock className="h-3.5 w-3.5" /> : <Share2 className="h-4 w-4" />}
+          {socialsLocked ? <Lock className="h-3.5 w-3.5" /> : <Share2 className="h-4 w-4" />}
         </button>
         <div className="mx-1 mt-1 w-full border-t border-sidebar-divider" />
       </div>
@@ -893,36 +947,36 @@ function SuiteToggle({
       </button>
       <button
         type="button"
-        title={locked ? "Admin only" : undefined}
-        aria-disabled={locked}
+        title={outboundLocked ? "Admin only" : undefined}
+        aria-disabled={outboundLocked}
         onClick={() => go("outbound")}
         className={cn(
           "flex flex-1 items-center justify-center gap-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
-          locked
+          outboundLocked
             ? "cursor-not-allowed text-muted/50"
             : active === "outbound"
               ? "bg-copper-gradient-12 text-white"
               : "text-copper hover:text-[var(--copper-metal-hi)]",
         )}
       >
-        {locked && <Lock className="h-2.5 w-2.5" />}
+        {outboundLocked && <Lock className="h-2.5 w-2.5" />}
         Outbound Suite
       </button>
       <button
         type="button"
-        title={locked ? "Admin only" : undefined}
-        aria-disabled={locked}
+        title={socialsLocked ? "Admin only" : undefined}
+        aria-disabled={socialsLocked}
         onClick={() => go("socials")}
         className={cn(
           "flex flex-1 items-center justify-center gap-1 rounded-md py-1 text-[11px] font-semibold transition-colors",
-          locked
+          socialsLocked
             ? "cursor-not-allowed text-muted/50"
             : active === "socials"
               ? "bg-copper-gradient-12 text-white"
               : "text-copper hover:text-[var(--copper-metal-hi)]",
         )}
       >
-        {locked && <Lock className="h-2.5 w-2.5" />}
+        {socialsLocked && <Lock className="h-2.5 w-2.5" />}
         Socials
       </button>
     </div>
@@ -951,16 +1005,23 @@ function NavLinks({
         const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
         const badgeCount =
           item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
-        // A thin divider between sections instead of a text label — only
-        // between two items whose section actually differs, so a search
-        // filter (or a role hiding a whole section) never leaves a stray
-        // line at the top of the list.
-        const showDivider =
-          index > 0 && item.section !== items[index - 1].section;
+        const prevItem = index > 0 ? items[index - 1] : undefined;
+        const groupChanged = item.groupLabel !== prevItem?.groupLabel;
+        // An item with its own groupLabel gets an uppercase header instead
+        // of a plain divider line (Socials' Platforms/Content groups); an
+        // item with none keeps the old plain-divider-on-section-change
+        // look every other suite already has.
+        const showGroupLabel = Boolean(item.groupLabel) && groupChanged;
+        const showDivider = index > 0 && (item.groupLabel ? groupChanged : item.section !== prevItem?.section);
         return (
           <div key={item.href}>
             {showDivider && (
               <div className="mx-1 my-1 border-t border-sidebar-divider" />
+            )}
+            {showGroupLabel && !collapsed && (
+              <div className="mt-2 mb-1 px-3 font-condensed text-[10px] font-bold tracking-[0.14em] text-muted uppercase">
+                {item.groupLabel}
+              </div>
             )}
             <NavLeaf
               href={item.href}
@@ -1177,7 +1238,7 @@ export function Sidebar({
         <div className="metal-copper-line h-0.5 shrink-0" />
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
           <SidebarSearch value={search} onChange={setSearch} navItems={items} />
-          <SuiteToggle active={suiteActive} collapsed={false} locked={role !== "ADMIN"} onNavigate={onCloseMobile} />
+          <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={role !== "ADMIN"} socialsLocked={false} onNavigate={onCloseMobile} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={visibleItems}
@@ -1298,7 +1359,7 @@ export function Sidebar({
               navItems={items}
             />
           )}
-          <SuiteToggle active={suiteActive} collapsed={collapsed} locked={role !== "ADMIN"} />
+          <SuiteToggle active={suiteActive} collapsed={collapsed} outboundLocked={role !== "ADMIN"} socialsLocked={false} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={collapsed ? items : visibleItems}
