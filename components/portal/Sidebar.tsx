@@ -253,9 +253,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/scripts",
     label: "Scripts",
     icon: FileText,
-    // Admins need this too, not just to use the scripts themselves but to
-    // reach the Edit Script mode (see GuidedScriptPage's isAdmin prop) —
-    // there's no other nav path into that page for them otherwise.
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "sell",
   },
