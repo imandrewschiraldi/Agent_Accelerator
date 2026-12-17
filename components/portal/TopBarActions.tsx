@@ -831,7 +831,10 @@ export function TopBarActions({
       });
   }, []);
 
-  if (pathname.startsWith("/scripts") || pathname.startsWith("/commission-calculator")) return null;
+  // Commission Calculator is still the old iframe-embedded tool, with its
+  // own Notifications/Sound/Tour/Sign Out equivalents in its own header —
+  // Scripts was rebuilt as a native page and no longer needs this exclusion.
+  if (pathname.startsWith("/commission-calculator")) return null;
   // The Vault's own header already has its own PREV/NEXT lead navigation
   // and a bell/avatar-free layout by design — the profile picture,
   // notifications, theme toggle, and quick links would just be clutter

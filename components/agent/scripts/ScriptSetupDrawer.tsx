@@ -137,7 +137,12 @@ export function ScriptSetupDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    // `absolute`, not `fixed` — the portal page renders inside the main
+    // content card (see AppShell's rounded "overlay card" panel), and this
+    // should stay confined to that card instead of covering the sidebar
+    // and the whole browser viewport. The card's own `overflow-y-auto` +
+    // border-radius clips this to match its rounded shape automatically.
+    <div className="absolute inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-surface shadow-[0_0_60px_rgba(0,0,0,0.6)]">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-6 py-4">

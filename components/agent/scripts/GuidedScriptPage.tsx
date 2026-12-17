@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ScriptSetupDrawer, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupDrawer";
@@ -209,7 +210,19 @@ export function GuidedScriptPage({
   const progressPct = progressSections.length > 0 ? Math.round((progressDone / progressSections.length) * 100) : 0;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
+    <div data-tour="embedded-tool" className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <Image
+          src="/tier1-logo-holiday.png"
+          alt="Tier 1 Financial"
+          width={120}
+          height={40}
+          className="h-9 w-auto shrink-0"
+        />
+        <h1 className="font-condensed text-xl font-extrabold tracking-wide text-foreground uppercase">
+          Sales Scripts
+        </h1>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {data.scriptTypes.map((t) => (

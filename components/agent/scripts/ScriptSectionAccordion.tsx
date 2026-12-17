@@ -43,7 +43,7 @@ export function ScriptSectionAccordion({
               onClick={() => onOpenChange(section.id)}
               className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
             >
-              <span className="font-condensed flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-background text-xs font-bold text-muted">
+              <span className="metal-copper-text font-condensed min-w-[28px] shrink-0 text-[28px] leading-none font-black">
                 {i + 1}
               </span>
               {editMode ? (
@@ -81,9 +81,7 @@ export function ScriptSectionAccordion({
                     type="button"
                     onClick={() => onMarkDone(section)}
                     className={`font-condensed rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors ${
-                      isDone
-                        ? "btn-metal-green"
-                        : "border-[1.5px] border-border bg-transparent text-muted hover:border-copper-dim-gradient hover:text-foreground"
+                      isDone ? "btn-metal-green" : "btn-metal-copper"
                     }`}
                   >
                     {isDone ? "Complete" : "Mark Done"}
@@ -92,7 +90,7 @@ export function ScriptSectionAccordion({
                     <button
                       type="button"
                       onClick={() => onShowObjections(section.objectionsKey!)}
-                      className="font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-transparent px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:border-copper-dim-gradient hover:text-foreground"
+                      className="btn-metal-red font-condensed inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors"
                     >
                       <CircleHelp className="h-3.5 w-3.5" />
                       Objections
