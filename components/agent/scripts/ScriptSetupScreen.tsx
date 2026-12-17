@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ArrowRight, Search } from "lucide-react";
 
 export type ScriptFieldValues = {
   clientFirstName: string;
@@ -54,29 +53,32 @@ function initials(first: string, last: string) {
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "?";
 }
 
-/** An underlined field, not a boxed input — reserved for the manual-entry
- * fallback below the search, which stays tucked out of sight until an
- * agent actually needs it. */
-function Field({
+/** One line of the fact strip below the opener — a label and a bare
+ * underline input sitting on the same baseline, not a boxed field in a
+ * grid. The strip reads as a row of known facts about the call, the same
+ * way a detail pane lists metadata next to a record, not as a form. */
+function Fact({
   label,
   value,
   onChange,
   placeholder,
+  width = "w-28",
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  width?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-bold tracking-[0.1em] text-muted uppercase">{label}</span>
+    <label className="flex items-baseline gap-2 py-1">
+      <span className="text-[10px] font-bold tracking-[0.1em] text-muted uppercase">{label}</span>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="border-0 border-b-[1.5px] border-border bg-transparent px-0 py-1.5 text-[15px] text-foreground outline-none transition-colors focus:border-copper-dim-gradient"
+        placeholder={placeholder ?? "—"}
+        className={`${width} border-0 border-b border-border bg-transparent px-0 py-0.5 text-[14px] text-foreground outline-none transition-colors focus:border-copper-dim-gradient`}
       />
     </label>
   );
@@ -90,16 +92,16 @@ export function ScriptSetupScreen({
   onSkip: () => void;
 }) {
   const [values, setValues] = useState<ScriptFieldValues>(EMPTY_VALUES);
-  const [manualOpen, setManualOpen] = useState(false);
+  const [fullName, setFullName] = useState("");
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<(ContactSource & { id: string })[]>([]);
   const [searching, setSearching] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    searchRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -131,27 +133,39 @@ export function ScriptSetupScreen({
     setValues((prev) => ({ ...prev, [key]: v }));
   }
 
-  // A picked contact already has everything this screen would otherwise
-  // ask for — go straight into the script with it, the same way landing
-  // here from a contact's own "Open Script" link does.
   function selectContact(contact: ContactSource) {
-    onContinue(fieldsFromContact(contact));
+    const filled = fieldsFromContact(contact);
+    setValues(filled);
+    setFullName([filled.clientFirstName, filled.clientLastName].filter(Boolean).join(" "));
+    setQuery("");
+    setResults([]);
+    setShowResults(false);
+  }
+
+  function handleContinue() {
+    const trimmed = fullName.trim();
+    const [first, ...rest] = trimmed.split(/\s+/).filter(Boolean);
+    onContinue({
+      ...values,
+      clientFirstName: first ?? "",
+      clientLastName: rest.join(" "),
+    });
   }
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-10 py-20">
+    <div className="mx-auto flex min-h-[calc(100vh-7rem)] max-w-2xl flex-col py-14">
       <div className="flex flex-col gap-2">
-        <h1 className="font-condensed text-[32px] leading-none font-extrabold tracking-tight text-foreground uppercase">
+        <h1 className="font-condensed text-[30px] leading-none font-extrabold tracking-tight text-foreground uppercase">
           Who are you calling?
         </h1>
-        <p className="text-[15px] text-muted">Search your contacts, or jump straight into a blank script.</p>
+        <p className="text-[15px] text-muted">Search your contacts, or start the call cold.</p>
       </div>
 
-      <div className="relative">
-        <div className="flex items-center gap-3 rounded-lg border-[1.5px] border-border bg-surface/50 px-4 py-3.5 transition-colors focus-within:border-copper-dim-gradient">
+      <div className="relative mt-8">
+        <div className="flex items-center gap-3 rounded-sm border-[1.5px] border-border bg-surface/50 px-4 py-3.5 transition-colors focus-within:border-copper-dim-gradient">
           <Search className="h-4.5 w-4.5 shrink-0 text-muted" />
           <input
-            ref={inputRef}
+            ref={searchRef}
             type="text"
             value={query}
             onChange={(e) => {
@@ -165,7 +179,7 @@ export function ScriptSetupScreen({
           />
         </div>
         {showResults && query.trim().length >= 2 && (
-          <div className="absolute top-full right-0 left-0 z-10 mt-2 max-h-80 overflow-y-auto rounded-lg border border-border bg-surface shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
+          <div className="absolute top-full right-0 left-0 z-10 mt-2 max-h-80 overflow-y-auto rounded-sm border border-border bg-surface shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
             {searching && <p className="px-4 py-3 text-[13px] text-muted">Searching…</p>}
             {!searching && results.length === 0 && (
               <p className="px-4 py-3 text-[13px] text-muted">No contacts match “{query.trim()}”.</p>
@@ -199,79 +213,56 @@ export function ScriptSetupScreen({
         )}
       </div>
 
-      {!manualOpen && (
-        <div className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setManualOpen(true)}
-            className="font-condensed text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground"
-          >
-            Enter details manually
-          </button>
-          <button
-            type="button"
-            onClick={onSkip}
-            className="font-condensed text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground"
-          >
-            Skip
-          </button>
-        </div>
-      )}
+      <div className="mt-10 flex flex-1 flex-col gap-8">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-bold tracking-[0.14em] text-copper uppercase">Client</span>
+          <input
+            type="text"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Full name"
+            className="border-0 border-b-2 border-border bg-transparent px-0 py-1.5 text-[28px] font-bold text-foreground outline-none transition-colors placeholder:font-normal placeholder:text-muted focus:border-copper-dim-gradient"
+          />
+        </label>
 
-      {manualOpen && (
-        <div className="flex flex-col gap-7 border-t border-border pt-8">
-          <h2 className="text-[11px] font-bold tracking-[0.14em] text-copper uppercase">Client details</h2>
-          <div className="grid grid-cols-1 gap-x-10 gap-y-7 sm:grid-cols-2">
-            <Field
-              label="Client first name"
-              value={values.clientFirstName}
-              onChange={(v) => set("clientFirstName", v)}
-              placeholder="Client's first name"
-            />
-            <Field
-              label="Client last name"
-              value={values.clientLastName}
-              onChange={(v) => set("clientLastName", v)}
-              placeholder="Client's last name"
-            />
-            <Field
-              label="Phone"
-              value={values.phone}
-              onChange={(v) => set("phone", v)}
-              placeholder="(555) 555-5555"
-            />
-            <Field
-              label="Email"
-              value={values.email}
-              onChange={(v) => set("email", v)}
-              placeholder="client@email.com"
-            />
-            <Field label="State" value={values.state} onChange={(v) => set("state", v)} />
-            <Field
-              label="Beneficiary"
-              value={values.beneficiary}
-              onChange={(v) => set("beneficiary", v)}
-              placeholder="Beneficiary's name"
-            />
-            <Field
-              label="Beneficiary relationship"
-              value={values.beneficiaryRelationship}
-              onChange={(v) => set("beneficiaryRelationship", v)}
-              placeholder="Spouse, child, etc."
-            />
-          </div>
-          <div className="flex items-center justify-end gap-5">
-            <button
-              type="button"
-              onClick={onSkip}
-              className="font-condensed text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground"
-            >
-              Skip
-            </button>
-            <Button onClick={() => onContinue(values)}>Continue &rarr;</Button>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-8 border-t border-border pt-6">
+          <Fact label="Phone" value={values.phone} onChange={(v) => set("phone", v)} placeholder="(555) 555-5555" width="w-36" />
+          <Fact label="Email" value={values.email} onChange={(v) => set("email", v)} placeholder="client@email.com" width="w-48" />
+          <Fact label="State" value={values.state} onChange={(v) => set("state", v)} width="w-14" />
+          <Fact
+            label="Beneficiary"
+            value={values.beneficiary}
+            onChange={(v) => set("beneficiary", v)}
+            placeholder="name"
+            width="w-32"
+          />
+          <Fact
+            label="Relationship"
+            value={values.beneficiaryRelationship}
+            onChange={(v) => set("beneficiaryRelationship", v)}
+            placeholder="spouse, child…"
+            width="w-28"
+          />
         </div>
-      )}
+      </div>
+
+      <div className="mt-10 flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onSkip}
+          className="font-condensed self-end text-[12px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:text-foreground"
+        >
+          Skip — I&apos;ll grab it during the call
+        </button>
+        <button
+          type="button"
+          onClick={handleContinue}
+          className="btn-metal-copper font-condensed flex w-full items-center justify-center gap-2 rounded-sm py-5 text-[16px] font-extrabold tracking-[0.1em] uppercase"
+        >
+          Continue
+          <ArrowRight className="h-4.5 w-4.5" />
+        </button>
+      </div>
     </div>
   );
 }
