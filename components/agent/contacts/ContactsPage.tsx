@@ -8,6 +8,7 @@ import {
   MessageSquare,
   ClipboardList,
   Eye,
+  ScrollText,
   Filter,
   ArrowUpDown,
   Columns3,
@@ -903,7 +904,7 @@ export function ContactsPage({
                   </th>
                 );
               })}
-              <th className="w-28 px-4 py-3" />
+              <th className="w-32 px-4 py-3" />
             </tr>
           </thead>
           <tbody>
@@ -990,7 +991,7 @@ export function ContactsPage({
                         (contact.customFieldValues[customColumnFieldId(key)!] ?? "—")}
                     </td>
                   ))}
-                  <td className="w-28 px-4 py-3">
+                  <td className="w-32 px-4 py-3">
                     <div className="flex items-center gap-1 pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100">
                       {/* Call/SMS are disabled for now — shown for layout parity with the
                           reference CRM, but intentionally inert (no dialer/SMS integration
@@ -1001,11 +1002,18 @@ export function ContactsPage({
                       <span title="SMS (coming soon)" aria-disabled="true" className="cursor-not-allowed text-muted opacity-40">
                         <MessageSquare className="h-4 w-4" />
                       </span>
-                      <button type="button" title="Add Task" onClick={() => setDrawerContactId(contact.id)} className="text-muted hover:text-foreground">
+                      <button type="button" title="Client Suitability Sheet" onClick={() => setDrawerContactId(contact.id)} className="text-muted hover:text-foreground">
                         <ClipboardList className="h-4 w-4" />
                       </button>
                       <Link href={`/agent/leads/${contact.id}`} title="View Details" className="text-muted hover:text-foreground">
                         <Eye className="h-4 w-4" />
+                      </Link>
+                      <Link
+                        href={`/scripts?leadId=${contact.id}`}
+                        title="Open Script"
+                        className="text-muted hover:text-foreground"
+                      >
+                        <ScrollText className="h-4 w-4" />
                       </Link>
                     </div>
                   </td>
