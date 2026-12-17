@@ -3,18 +3,21 @@
 import { usePathname } from "next/navigation";
 import { HEADER_HEIGHT } from "@/components/portal/Sidebar";
 
-// Scripts and Commission Calculator each render their own copper line inside
-// the embedded tool's header (so it can scroll away with that iframe's own
-// content — something this outer line fundamentally can't do, since the
-// iframe is cross-origin and its internal scroll isn't observable from
-// here). Showing both would double up the line on those pages. Quoter
-// doesn't have that — its embedded tools are third-party, not Tier 1's own
-// — so it keeps this outer line and starts its own content below it.
-// Also used by TopBarActions, which has the same problem one level up: these
-// pages' embedded tools render their own Notifications/Sound/Tour/Sign Out
-// equivalents in their own header, so our outer copy would sit on top of —
+// Commission Calculator renders its own copper line inside the embedded
+// tool's header (so it can scroll away with that iframe's own content —
+// something this outer line fundamentally can't do, since the iframe is
+// cross-origin and its internal scroll isn't observable from here).
+// Showing both would double up the line on that page. Scripts is native
+// again (see components/agent/scripts/GuidedScriptPage.tsx), using the
+// same PageHeading convention as every other page, so it wants this outer
+// line like any other page now, not its own copy. Quoter doesn't have
+// that — its embedded tools are third-party, not Tier 1's own — so it
+// keeps this outer line and starts its own content below it.
+// Also used by TopBarActions, which has the same problem one level up: this
+// page's embedded tool renders its own Notifications/Sound/Tour/Sign Out
+// equivalents in its own header, so our outer copy would sit on top of —
 // and visually block — the iframe's own controls rather than add anything.
-export const NO_OUTER_LINE_PREFIXES = ["/scripts", "/commission-calculator"];
+export const NO_OUTER_LINE_PREFIXES = ["/commission-calculator"];
 
 // main's own `pt-2` (8px). PageHeader (the mobile top bar) is meant to
 // cancel this out with a matching `-mt-2` so it sits flush at the true

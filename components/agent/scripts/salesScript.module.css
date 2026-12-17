@@ -1,0 +1,847 @@
+/* Ported verbatim (selectors/values) from public/tools/sales-script.html's
+ * own <style> block, so the native rebuild reads as pixel-identical to that
+ * file instead of a Tailwind reinterpretation of it — the thing the
+ * previous rebuild attempt got wrong. Scoped under `.wrap` instead of
+ * `:root`/`body`/`html` (which would leak into the rest of the app), and
+ * keyed off the SAME `data-theme` attribute the app already sets on <html>
+ * (see app/globals.css) instead of the standalone tool's own localStorage
+ * toggle — so this follows the app's existing theme switch for free, no
+ * separate toggle UI needed. Classes keep the source file's exact
+ * (kebab-case) names, referenced from TSX via bracket access
+ * (styles['sec-hdr']) rather than renamed to camelCase, so a future diff
+ * against the source file stays easy to eyeball. */
+
+/* Bare CSS custom properties, no visual styling of its own — used wherever
+ * ported classes need these color variables in scope but `.wrap`'s own
+ * background/padding/font would be wrong, namely ObjectionsModal, which
+ * renders through a React portal to document.body (breaking normal DOM
+ * inheritance from `.wrap` on the page itself). */
+.theme-vars {
+  --bg: #0a0a0a;
+  --surface: #0d0d0d;
+  --surface2: #141414;
+  --border: rgba(255, 255, 255, 0.08);
+  --copper: #ac5a2a;
+  --copper-dim: #ac5a2a;
+  --copper-glow: rgba(200, 121, 65, 0.12);
+  --copper-lite: #ca7e40;
+  --white: #fff;
+  --off: #d0d0d0;
+  --muted: #606060;
+  --green: #27ae60;
+  --red: #c0392b;
+  --amber: #d68910;
+  --blue: #2980b9;
+  --gold: #d4af37;
+  --r: 10px;
+  --copper-metal: #ac5a2a;
+  --copper-metal-hi: #ca7e40;
+  --copper-metal-dk: #833d1a;
+  --green-metal-hi: #79cd9c;
+  --green-metal-dk: #156035;
+  --red-metal-hi: #d8847c;
+  --red-metal-dk: #6a1f18;
+  --blue-metal: #3a70a9;
+  --blue-metal-hi: #85a6ca;
+  --blue-metal-dk: #203e5d;
+  --teal-metal: #20b2aa;
+  --teal-metal-hi: #7fe3df;
+  --teal-metal-dk: #0c4a46;
+  --green-metal: #27ae60;
+  --gold-metal: #d4af37;
+  --gold-metal-hi: #e8d79a;
+  --gold-metal-dk: #6e5a1a;
+  --input-bg: var(--surface);
+  --bar-track: var(--surface2);
+  --mindset-bg: rgba(200, 121, 65, 0.08);
+  --tip-bg: rgba(200, 121, 65, 0.07);
+  --tip-border: rgba(200, 121, 65, 0.2);
+  --subdrop-bg: rgba(200, 121, 65, 0.04);
+  --subdrop-hover: rgba(200, 121, 65, 0.08);
+  --agent-bg: rgba(180, 30, 30, 0.1);
+  --agent-fg: #ff6b6b;
+  --agent-strong: #ff9090;
+  --note-bg: rgba(32, 178, 170, 0.08);
+  --note-fg: #7fdbda;
+  --note-strong: #a8efee;
+  --note-ring: transparent;
+  --cond-bg: #051005;
+  --cond-fg: #ffffff;
+  --cond-strong: #7dff7d;
+  --cond-em: #b2ffb2;
+  --gold-bg: rgba(212, 175, 55, 0.07);
+  --gold-fg: #d4af37;
+  --gold-ring: transparent;
+  --blue-fg: #74b9ff;
+  --blue-strong: #a8d8ff;
+}
+
+/* No background/padding/radius of its own — this renders inside the
+ * AppShell's existing page card (see components/portal/AppShell.tsx),
+ * which already supplies that chrome at the same --overlay-card-surface
+ * value as this file's own --bg (dark/light/green alike), so a second
+ * card here would either double up invisibly or, if the two ever drift
+ * apart, visibly nest one rounded card inside another. */
+.wrap {
+  composes: theme-vars;
+  color: var(--off);
+  font-family: "Barlow", sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+:global(html[data-theme="light"]) .theme-vars {
+  --bg: #e3e3e1;
+  --surface: #ffffff;
+  --surface2: #f2f0ea;
+  --border: rgba(0, 0, 0, 0.18);
+  --white: #2a2622;
+  --off: #2a2622;
+  --muted: #746f67;
+  --input-bg: #e7e3da;
+  --bar-track: rgba(0, 0, 0, 0.14);
+  --agent-bg: rgba(192, 57, 43, 0.1);
+  --agent-fg: #9a2018;
+  --agent-strong: #7a140d;
+  --note-bg: rgba(32, 178, 170, 0.16);
+  --note-fg: #0a4b45;
+  --note-strong: #063f3a;
+  --note-ring: rgba(12, 107, 99, 0.35);
+  --cond-bg: rgba(39, 174, 96, 0.08);
+  --cond-fg: #1a2e14;
+  --cond-strong: #146c33;
+  --cond-em: #1e6b2e;
+  --gold-bg: rgba(212, 175, 55, 0.18);
+  --gold-fg: #6e5410;
+  --gold-ring: rgba(146, 110, 20, 0.38);
+  --blue-fg: #1f5f94;
+  --blue-strong: #1a4f7d;
+}
+
+:global(html[data-theme="green"]) .theme-vars {
+  --bg: #3d5c4a;
+  --surface: #264734;
+  --surface2: #2a5139;
+  --border: rgba(255, 255, 255, 0.16);
+  --white: #cfe8d2;
+  --off: #cfe8d2;
+  --muted: #86ac8c;
+  --input-bg: #2b563a;
+  --bar-track: rgba(255, 255, 255, 0.14);
+}
+
+/* ---- New Call / Set Up The Call / Edit Script / progress ---- */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.restart-btn,
+.setup-btn {
+  border: 1.5px solid transparent;
+  background-image: linear-gradient(var(--bg), var(--bg)), linear-gradient(135deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: var(--copper-metal-hi);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.restart-btn:hover,
+.setup-btn:hover {
+  background-image: linear-gradient(135deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  color: #000;
+}
+.bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bar-bg {
+  width: 110px;
+  height: 4px;
+  background: var(--bar-track);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--copper);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+.bar-pct {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  color: var(--copper);
+  font-weight: 800;
+  min-width: 34px;
+  text-align: right;
+}
+
+/* ---- Selector tabs ---- */
+.selector-wrap {
+  margin: 0 0 20px;
+}
+.selector-label {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.selector-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sel-btn {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1.5px solid var(--copper-dim);
+  color: var(--muted);
+  background: var(--surface);
+  transition: all 0.2s;
+}
+.sel-btn:hover {
+  border-color: var(--copper);
+  color: var(--off);
+}
+.sel-btn.active {
+  background-image: linear-gradient(135deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  border-color: var(--copper-metal-dk);
+  color: #000;
+}
+.sel-btn-obj {
+  background: var(--surface);
+  border-color: var(--red-metal-dk);
+  color: var(--red);
+}
+.sel-btn-obj:hover {
+  border-color: var(--red);
+  color: var(--red-metal-hi);
+}
+.sel-btn-obj.active {
+  background-image: linear-gradient(135deg, var(--red-metal-hi) 0%, var(--red) 32%, var(--red-metal-dk) 55%, var(--red) 80%, var(--red-metal-hi) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  border-color: var(--red-metal-dk);
+  color: #fff;
+}
+
+/* ---- Dial card (heading + mindset + legend) ---- */
+.dial-card {
+  border: 1.5px solid transparent;
+  background-image: linear-gradient(var(--surface), var(--surface)), linear-gradient(135deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  border-radius: var(--r);
+  padding: 20px 24px;
+  margin-bottom: 22px;
+}
+.dial-card h2 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--white);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+.card-mindset {
+  color: var(--off);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 8px 0 12px;
+  padding: 10px 14px;
+  background: var(--mindset-bg);
+  border-left: 3px solid var(--copper);
+  border-radius: 0 6px 6px 0;
+}
+.card-mindset strong {
+  color: var(--copper);
+}
+.card-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 4px;
+}
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--off);
+}
+.leg-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.6), inset 0 -1.5px 2px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+.leg-pause {
+  color: var(--copper);
+  font-size: 14px;
+}
+.leg-gold {
+  color: var(--gold-fg);
+}
+.leg-teal {
+  color: var(--note-fg);
+}
+
+/* ---- Accordion sections ---- */
+.section {
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.section.open {
+  border-color: var(--copper-dim);
+  box-shadow: 0 0 24px var(--copper-glow);
+}
+.sec-hdr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+  width: 100%;
+  text-align: left;
+  border: none;
+}
+.sec-hdr:hover {
+  background: var(--surface2);
+}
+.step-num {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  min-width: 28px;
+  flex-shrink: 0;
+  background-image: linear-gradient(100deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--copper-metal-hi);
+}
+.sec-title {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--white);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex: 1;
+  text-align: left;
+}
+.sec-chk {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.sec-chk.done {
+  background: var(--green);
+  border-color: var(--green);
+}
+.sec-chk svg {
+  width: 10px;
+  height: 10px;
+  stroke: white;
+  stroke-width: 3;
+  display: none;
+}
+.sec-chk.done svg {
+  display: block;
+}
+.chevron {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: transform 0.25s;
+}
+.section.open .chevron {
+  transform: rotate(180deg);
+}
+.sec-body {
+  background: var(--bg);
+  padding: 24px 24px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ---- Script text blocks ---- */
+.slabel {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 8px;
+  margin-top: 20px;
+}
+.slabel:first-child {
+  margin-top: 0;
+}
+.sblock {
+  position: relative;
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 22px;
+  margin-bottom: 12px;
+  font-size: 17px;
+  color: var(--white);
+  line-height: 1.9;
+  overflow: hidden;
+}
+.sblock::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-image: linear-gradient(180deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+}
+.pause {
+  color: var(--copper);
+  font-style: normal;
+}
+.agent-note {
+  position: relative;
+  overflow: hidden;
+  background: var(--note-bg);
+  box-shadow: inset 0 0 0 1px var(--note-ring);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 22px;
+  font-size: 17px;
+  color: var(--note-fg);
+  margin: 8px 0 12px;
+  line-height: 1.9;
+}
+.agent-note::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-image: linear-gradient(180deg, var(--teal-metal-hi) 0%, var(--teal-metal) 50%, var(--teal-metal-dk) 100%);
+}
+.agent-note strong {
+  color: var(--note-strong);
+  font-weight: 700;
+}
+.agent-note-label {
+  display: table;
+  background-image: linear-gradient(135deg, var(--teal-metal-hi) 0%, var(--teal-metal) 32%, var(--teal-metal-dk) 55%, var(--teal-metal) 80%, var(--teal-metal-hi) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  color: #04211f;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 5px;
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+.cond {
+  position: relative;
+  overflow: hidden;
+  background: var(--cond-bg);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 22px;
+  font-size: 17px;
+  color: var(--cond-fg);
+  margin: 8px 0 12px;
+  line-height: 1.9;
+}
+.cond::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-image: linear-gradient(180deg, var(--green-metal-hi) 0%, var(--green) 50%, var(--green-metal-dk) 100%);
+}
+.cond strong {
+  color: var(--cond-strong);
+  font-weight: 700;
+}
+.gold-txt {
+  position: relative;
+  overflow: hidden;
+  background: var(--gold-bg);
+  box-shadow: inset 0 0 0 1px var(--gold-ring);
+  border-radius: 0 8px 8px 0;
+  padding: 18px 22px;
+  font-size: 17px;
+  color: var(--gold-fg);
+  font-weight: 700;
+  margin: 8px 0 12px;
+  line-height: 1.9;
+}
+.gold-txt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-image: linear-gradient(180deg, var(--gold-metal-hi) 0%, var(--gold-metal) 50%, var(--gold-metal-dk) 100%);
+}
+
+/* ---- Sub-label / bullet notes / checklists ---- */
+.iblock {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 0 0 12px;
+}
+.iblock h4 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin-bottom: 8px;
+}
+.iblock ul {
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.iblock ul li {
+  font-size: 17px;
+  color: var(--off);
+  line-height: 1.6;
+}
+.qlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.qitem {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 15px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.qitem:hover {
+  background: var(--surface2);
+  border-color: var(--copper-dim);
+}
+.qchk {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: all 0.2s;
+}
+.qchk.checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+.qchk svg {
+  width: 9px;
+  height: 9px;
+  stroke: white;
+  stroke-width: 3;
+  display: none;
+}
+.qchk.checked svg {
+  display: block;
+}
+.qtext {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--white);
+  line-height: 1.55;
+}
+.qfiller {
+  font-size: 16px;
+  color: var(--off);
+  line-height: 1.55;
+  margin-top: 5px;
+  font-style: italic;
+}
+
+/* ---- Action row ---- */
+.action-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.mdone {
+  padding: 11px 26px;
+  border: 1.5px solid transparent;
+  background-image: linear-gradient(var(--bg), var(--bg)), linear-gradient(135deg, var(--copper-metal-hi) 0%, var(--copper-metal) 45%, var(--copper-metal-dk) 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: var(--copper-metal-hi);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.mdone:hover {
+  background: var(--copper);
+  color: #000;
+}
+.mdone.marked {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  pointer-events: none;
+}
+.obj-btn {
+  padding: 11px 20px;
+  border: 1.5px solid transparent;
+  background-image: linear-gradient(var(--bg), var(--bg)), linear-gradient(135deg, var(--red-metal-hi), var(--red) 35%, var(--red-metal-dk) 60%, var(--red) 85%, var(--red-metal-hi));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: var(--red-metal-hi);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.obj-btn:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ---- Sub-dropdown (independent of section open/Mark Done) ---- */
+.subdrop {
+  border: 1.5px dashed var(--copper-dim);
+  border-radius: 8px;
+  margin: 16px 0;
+  overflow: hidden;
+  background: var(--subdrop-bg);
+}
+.subdrop-hdr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+  color: var(--copper);
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+.subdrop-hdr:hover {
+  background: var(--subdrop-hover);
+}
+.subdrop-title {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex: 1;
+}
+.subdrop-chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 0.25s;
+}
+.subdrop.open .subdrop-chevron {
+  transform: rotate(180deg);
+}
+.subdrop-body {
+  padding: 4px 16px 16px;
+  border-top: 1px dashed var(--copper-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- Objections modal (per-section) ---- */
+.panel-head-text h3 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--white);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+.panel-head-text span {
+  font-size: 11px;
+  color: var(--muted);
+  display: block;
+  margin-top: 2px;
+}
+.panel-obj {
+  background: rgba(41, 128, 185, 0.07);
+  border-left: 3px solid var(--blue);
+  border-radius: 0 6px 6px 0;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--white);
+  line-height: 1.8;
+}
+.obj-q {
+  color: var(--blue-strong);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.obj-a {
+  color: var(--off);
+  font-size: 15px;
+}
+
+/* ---- Objections master sheet tab ---- */
+.obj-screen-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.obj-tab {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  background: var(--surface);
+  transition: all 0.2s;
+}
+.obj-tab:hover {
+  border-color: var(--red);
+  color: var(--off);
+}
+.obj-tab.active {
+  background-image: linear-gradient(135deg, var(--red-metal-hi) 0%, var(--red) 32%, var(--red-metal-dk) 55%, var(--red) 80%, var(--red-metal-hi) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+  border-color: var(--red-metal-dk);
+  color: #fff;
+}
+.obj-section-label {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--copper);
+  margin: 18px 0 8px;
+  padding-left: 4px;
+}
+.obj-item {
+  background: var(--surface);
+  border-left: 4px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.oq {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--blue-strong);
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.oa {
+  font-size: 16px;
+  color: var(--white);
+  line-height: 1.85;
+}
+
+@media (max-width: 600px) {
+  .sblock,
+  .agent-note,
+  .cond,
+  .gold-txt {
+    font-size: 15px;
+    padding: 15px 15px;
+  }
+  .bar-bg {
+    width: 70px;
+  }
+  .sel-btn {
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+}

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { interpolate, type ScriptFillValues } from "@/lib/scripts/interpolate";
 import type { ApiScriptBlock, ChecklistItem } from "./types";
+import styles from "./salesScript.module.css";
+import { cn } from "@/lib/cn";
 
 /** A subDropdown's nested blocks are plain {kind,html|text} objects stored
  * in the parent block's `items` column (see lib/scripts/types.ts's
@@ -57,44 +59,38 @@ export function ScriptBlockView({
     case "client":
       return (
         <div
-          className="guided-script-prose rounded-r-lg border-l-4 border-copper bg-surface p-4 text-[15px] leading-relaxed text-foreground"
+          className={cn("guided-script-prose", styles.sblock)}
           dangerouslySetInnerHTML={{ __html: interpolate(block.html ?? "", fillValues) }}
         />
       );
     case "agentNote":
       return (
-        <div className="guided-script-prose rounded-lg border border-teal/30 bg-teal/10 p-4 text-sm text-foreground">
-          <p className="mb-1 text-[10px] font-bold tracking-[0.12em] text-teal uppercase">
-            Agent note only
-          </p>
+        <div className={cn("guided-script-prose", styles["agent-note"])}>
+          <p className={styles["agent-note-label"]}>Agent note</p>
           <div dangerouslySetInnerHTML={{ __html: interpolate(block.html ?? "", fillValues) }} />
         </div>
       );
     case "condition":
       return (
         <div
-          className="guided-script-prose rounded-r-lg border-l-4 border-green bg-green/10 p-4 text-sm leading-relaxed text-foreground"
+          className={cn("guided-script-prose", styles.cond)}
           dangerouslySetInnerHTML={{ __html: interpolate(block.html ?? "", fillValues) }}
         />
       );
     case "gold":
       return (
         <div
-          className="guided-script-prose rounded-lg border border-gold/30 bg-gold/10 p-4 text-sm leading-relaxed font-semibold text-foreground"
+          className={cn("guided-script-prose", styles["gold-txt"])}
           dangerouslySetInnerHTML={{ __html: interpolate(block.html ?? "", fillValues) }}
         />
       );
     case "subLabel":
-      return (
-        <p className="text-[11px] font-bold tracking-[0.14em] text-copper uppercase">
-          {block.text}
-        </p>
-      );
+      return <p className={styles.slabel}>{block.text}</p>;
     case "bulletNote":
       return (
-        <div className="rounded-lg border border-border bg-background/40 p-4">
-          <h4 className="mb-2 text-sm font-bold text-foreground">{block.heading}</h4>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted">
+        <div className={styles.iblock}>
+          <h4>{block.heading}</h4>
+          <ul>
             {((block.items as string[] | null) ?? []).map((item, i) => (
               <li key={i}>{item}</li>
             ))}
@@ -103,12 +99,8 @@ export function ScriptBlockView({
       );
     case "checklist":
       return (
-        <div className="flex flex-col gap-2">
-          {block.label && (
-            <p className="text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
-              {block.label}
-            </p>
-          )}
+        <div className={styles.qlist}>
+          {block.label && <p className={styles.slabel}>{block.label}</p>}
           {((block.items as ChecklistItem[] | null) ?? []).map((item, i) => (
             <ChecklistRow key={i} item={item} />
           ))}
@@ -131,17 +123,17 @@ function SubDropdown({
   const [open, setOpen] = useState(false);
   const nested = ((block.items as NestedBlock[] | null) ?? []).map(toApiBlock);
   return (
-    <div className="rounded-lg border border-dashed border-copper-dim">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-bold text-copper"
-      >
-        {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-        {block.heading}
+    <div className={cn(styles.subdrop, open && styles.open)}>
+      <button type="button" onClick={() => setOpen((v) => !v)} className={styles["subdrop-hdr"]}>
+        {open ? (
+          <ChevronDown className={styles["subdrop-chevron"]} />
+        ) : (
+          <ChevronRight className={styles["subdrop-chevron"]} />
+        )}
+        <span className={styles["subdrop-title"]}>{block.heading}</span>
       </button>
       {open && (
-        <div className="flex flex-col gap-3 border-t border-dashed border-copper-dim p-4">
+        <div className={styles["subdrop-body"]}>
           {nested.map((b) => (
             <ScriptBlockView key={b.id} block={b} fillValues={fillValues} editMode={false} />
           ))}
@@ -152,16 +144,19 @@ function SubDropdown({
 }
 
 function ChecklistRow({ item }: { item: ChecklistItem }) {
+  const [checked, setChecked] = useState(false);
   return (
-    <label className="guided-script-prose flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 text-sm transition-colors hover:border-copper-dim-gradient">
-      <input type="checkbox" className="mt-1 accent-copper" />
+    <label className={cn("guided-script-prose", styles.qitem)}>
+      <span className={cn(styles.qchk, checked && styles.checked)}>
+        <svg viewBox="0 0 24 24" fill="none">
+          <polyline points="4 13 9 18 20 6" />
+        </svg>
+      </span>
+      <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="sr-only" />
       <span className="flex flex-col gap-1">
-        <span dangerouslySetInnerHTML={{ __html: item.text }} />
+        <span className={styles.qtext} dangerouslySetInnerHTML={{ __html: item.text }} />
         {item.filler && (
-          <span
-            className="text-xs text-muted italic"
-            dangerouslySetInnerHTML={{ __html: item.filler }}
-          />
+          <span className={styles.qfiller} dangerouslySetInnerHTML={{ __html: item.filler }} />
         )}
       </span>
     </label>

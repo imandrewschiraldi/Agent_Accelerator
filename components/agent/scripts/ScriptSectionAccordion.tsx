@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, ChevronDown, CircleHelp } from "lucide-react";
+import { ChevronDown, CircleHelp } from "lucide-react";
 import { ScriptBlockView } from "./ScriptBlockView";
 import type { ApiScriptSection, ApiScriptBlock } from "./types";
 import type { ScriptFillValues } from "@/lib/scripts/interpolate";
+import styles from "./salesScript.module.css";
+import { cn } from "@/lib/cn";
 
 export function ScriptSectionAccordion({
   sections,
@@ -29,23 +31,14 @@ export function ScriptSectionAccordion({
   onEditSectionTitle: (sectionId: string, title: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div>
       {sections.map((section, i) => {
         const isOpen = openId === section.id;
         const isDone = doneIds.has(section.id);
         return (
-          <div
-            key={section.id}
-            className="overflow-hidden rounded-xl border border-border bg-surface"
-          >
-            <button
-              type="button"
-              onClick={() => onOpenChange(section.id)}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
-            >
-              <span className="metal-copper-text font-condensed min-w-[28px] shrink-0 text-[28px] leading-none font-black">
-                {i + 1}
-              </span>
+          <div key={section.id} className={cn(styles.section, isOpen && styles.open)}>
+            <button type="button" onClick={() => onOpenChange(section.id)} className={styles["sec-hdr"]}>
+              <span className={styles["step-num"]}>{i + 1}</span>
               {editMode ? (
                 <input
                   value={section.title}
@@ -54,19 +47,17 @@ export function ScriptSectionAccordion({
                   className="flex-1 rounded-md border border-border bg-background/40 px-2 py-1 text-sm font-bold text-foreground outline-none"
                 />
               ) : (
-                <span className="flex-1 text-sm font-bold text-foreground">{section.title}</span>
+                <span className={styles["sec-title"]}>{section.title}</span>
               )}
-              {isDone && (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green text-background">
-                  <Check className="h-3.5 w-3.5" />
-                </span>
-              )}
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-muted transition-transform ${isOpen ? "rotate-180" : ""}`}
-              />
+              <span className={cn(styles["sec-chk"], isDone && styles.done)}>
+                <svg viewBox="0 0 24 24" fill="none">
+                  <polyline points="4 13 9 18 20 6" />
+                </svg>
+              </span>
+              <ChevronDown className={styles.chevron} />
             </button>
             {isOpen && (
-              <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+              <div className={styles["sec-body"]}>
                 {section.blocks.map((block) => (
                   <ScriptBlockView
                     key={block.id}
@@ -76,13 +67,11 @@ export function ScriptSectionAccordion({
                     onEditBlock={onEditBlock}
                   />
                 ))}
-                <div className="flex items-center gap-2 pt-1">
+                <div className={styles["action-row"]}>
                   <button
                     type="button"
                     onClick={() => onMarkDone(section)}
-                    className={`font-condensed rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors ${
-                      isDone ? "btn-metal-green" : "btn-metal-copper"
-                    }`}
+                    className={cn(styles.mdone, isDone && styles.marked)}
                   >
                     {isDone ? "Complete" : "Mark Done"}
                   </button>
@@ -90,7 +79,7 @@ export function ScriptSectionAccordion({
                     <button
                       type="button"
                       onClick={() => onShowObjections(section.objectionsKey!)}
-                      className="btn-metal-red font-condensed inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors"
+                      className={styles["obj-btn"]}
                     >
                       <CircleHelp className="h-3.5 w-3.5" />
                       Objections

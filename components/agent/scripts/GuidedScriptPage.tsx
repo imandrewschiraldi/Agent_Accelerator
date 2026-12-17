@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
+import { Loader2, Pencil, RotateCcw, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { PageHeading } from "@/components/portal/PageHeading";
 import { ScriptSetupDrawer, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupDrawer";
 import { ScriptSectionAccordion } from "./ScriptSectionAccordion";
 import { ObjectionsModal } from "./ObjectionsModal";
@@ -10,6 +11,8 @@ import { ObjectionsTab } from "./ObjectionsTab";
 import { ScriptReviewModal, type DirtyBlock, type DirtySection, type DirtyObjection } from "./ScriptReviewModal";
 import type { ApiScriptBlock, ApiScriptType, LeadForScript, ScriptsApiResponse } from "./types";
 import type { ScriptFillValues } from "@/lib/scripts/interpolate";
+import styles from "./salesScript.module.css";
+import { cn } from "@/lib/cn";
 
 const OBJECTIONS_KEY = "__objections__";
 
@@ -55,11 +58,11 @@ export function GuidedScriptPage({
         // A contact linked in from the Contacts page (or a lead's own
         // detail page) already has everything the setup drawer would ask
         // for — skip it entirely instead of making the agent click through
-        // a drawer that's just going to restate it.
+        // a drawer that's just going to restate it. Otherwise the drawer
+        // stays closed until the agent explicitly clicks "Set Up The
+        // Call" — it no longer auto-opens on load.
         if (lead) {
           setFieldValues(fieldsFromContact(lead));
-        } else {
-          setSetupOpen(true);
         }
         setLoading(false);
       })
@@ -129,7 +132,6 @@ export function GuidedScriptPage({
     setFieldValues(null);
     setDoneIds(new Set());
     setOpenIdByType({});
-    setSetupOpen(true);
   }
 
   const diffForReview = useMemo((): {
@@ -216,24 +218,49 @@ export function GuidedScriptPage({
   const progressPct = progressSections.length > 0 ? Math.round((progressDone / progressSections.length) * 100) : 0;
 
   return (
-    <div data-tour="embedded-tool" className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <h1 className="metal-copper-text font-condensed text-2xl font-black tracking-wide uppercase">
-          Script Systems
-        </h1>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+    <div data-tour="embedded-tool" className={styles.wrap}>
+      {/* Same graphic-wordmark convention every other page's title uses —
+          same component, same size, same position (components/portal/
+          PageHeading.tsx, public/headings/scripts.png) — and the shell's
+          own copper line below it, same as every other page (Scripts is
+          no longer on HeaderDivider/TopBarActions' exclusion list). */}
+      <PageHeading slug="scripts" alt="Sales Scripts" />
+
+      <div className={styles["selector-wrap"]}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={styles["selector-label"]}>Select Script</div>
+          <div className={styles["header-actions"]}>
+            {progressSections.length > 0 && (
+              <div className={styles["bar-wrap"]} title={`${progressDone} of ${progressSections.length} sections done`}>
+                <div className={styles["bar-bg"]}>
+                  <div className={styles["bar-fill"]} style={{ width: `${progressPct}%` }} />
+                </div>
+                <span className={styles["bar-pct"]}>{progressPct}%</span>
+              </div>
+            )}
+            <button type="button" onClick={() => setSetupOpen(true)} className={styles["setup-btn"]}>
+              <UserPlus className="h-3.5 w-3.5" />
+              Set Up The Call
+            </button>
+            <button type="button" onClick={handleNewCall} className={styles["restart-btn"]}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              New Call
+            </button>
+            {isAdmin && activeKey !== OBJECTIONS_KEY && (
+              <button type="button" onClick={() => setEditMode((v) => !v)} className={styles["restart-btn"]}>
+                {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                {editMode ? "Exit Edit" : "Edit Script"}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className={styles["selector-btns"]}>
           {data.scriptTypes.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setActiveKey(t.id)}
-              className={`font-condensed rounded-full px-4 py-2 text-[13px] font-bold tracking-[0.06em] uppercase transition-colors ${
-                activeKey === t.id
-                  ? "btn-metal-copper"
-                  : "border-[1.5px] border-border bg-transparent text-muted hover:border-copper-dim-gradient hover:text-foreground"
-              }`}
+              className={cn(styles["sel-btn"], activeKey === t.id && styles.active)}
             >
               {t.label}
             </button>
@@ -241,49 +268,10 @@ export function GuidedScriptPage({
           <button
             type="button"
             onClick={() => setActiveKey(OBJECTIONS_KEY)}
-            className={`font-condensed rounded-full px-4 py-2 text-[13px] font-bold tracking-[0.06em] uppercase transition-colors ${
-              activeKey === OBJECTIONS_KEY
-                ? "btn-metal-copper"
-                : "border-[1.5px] border-border bg-transparent text-muted hover:border-copper-dim-gradient hover:text-foreground"
-            }`}
+            className={cn(styles["sel-btn"], styles["sel-btn-obj"], activeKey === OBJECTIONS_KEY && styles.active)}
           >
             Objections
           </button>
-        </div>
-        <div className="flex items-center gap-3">
-          {progressSections.length > 0 && (
-            <div className="flex items-center gap-2" title={`${progressDone} of ${progressSections.length} sections done`}>
-              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-border">
-                <div
-                  className="h-full rounded-full bg-copper transition-[width]"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <span className="font-condensed text-[12px] font-bold tabular-nums text-muted">{progressPct}%</span>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={handleNewCall}
-            className="font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border px-4 py-2 text-[13px] font-bold tracking-[0.08em] text-muted uppercase transition-colors hover:border-copper-dim-gradient hover:text-foreground"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            New Call
-          </button>
-          {isAdmin && activeKey !== OBJECTIONS_KEY && (
-            <button
-              type="button"
-              onClick={() => setEditMode((v) => !v)}
-              className={`font-condensed inline-flex items-center gap-1.5 rounded-md border-[1.5px] px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors ${
-                editMode
-                  ? "border-copper-dim-gradient text-copper"
-                  : "border-border text-muted hover:border-copper-dim-gradient hover:text-foreground"
-              }`}
-            >
-              {editMode ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
-              {editMode ? "Exit Edit" : "Edit Script"}
-            </button>
-          )}
         </div>
       </div>
 
@@ -292,11 +280,29 @@ export function GuidedScriptPage({
       ) : (
         activeType && (
           <>
-            <div className="rounded-xl border border-border bg-background/40 p-4">
-              <h2 className="text-lg font-bold text-foreground">{activeType.heading}</h2>
-              <p className="mt-1 text-sm text-muted">
-                <strong className="text-foreground">Mindset:</strong> {activeType.mindset}
-              </p>
+            <div className={styles["dial-card"]}>
+              <h2>{activeType.heading}</h2>
+              <div className={styles["card-mindset"]}>
+                <strong>Mindset:</strong> {activeType.mindset}
+              </div>
+              <div className={styles["card-legend"]}>
+                <span className={styles["leg-item"]}>
+                  <span className={styles["leg-dot"]} style={{ background: "var(--copper)" }} />
+                  <span className={styles["leg-pause"]}>....</span> = Slight pause
+                </span>
+                <span className={styles["leg-item"]}>
+                  <span className={styles["leg-dot"]} style={{ background: "var(--gold)" }} />
+                  <strong className={styles["leg-gold"]}>Gold</strong> = Power question
+                </span>
+                <span className={styles["leg-item"]}>
+                  <span className={styles["leg-dot"]} style={{ background: "#20b2aa" }} />
+                  <strong className={styles["leg-teal"]}>Teal</strong> = Agent note only
+                </span>
+                <span className={styles["leg-item"]}>
+                  <span className={styles["leg-dot"]} style={{ background: "var(--green)" }} />
+                  <strong style={{ color: "var(--green)" }}>Green</strong> = Call conditions / If-Then
+                </span>
+              </div>
             </div>
             <ScriptSectionAccordion
               sections={activeType.sections}

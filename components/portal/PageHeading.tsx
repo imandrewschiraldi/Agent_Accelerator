@@ -40,6 +40,7 @@ const HEADINGS = {
   "outbound-campaigns": { width: 434, height: 43 },
   "outbound-ai-agent": { width: 373, height: 43 },
   "outbound-manage": { width: 326, height: 43 },
+  scripts: { width: 521, height: 35 },
 } as const;
 
 export type PageHeadingSlug = keyof typeof HEADINGS;
