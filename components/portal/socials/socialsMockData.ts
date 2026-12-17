@@ -3,6 +3,7 @@ import type { SocialsPlatformKey } from "@/components/portal/Sidebar";
 export type SocialsPost = {
   id: string;
   caption: string;
+  publishedDate: string;
   publishedAgo: string;
   views: number;
   engagementPct?: number;
@@ -44,14 +45,14 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { label: "Carousels", views: 226700, reach: 120900 },
     ],
     topPosts: [
-      { id: "ig-1", caption: "she had no idea", publishedAgo: "33h ago", views: 578900, engagementPct: 7.7, isTrial: true },
-      { id: "ig-2", caption: "now we're dog parents, thank you lord", publishedAgo: "2d ago", views: 202500, engagementPct: 7.8 },
-      { id: "ig-3", caption: "don't miss out", publishedAgo: "5d ago", views: 13700, engagementPct: 1.3 },
+      { id: "ig-1", caption: "she had no idea", publishedDate: "Dec 15, 2026", publishedAgo: "33h ago", views: 578900, engagementPct: 7.7, isTrial: true },
+      { id: "ig-2", caption: "now we're dog parents, thank you lord", publishedDate: "Dec 14, 2026", publishedAgo: "2d ago", views: 202500, engagementPct: 7.8 },
+      { id: "ig-3", caption: "don't miss out", publishedDate: "Dec 12, 2026", publishedAgo: "5d ago", views: 13700, engagementPct: 1.3 },
     ],
     mostRecent: [
-      { id: "ig-1", caption: "she had no idea", publishedAgo: "33h ago", views: 578900, isTrial: true },
-      { id: "ig-2", caption: "now we're dog parents, thank you lord", publishedAgo: "2d ago", views: 202500 },
-      { id: "ig-4", caption: "i swear i don't think i'm cool, i just like loud bangs and pops", publishedAgo: "3d ago", views: 8078, isTrial: true },
+      { id: "ig-1", caption: "she had no idea", publishedDate: "Dec 15, 2026", publishedAgo: "33h ago", views: 578900, isTrial: true },
+      { id: "ig-2", caption: "now we're dog parents, thank you lord", publishedDate: "Dec 14, 2026", publishedAgo: "2d ago", views: 202500 },
+      { id: "ig-4", caption: "i swear i don't think i'm cool, i just like loud bangs and pops", publishedDate: "Dec 13, 2026", publishedAgo: "3d ago", views: 8078, isTrial: true },
     ],
     followers: 5479,
     syncedMinutesAgo: 34,
@@ -75,12 +76,12 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { label: "Link", views: 10200, reach: 8900 },
     ],
     topPosts: [
-      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedAgo: "1d ago", views: 31200, engagementPct: 4.1 },
-      { id: "fb-2", caption: "Why final expense matters for your family", publishedAgo: "4d ago", views: 18900, engagementPct: 3.2 },
+      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 31200, engagementPct: 4.1 },
+      { id: "fb-2", caption: "Why final expense matters for your family", publishedDate: "Dec 13, 2026", publishedAgo: "4d ago", views: 18900, engagementPct: 3.2 },
     ],
     mostRecent: [
-      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedAgo: "1d ago", views: 31200 },
-      { id: "fb-3", caption: "Behind the scenes at the office", publishedAgo: "3d ago", views: 6400 },
+      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 31200 },
+      { id: "fb-3", caption: "Behind the scenes at the office", publishedDate: "Dec 14, 2026", publishedAgo: "3d ago", views: 6400 },
     ],
     followers: 11200,
     syncedMinutesAgo: 34,
@@ -104,12 +105,12 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { label: "Video", views: 4100, reach: 2600 },
     ],
     topPosts: [
-      { id: "li-1", caption: "3 things every new agent should know about contract levels", publishedAgo: "2d ago", views: 9400, engagementPct: 5.6 },
-      { id: "li-2", caption: "Why I left captive and went independent", publishedAgo: "6d ago", views: 5200, engagementPct: 4.9 },
+      { id: "li-1", caption: "3 things every new agent should know about contract levels", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 9400, engagementPct: 5.6 },
+      { id: "li-2", caption: "Why I left captive and went independent", publishedDate: "Dec 11, 2026", publishedAgo: "6d ago", views: 5200, engagementPct: 4.9 },
     ],
     mostRecent: [
-      { id: "li-1", caption: "3 things every new agent should know about contract levels", publishedAgo: "2d ago", views: 9400 },
-      { id: "li-3", caption: "Recruiting update: we're growing the team", publishedAgo: "4d ago", views: 2100 },
+      { id: "li-1", caption: "3 things every new agent should know about contract levels", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 9400 },
+      { id: "li-3", caption: "Recruiting update: we're growing the team", publishedDate: "Dec 13, 2026", publishedAgo: "4d ago", views: 2100 },
     ],
     followers: 1840,
     syncedMinutesAgo: 34,
@@ -132,8 +133,8 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { label: "Image", views: 3900, reach: 2900 },
       { label: "Video", views: 1200, reach: 910 },
     ],
-    topPosts: [{ id: "x-1", caption: "Hot take: the 0% to 20K tier is the real grind", publishedAgo: "1d ago", views: 5100, engagementPct: 2.8 }],
-    mostRecent: [{ id: "x-1", caption: "Hot take: the 0% to 20K tier is the real grind", publishedAgo: "1d ago", views: 5100 }],
+    topPosts: [{ id: "x-1", caption: "Hot take: the 0% to 20K tier is the real grind", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 5100, engagementPct: 2.8 }],
+    mostRecent: [{ id: "x-1", caption: "Hot take: the 0% to 20K tier is the real grind", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 5100 }],
     followers: 980,
     syncedMinutesAgo: 34,
   },
@@ -154,8 +155,8 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { label: "Text", views: 7200, reach: 5600 },
       { label: "Image", views: 2600, reach: 1910 },
     ],
-    topPosts: [{ id: "th-1", caption: "the one piece of advice every new agent ignores", publishedAgo: "2d ago", views: 4300, engagementPct: 3.9 }],
-    mostRecent: [{ id: "th-1", caption: "the one piece of advice every new agent ignores", publishedAgo: "2d ago", views: 4300 }],
+    topPosts: [{ id: "th-1", caption: "the one piece of advice every new agent ignores", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 4300, engagementPct: 3.9 }],
+    mostRecent: [{ id: "th-1", caption: "the one piece of advice every new agent ignores", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 4300 }],
     followers: 620,
     syncedMinutesAgo: 34,
   },
@@ -174,12 +175,12 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     ],
     byFormat: [{ label: "Short video", views: 341200, reach: 286800 }],
     topPosts: [
-      { id: "tt-1", caption: "pov: you just got your first 100% contract", publishedAgo: "14h ago", views: 211400, engagementPct: 9.2, isTrial: true },
-      { id: "tt-2", caption: "day in the life of a final expense agent", publishedAgo: "2d ago", views: 92300, engagementPct: 6.1 },
+      { id: "tt-1", caption: "pov: you just got your first 100% contract", publishedDate: "Dec 16, 2026", publishedAgo: "14h ago", views: 211400, engagementPct: 9.2, isTrial: true },
+      { id: "tt-2", caption: "day in the life of a final expense agent", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 92300, engagementPct: 6.1 },
     ],
     mostRecent: [
-      { id: "tt-1", caption: "pov: you just got your first 100% contract", publishedAgo: "14h ago", views: 211400, isTrial: true },
-      { id: "tt-2", caption: "day in the life of a final expense agent", publishedAgo: "2d ago", views: 92300 },
+      { id: "tt-1", caption: "pov: you just got your first 100% contract", publishedDate: "Dec 16, 2026", publishedAgo: "14h ago", views: 211400, isTrial: true },
+      { id: "tt-2", caption: "day in the life of a final expense agent", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 92300 },
     ],
     followers: 8900,
     syncedMinutesAgo: 34,
