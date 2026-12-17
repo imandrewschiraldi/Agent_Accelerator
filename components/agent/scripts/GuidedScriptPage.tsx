@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ScriptSetupScreen, type ScriptFieldValues } from "./ScriptSetupScreen";
+import { ScriptSetupScreen, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupScreen";
 import { ScriptSectionAccordion } from "./ScriptSectionAccordion";
 import { ObjectionsModal } from "./ObjectionsModal";
 import { ObjectionsTab } from "./ObjectionsTab";
@@ -52,9 +52,21 @@ export function GuidedScriptPage({
         setData(json);
         setOriginal(JSON.parse(JSON.stringify(json)));
         setActiveKey(json.scriptTypes[0]?.id ?? null);
-        setPhase("setup");
+        // A contact linked in from the Contacts page (or a lead's own
+        // detail page) already has everything the setup screen would ask
+        // for — skip straight to the script instead of making the agent
+        // click through a screen that's just going to restate it.
+        if (lead) {
+          setFieldValues(fieldsFromContact(lead));
+          setPhase("script");
+        } else {
+          setPhase("setup");
+        }
       })
       .catch(() => setLoadError("Couldn't load the scripts. Try refreshing the page."));
+    // `lead` is a one-time server prop for this page load, not live state —
+    // deliberately excluded so this only ever runs once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fillValues: ScriptFillValues = useMemo(() => {
@@ -194,7 +206,6 @@ export function GuidedScriptPage({
   if (phase === "setup") {
     return (
       <ScriptSetupScreen
-        agentName={agentName}
         lead={useLeadPrefill ? lead : null}
         onContinue={(values) => {
           setFieldValues(values);
