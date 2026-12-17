@@ -16,18 +16,19 @@ async function parseJsonOrThrow(res: Response, context: string): Promise<Record<
 
 /** Instagram API with Instagram Login — the newer, Page-free flow (no
  * Facebook Page link required, unlike the older Instagram Graph API via
- * Facebook Login). Needs its own app credentials (a "Instagram" product
- * added to the Meta app, which issues its own App ID/Secret distinct from
- * the main Facebook Login ones) — see INSTAGRAM_APP_ID/SECRET. */
+ * Facebook Login). Unlike Threads, Instagram does NOT get its own
+ * App ID/Secret in the Meta App Dashboard (confirmed against a real app) —
+ * it reuses the main app's own credentials, the same ones Facebook Login
+ * for Business uses, so this reads META_APP_ID/META_APP_SECRET too. */
 export const instagramAdapter: PlatformOAuthAdapter = {
   platform: "INSTAGRAM",
   usesPkce: false,
-  clientIdEnvVar: "INSTAGRAM_APP_ID",
-  clientSecretEnvVar: "INSTAGRAM_APP_SECRET",
+  clientIdEnvVar: "META_APP_ID",
+  clientSecretEnvVar: "META_APP_SECRET",
   scopes: ["instagram_business_basic", "instagram_business_content_publish", "instagram_business_manage_insights"],
   buildAuthorizeUrl({ redirectUri, state }) {
     const url = new URL("https://www.instagram.com/oauth/authorize");
-    url.searchParams.set("client_id", requireEnv("INSTAGRAM_APP_ID"));
+    url.searchParams.set("client_id", requireEnv("META_APP_ID"));
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("scope", instagramAdapter.scopes.join(","));
@@ -39,8 +40,8 @@ export const instagramAdapter: PlatformOAuthAdapter = {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        client_id: requireEnv("INSTAGRAM_APP_ID"),
-        client_secret: requireEnv("INSTAGRAM_APP_SECRET"),
+        client_id: requireEnv("META_APP_ID"),
+        client_secret: requireEnv("META_APP_SECRET"),
         grant_type: "authorization_code",
         redirect_uri: redirectUri,
         code,
@@ -53,7 +54,7 @@ export const instagramAdapter: PlatformOAuthAdapter = {
     // long-lived token, never the short-lived one from the step above.
     const longLivedUrl = new URL("https://graph.instagram.com/access_token");
     longLivedUrl.searchParams.set("grant_type", "ig_exchange_token");
-    longLivedUrl.searchParams.set("client_secret", requireEnv("INSTAGRAM_APP_SECRET"));
+    longLivedUrl.searchParams.set("client_secret", requireEnv("META_APP_SECRET"));
     longLivedUrl.searchParams.set("access_token", String(shortLived.access_token));
     const longLivedRes = await fetch(longLivedUrl);
     const longLived = await parseJsonOrThrow(longLivedRes, "Instagram long-lived token exchange failed");
