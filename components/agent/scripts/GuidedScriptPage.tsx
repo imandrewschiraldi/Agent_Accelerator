@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ScriptSetupDrawer, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupDrawer";
@@ -204,7 +203,14 @@ export function GuidedScriptPage({
   }
 
   const activeType: ApiScriptType | undefined = data.scriptTypes.find((t) => t.id === activeKey);
-  const openId = activeType ? (openIdByType[activeType.id] ?? activeType.sections[0]?.id ?? null) : null;
+  // `??` can't tell "never opened" from "user explicitly closed it" — both
+  // read as nullish, so closing the first section (its initial default)
+  // immediately fell back to reopening it. Checking `in` first disambiguates.
+  const openId = activeType
+    ? activeType.id in openIdByType
+      ? openIdByType[activeType.id]
+      : (activeType.sections[0]?.id ?? null)
+    : null;
   const progressSections = activeKey !== OBJECTIONS_KEY ? (activeType?.sections ?? []) : [];
   const progressDone = progressSections.filter((s) => doneIds.has(s.id)).length;
   const progressPct = progressSections.length > 0 ? Math.round((progressDone / progressSections.length) * 100) : 0;
@@ -212,15 +218,8 @@ export function GuidedScriptPage({
   return (
     <div data-tour="embedded-tool" className="mx-auto flex max-w-4xl flex-col gap-5 py-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Image
-          src="/tier1-logo-holiday.png"
-          alt="Tier 1 Financial"
-          width={120}
-          height={40}
-          className="h-9 w-auto shrink-0"
-        />
-        <h1 className="font-condensed text-xl font-extrabold tracking-wide text-foreground uppercase">
-          Sales Scripts
+        <h1 className="metal-copper-text font-condensed text-2xl font-black tracking-wide uppercase">
+          Script Systems
         </h1>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -305,9 +304,14 @@ export function GuidedScriptPage({
               doneIds={doneIds}
               openId={openId}
               onOpenChange={(id) =>
+                // Compares against `openId` (the resolved, possibly
+                // default-to-first-section value), not the raw
+                // `openIdByType` entry — that entry is unset the first time
+                // a type's default section is showing, which made the
+                // first click on it "confirm" it open instead of closing it.
                 setOpenIdByType((prev) => ({
                   ...prev,
-                  [activeType.id]: prev[activeType.id] === id ? null : id,
+                  [activeType.id]: openId === id ? null : id,
                 }))
               }
               onMarkDone={(section) => {

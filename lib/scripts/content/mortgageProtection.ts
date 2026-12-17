@@ -41,6 +41,10 @@ export const MORTGAGE_PROTECTION_SCRIPT: ScriptType = {
             { kind: "subLabel", text: "Appointment Booking Script" },
             {
               kind: "client",
+              html: '"No worries, I typically run by appointment only anyways<span class="pause">....</span> let me see when I can squeeze you in here on the calendar so we can go through it properly when you have a bit more time<span class="pause">....</span><br><br>Are you generally more available in the morning or afternoon?"',
+            },
+            {
+              kind: "client",
               html: '"Gotcha<span class="pause">....</span> so looks like I can squeeze you in at __(time)__ or a little bit later at __(time)__. Which one of those works best for you?"',
             },
             {
