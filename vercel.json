@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/outbound-sync",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/socials-publish",
+      "schedule": "* * * * *"
     }
   ]
 }
