@@ -448,13 +448,6 @@ export const SOCIALS_PLATFORM_META: Record<SocialsPlatformKey, { label: string; 
 
 export const SOCIALS_NAV_ITEMS: NavItem[] = [
   {
-    href: "/socials/overview",
-    label: "Overview",
-    icon: Home,
-    roles: ["ADMIN", "MANAGER", "AGENT"],
-    section: "socials",
-  },
-  {
     href: "/socials/platforms/all",
     label: "All Platforms",
     icon: Layers,
@@ -832,7 +825,7 @@ type SuiteMode = "home" | "outbound" | "socials";
 const SUITE_ROUTES: Record<SuiteMode, string> = {
   home: "/overview",
   outbound: "/outbound/overview",
-  socials: "/socials/overview",
+  socials: "/socials/platforms/all",
 };
 
 // Swaps the entire nav list below it between the normal app, the Outbound
