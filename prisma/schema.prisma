@@ -2772,3 +2772,91 @@ model OutboundSecret {
   @@unique([agentUserId, key])
   @@map("outbound_secrets")
 }
+
+/// One of the 4 call-flow scripts agents work from on the native Guided
+/// Scripts page (components/agent/scripts/) — Mortgage Protection, Veterans
+/// Final Expense, IUL/Cash Value, FIA/Annuity. Content lives here (not in
+/// code) specifically so an admin can rewrite any part of a script from the
+/// UI and have it apply to every agent immediately, with no deploy —
+/// ScriptSection/ScriptBlock below hold the actual ordered content.
+model ScriptType {
+  id       String @id @default(cuid())
+  /// Stable machine key (e.g. "iulCashValue") — used for routing/ordering,
+  /// never shown to the user; distinct from `label`/`heading` so an admin
+  /// can reword the display text without breaking anything that refers to
+  /// this script type.
+  key      String @unique
+  /// Selector button label, e.g. "IUL / Cash Value".
+  label    String
+  /// Page heading, e.g. "IUL / Cash Value Life Script".
+  heading  String
+  mindset  String @db.Text
+  order    Int    @default(0)
+
+  sections ScriptSection[]
+
+  updatedAt     DateTime @updatedAt
+  updatedByName String?
+
+  @@map("script_types")
+}
+
+/// One numbered step of a ScriptType's call flow (e.g. "Introduction",
+/// "Discovery Questions") — the agent's Mark Done button advances to the
+/// next one in `order`.
+model ScriptSection {
+  id           String     @id @default(cuid())
+  scriptTypeId String
+  scriptType   ScriptType @relation(fields: [scriptTypeId], references: [id], onDelete: Cascade)
+  title        String
+  order        Int
+
+  blocks ScriptBlock[]
+
+  /// Key into ObjectionCategory.key for this section's "Objections" button
+  /// — not every section has one (e.g. a closing section with nothing left
+  /// to object to).
+  objectionsKey String?
+
+  @@map("script_sections")
+}
+
+/// One piece of content within a section. `kind` drives both which fields
+/// are populated and how the agent-facing page styles it (see
+/// lib/scripts/types.ts's ScriptBlock union, which this mirrors):
+/// "client"/"agentNote"/"condition"/"gold" use `html`; "subLabel" uses
+/// `text`; "bulletNote" uses `heading` + `items` (string[]); "checklist"
+/// uses `label` + `items` ({text,filler}[]). A single generic `items` Json
+/// column rather than one column per shape keeps adding a new block kind a
+/// content change, not a migration.
+model ScriptBlock {
+  id        String        @id @default(cuid())
+  sectionId String
+  section   ScriptSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  order     Int
+  kind      String
+  html      String?       @db.Text
+  text      String?       @db.Text
+  heading   String?
+  label     String?
+  items     Json?
+
+  @@map("script_blocks")
+}
+
+/// The Objections tab's master sheet, grouped by category (e.g. "IUL --
+/// Step 1") — also what each ScriptSection.objectionsKey looks up for its
+/// own "Objections" button. `items` is {q, a}[].
+model ObjectionCategory {
+  id    String @id @default(cuid())
+  key   String @unique
+  title String
+  sub   String
+  items Json
+  order Int    @default(0)
+
+  updatedAt     DateTime @updatedAt
+  updatedByName String?
+
+  @@map("objection_categories")
+}

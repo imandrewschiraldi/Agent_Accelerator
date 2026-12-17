@@ -841,6 +841,27 @@ h4,
   font-family: var(--font-barlow-condensed), Arial, Helvetica, sans-serif;
 }
 
+/* Guided Scripts (components/agent/scripts/) — the "...." pause marker
+   embedded in ported script content's raw HTML (lib/scripts/content/*),
+   scoped to this wrapper rather than a bare global .pause so it can never
+   collide with an unrelated class elsewhere. */
+.guided-script-prose .pause {
+  color: var(--copper);
+  font-weight: 600;
+}
+.guided-script-prose .q {
+  color: var(--gold);
+  font-weight: 600;
+}
+/* A field the agent typed in on the setup screen, filled live into the
+   script — bracketed and in its own color so it reads as "your data" at a
+   glance against the fixed script text around it, distinct from the
+   pause/power-question/condition markers above. */
+.guided-script-prose .guided-script-fill {
+  color: var(--blue);
+  font-weight: 700;
+}
+
 .font-scoreboard {
   font-family: var(--font-scoreboard), "Courier New", monospace;
   font-variant-numeric: tabular-nums;
