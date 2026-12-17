@@ -269,6 +269,13 @@ model User {
   outboundSecrets   OutboundSecret[]
   outboundSettings  OutboundAgentSettings?
 
+  // Socials Suite — same non-FK "many" side pattern as the Outbound Suite
+  // relations just above.
+  socialAccounts      SocialAccount[]
+  socialPosts         SocialPost[]
+  socialPostsApproved SocialPost[]    @relation("SocialPostApprovedBy")
+  clips               Clip[]
+
   @@map("users")
 }
 
@@ -2780,18 +2787,18 @@ model OutboundSecret {
 /// UI and have it apply to every agent immediately, with no deploy —
 /// ScriptSection/ScriptBlock below hold the actual ordered content.
 model ScriptType {
-  id       String @id @default(cuid())
+  id      String @id @default(cuid())
   /// Stable machine key (e.g. "iulCashValue") — used for routing/ordering,
   /// never shown to the user; distinct from `label`/`heading` so an admin
   /// can reword the display text without breaking anything that refers to
   /// this script type.
-  key      String @unique
+  key     String @unique
   /// Selector button label, e.g. "IUL / Cash Value".
-  label    String
+  label   String
   /// Page heading, e.g. "IUL / Cash Value Life Script".
-  heading  String
-  mindset  String @db.Text
-  order    Int    @default(0)
+  heading String
+  mindset String @db.Text
+  order   Int    @default(0)
 
   sections ScriptSection[]
 
@@ -2859,4 +2866,255 @@ model ObjectionCategory {
   updatedByName String?
 
   @@map("objection_categories")
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  THREADS
+  LINKEDIN
+  X
+  TIKTOK
+}
+
+enum SocialAccountStatus {
+  ACTIVE
+  NEEDS_REAUTH
+  REVOKED
+}
+
+/// One agent's own connected social account — a personal-brand tool, not
+/// an agency-shared connection, so (unlike OutboundSecret's Google service
+/// account) there's no agency-wide/null-userId case here at all; every row
+/// always belongs to exactly one agent. Tokens are encrypted at rest the
+/// same way OutboundSecret's already are (AES-256-GCM, see
+/// lib/outbound/encryption.ts) — reused directly rather than inventing a
+/// second encryption scheme, just with the three ciphertext parts as this
+/// model's own columns instead of OutboundSecret's generic key/value shape,
+/// since a connected account needs an access token AND an optional refresh
+/// token side by side, not one secret at a time.
+model SocialAccount {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    SocialPlatform
+  /// The platform's own id for this account/page/profile (Instagram
+  /// Business Account id, Facebook Page id, LinkedIn member urn, X user
+  /// id, TikTok open_id, Threads user id).
+  externalId  String
+  displayName String
+  avatarUrl   String?
+  /// Granted OAuth scopes, as returned by the platform — lets the UI flag
+  /// "connected but can't post" if an agent only ever granted read-only
+  /// scopes during consent.
+  scopes      String[]            @default([])
+  status      SocialAccountStatus @default(ACTIVE)
+
+  accessTokenIv          String
+  accessTokenAuthTag     String
+  accessTokenCiphertext  String
+  refreshTokenIv         String?
+  refreshTokenAuthTag    String?
+  refreshTokenCiphertext String?
+  tokenExpiresAt         DateTime?
+
+  /// Platform-specific extras that don't earn their own column — e.g. the
+  /// linked Facebook Page id + page access token backing Instagram
+  /// Business posting (Instagram's own publish calls go through the
+  /// linked Page's token, not a separate Instagram-only one).
+  metadata Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  postTargets SocialPostTarget[]
+
+  @@unique([userId, platform, externalId])
+  @@map("social_accounts")
+}
+
+enum SocialPostStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+}
+
+/// One Composer draft/scheduled post, written once and fanned out to
+/// however many platforms it targets — SocialPostTarget (below) holds the
+/// per-platform publish outcome, since the same post can succeed on
+/// Instagram and fail on X independently. Can optionally come from a
+/// ClipSegment (an AI-generated short clip, posted as-is or with an edited
+/// caption) rather than a freeform upload.
+model SocialPost {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  /// Blob URLs (images/video) attached to this post — same @vercel/blob
+  /// storage Training/Announcements/Clips already use, not a new upload
+  /// path. Empty when this post came from a ClipSegment instead (its own
+  /// videoUrl is used at publish time).
+  mediaUrls String[] @default([])
+
+  clipSegmentId String?
+  clipSegment   ClipSegment? @relation(fields: [clipSegmentId], references: [id], onDelete: SetNull)
+
+  /// Appended to `content` at publish time (not stored pre-joined), so an
+  /// edit to the agent's funnel link doesn't require rewriting every past
+  /// post — see lib/socials/utm.ts. e.g. "?utm_source=instagram&agent=...".
+  utmCampaignTag String?
+
+  /// An admin/manager must approve before this is ever actually queued for
+  /// publishing — set per-post by the agent (or defaulted from agency
+  /// policy), not a blanket app-wide setting.
+  requiresManagerApproval Boolean   @default(false)
+  managerApprovedById     String?
+  managerApprovedBy       User?     @relation("SocialPostApprovedBy", fields: [managerApprovedById], references: [id], onDelete: SetNull)
+  managerApprovedAt       DateTime?
+
+  status      SocialPostStatus @default(DRAFT)
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  targets SocialPostTarget[]
+
+  @@map("social_posts")
+}
+
+enum SocialPostTargetStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+/// One platform a SocialPost is going out to, via one of the agent's own
+/// connected SocialAccounts — a post targeting 3 platforms gets 3 of
+/// these, each tracked (and retried) independently.
+model SocialPostTarget {
+  id        String        @id @default(cuid())
+  postId    String
+  post      SocialPost    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  accountId String
+  account   SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  status          SocialPostTargetStatus @default(PENDING)
+  /// The platform's own id (and, where the platform gives one, a direct
+  /// URL) for the published post, once published — needed to link out to
+  /// it and to key its own SocialPostAnalytics row.
+  externalPostId  String?
+  externalPostUrl String?
+  errorMessage    String?
+  publishedAt     DateTime?
+
+  analytics SocialPostAnalytics?
+
+  @@unique([postId, accountId])
+  @@map("social_post_targets")
+}
+
+/// Pulled periodically from each platform's own analytics API (see
+/// lib/socials/analytics.ts) for a published SocialPostTarget —
+/// bookedAppointmentsCount is this app's own attribution (a Lead or
+/// calendar booking whose source matches this post's utmCampaignTag), not
+/// something any platform reports itself.
+model SocialPostAnalytics {
+  id                      String           @id @default(cuid())
+  postTargetId            String           @unique
+  postTarget              SocialPostTarget @relation(fields: [postTargetId], references: [id], onDelete: Cascade)
+  views                   Int              @default(0)
+  likes                   Int              @default(0)
+  comments                Int              @default(0)
+  shares                  Int              @default(0)
+  avgWatchSeconds         Float            @default(0)
+  bookedAppointmentsCount Int              @default(0)
+  lastSyncedAt            DateTime         @default(now())
+
+  @@map("social_post_analytics")
+}
+
+enum ClipStatus {
+  UPLOADING
+  QUEUED
+  TRANSCRIBING
+  CLIPPING
+  COMPLETED
+  FAILED
+}
+
+/// One uploaded long-form source video and its AI-clipping pipeline state
+/// — see lib/socials/clips.ts for the actual processing steps
+/// (transcribe, pick highlight-worthy moments, cut + caption each one).
+/// Each resulting short-form clip is its own ClipSegment row below, not a
+/// field on this one, since a single upload can produce several.
+model Clip {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  sourceVideoUrl  String     @db.Text
+  durationSeconds Int?
+  status          ClipStatus @default(UPLOADING)
+  /// Full timestamped transcript of the source video (Whisper-style word
+  /// timestamps) — each ClipSegment's own transcriptSegment is an excerpt
+  /// of this, not separately transcribed.
+  transcript      String?    @db.Text
+  errorMessage    String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  segments ClipSegment[]
+
+  @@map("clips")
+}
+
+enum ClipComplianceStatus {
+  CLEAN
+  FLAGGED
+  APPROVED_OVERRIDE
+}
+
+/// One AI-picked short-form clip cut from a Clip's source video — the
+/// actual thing an agent reviews, edits, and posts (via SocialPost.
+/// clipSegmentId) or re-renders with different trim points/caption style.
+/// Every clip runs through a compliance check before an agent can post it
+/// (lib/socials/compliance.ts, Claude-based) — a life/final-expense/
+/// annuity agency's marketing is regulated, so a clip that implies a
+/// guaranteed return or an unlicensed claim gets FLAGGED with
+/// complianceNotes explaining why, rather than silently going out.
+model ClipSegment {
+  id           String  @id @default(cuid())
+  clipId       String
+  clip         Clip    @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  title        String
+  videoUrl     String  @db.Text
+  thumbnailUrl String?
+  startSeconds Float
+  endSeconds   Float
+  aspectRatio  String  @default("9:16")
+
+  /// 1-100 — how likely this moment is to hook a viewer in the first few
+  /// seconds, per Claude's own read of the transcript excerpt.
+  hookScore         Int?
+  transcriptSegment String? @db.Text
+  suggestedCaption  String? @db.Text
+
+  complianceStatus ClipComplianceStatus @default(CLEAN)
+  complianceNotes  String?              @db.Text
+
+  /// Burned-in caption styling for the rendered video itself (font/color/
+  /// highlight/position) — distinct from suggestedCaption, which is the
+  /// post's own text caption, not on-screen text.
+  captionStyle Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts SocialPost[]
+
+  @@map("clip_segments")
 }

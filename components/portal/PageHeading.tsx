@@ -40,7 +40,6 @@ const HEADINGS = {
   "outbound-campaigns": { width: 434, height: 43 },
   "outbound-ai-agent": { width: 373, height: 43 },
   "outbound-manage": { width: 326, height: 43 },
-  "socials-overview": { width: 361, height: 86 },
   "socials-composer": { width: 457, height: 86 },
   "socials-calendar": { width: 891, height: 86 },
   "socials-clips": { width: 244, height: 86 },
