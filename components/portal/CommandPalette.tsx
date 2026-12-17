@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import {
   NAV_ITEMS,
   OUTBOUND_NAV_ITEMS,
+  SOCIALS_NAV_ITEMS,
   filterVisibleItems,
   REMOTE_ICON,
   REMOTE_LABEL,
@@ -82,7 +83,7 @@ export function CommandPalette({
   const trimmed = query.trim();
 
   const visiblePages = useMemo(
-    () => filterVisibleItems([...NAV_ITEMS, ...OUTBOUND_NAV_ITEMS], role, profile),
+    () => filterVisibleItems([...NAV_ITEMS, ...OUTBOUND_NAV_ITEMS, ...SOCIALS_NAV_ITEMS], role, profile),
     [role, profile],
   );
 
