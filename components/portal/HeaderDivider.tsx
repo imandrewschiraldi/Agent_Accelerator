@@ -7,17 +7,16 @@ import { HEADER_HEIGHT } from "@/components/portal/Sidebar";
 // tool's header (so it can scroll away with that iframe's own content —
 // something this outer line fundamentally can't do, since the iframe is
 // cross-origin and its internal scroll isn't observable from here).
-// Showing both would double up the line on that page. Scripts is native
-// again (see components/agent/scripts/GuidedScriptPage.tsx), using the
-// same PageHeading convention as every other page, so it wants this outer
-// line like any other page now, not its own copy. Quoter doesn't have
+// Showing both would double up the line on that page. Scripts draws its
+// own full header too (components/agent/scripts/GuidedScriptPage.tsx —
+// Open in New Tab, the title, New Call and the progress bar), with its
+// own copper line right under it, same reasoning. Quoter doesn't have
 // that — its embedded tools are third-party, not Tier 1's own — so it
 // keeps this outer line and starts its own content below it.
-// Also used by TopBarActions, which has the same problem one level up: this
-// page's embedded tool renders its own Notifications/Sound/Tour/Sign Out
-// equivalents in its own header, so our outer copy would sit on top of —
-// and visually block — the iframe's own controls rather than add anything.
-export const NO_OUTER_LINE_PREFIXES = ["/commission-calculator"];
+// Also used by TopBarActions, which has the same problem one level up:
+// both pages' own headers would sit underneath — and visually clash with —
+// the shell's Ask A.T.L.A.S./bell/avatar row rather than add anything.
+export const NO_OUTER_LINE_PREFIXES = ["/scripts", "/commission-calculator"];
 
 // main's own `pt-2` (8px). PageHeader (the mobile top bar) is meant to
 // cancel this out with a matching `-mt-2` so it sits flush at the true

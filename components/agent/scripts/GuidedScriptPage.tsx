@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, RotateCcw, UserPlus, X } from "lucide-react";
+import Image from "next/image";
+import { ExternalLink, Loader2, Pencil, RotateCcw, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { PageHeading } from "@/components/portal/PageHeading";
 import { ScriptSetupDrawer, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupDrawer";
 import { ScriptSectionAccordion } from "./ScriptSectionAccordion";
 import { ObjectionsModal } from "./ObjectionsModal";
@@ -218,33 +218,62 @@ export function GuidedScriptPage({
   const progressPct = progressSections.length > 0 ? Math.round((progressDone / progressSections.length) * 100) : 0;
 
   return (
-    <div data-tour="embedded-tool" className={styles.wrap}>
-      {/* Same graphic-wordmark convention every other page's title uses —
-          same component, same size, same position (components/portal/
-          PageHeading.tsx, public/headings/scripts.png) — and the shell's
-          own copper line below it, same as every other page (Scripts is
-          no longer on HeaderDivider/TopBarActions' exclusion list). */}
-      <PageHeading slug="scripts" alt="Sales Scripts" />
+    // Scripts is on FULL_BLEED_PREFIXES (lib/fullBleedRoutes.ts), so
+    // AppShell's own card padding is skipped for this route — these
+    // negative margins cancel `main`'s own base padding instead (same
+    // pattern as app/(portal)/leaderboard/page.tsx), so the header/line
+    // below actually reach the card's rounded edges rather than stopping
+    // at its normal inset.
+    <div data-tour="embedded-tool" className={cn(styles.wrap, "-mx-4 -mt-2 -mb-8 sm:-mx-6 lg:-mx-10")}>
+      {/* Open in New Tab (left) / logo (center) / New Call + progress bar
+          (right), one row — Scripts is on HeaderDivider/TopBarActions'
+          NO_OUTER_LINE_PREFIXES list, so there's no Ask A.T.L.A.S./bell/
+          avatar row or shell copper line to share this space with. */}
+      <div className={styles["page-header"]}>
+        <div className={styles["page-header-left"]}>
+          <a
+            className={styles["open-new-tab-btn"]}
+            href="/scripts"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink />
+            Open in New Tab
+          </a>
+        </div>
+        <Image
+          src="/headings/scripts.png"
+          alt="Sales Scripts"
+          width={521}
+          height={35}
+          className={cn(styles["page-header-logo"], "h-[17px] w-auto lg:h-[26px]")}
+          priority
+        />
+        <div className={styles["page-header-right"]}>
+          <button type="button" onClick={handleNewCall} className={styles["restart-btn"]}>
+            <RotateCcw className="h-3.5 w-3.5" />
+            New Call
+          </button>
+          {progressSections.length > 0 && (
+            <div className={styles["bar-wrap"]} title={`${progressDone} of ${progressSections.length} sections done`}>
+              <div className={styles["bar-bg"]}>
+                <div className={styles["bar-fill"]} style={{ width: `${progressPct}%` }} />
+              </div>
+              <span className={styles["bar-pct"]}>{progressPct}%</span>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className={cn(styles["page-header-line"], "metal-copper-line")} />
 
+      <div className={styles.content}>
       <div className={styles["selector-wrap"]}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className={styles["selector-label"]}>Select Script</div>
           <div className={styles["header-actions"]}>
-            {progressSections.length > 0 && (
-              <div className={styles["bar-wrap"]} title={`${progressDone} of ${progressSections.length} sections done`}>
-                <div className={styles["bar-bg"]}>
-                  <div className={styles["bar-fill"]} style={{ width: `${progressPct}%` }} />
-                </div>
-                <span className={styles["bar-pct"]}>{progressPct}%</span>
-              </div>
-            )}
             <button type="button" onClick={() => setSetupOpen(true)} className={styles["setup-btn"]}>
               <UserPlus className="h-3.5 w-3.5" />
               Set Up The Call
-            </button>
-            <button type="button" onClick={handleNewCall} className={styles["restart-btn"]}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              New Call
             </button>
             {isAdmin && activeKey !== OBJECTIONS_KEY && (
               <button type="button" onClick={() => setEditMode((v) => !v)} className={styles["restart-btn"]}>
@@ -359,6 +388,7 @@ export function GuidedScriptPage({
         saveError={saveError}
         onPublish={handlePublish}
       />
+      </div>
 
       {setupOpen && (
         <ScriptSetupDrawer
