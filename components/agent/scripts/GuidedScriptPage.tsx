@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ScriptSetupScreen, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupScreen";
+import { ScriptSetupDrawer, fieldsFromContact, type ScriptFieldValues } from "./ScriptSetupDrawer";
 import { ScriptSectionAccordion } from "./ScriptSectionAccordion";
 import { ObjectionsModal } from "./ObjectionsModal";
 import { ObjectionsTab } from "./ObjectionsTab";
@@ -27,7 +27,8 @@ export function GuidedScriptPage({
   const [data, setData] = useState<ScriptsApiResponse | null>(null);
   const [original, setOriginal] = useState<ScriptsApiResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"loading" | "setup" | "script">("loading");
+  const [loading, setLoading] = useState(true);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [fieldValues, setFieldValues] = useState<ScriptFieldValues | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [openIdByType, setOpenIdByType] = useState<Record<string, string | null>>({});
@@ -52,15 +53,15 @@ export function GuidedScriptPage({
         setOriginal(JSON.parse(JSON.stringify(json)));
         setActiveKey(json.scriptTypes[0]?.id ?? null);
         // A contact linked in from the Contacts page (or a lead's own
-        // detail page) already has everything the setup screen would ask
-        // for — skip straight to the script instead of making the agent
-        // click through a screen that's just going to restate it.
+        // detail page) already has everything the setup drawer would ask
+        // for — skip it entirely instead of making the agent click through
+        // a drawer that's just going to restate it.
         if (lead) {
           setFieldValues(fieldsFromContact(lead));
-          setPhase("script");
         } else {
-          setPhase("setup");
+          setSetupOpen(true);
         }
+        setLoading(false);
       })
       .catch(() => setLoadError("Couldn't load the scripts. Try refreshing the page."));
     // `lead` is a one-time server prop for this page load, not live state —
@@ -128,7 +129,7 @@ export function GuidedScriptPage({
     setFieldValues(null);
     setDoneIds(new Set());
     setOpenIdByType({});
-    setPhase("setup");
+    setSetupOpen(true);
   }
 
   const diffForReview = useMemo((): {
@@ -193,23 +194,11 @@ export function GuidedScriptPage({
   if (loadError) {
     return <p className="py-10 text-center text-sm text-red">{loadError}</p>;
   }
-  if (phase === "loading" || !data) {
+  if (loading || !data) {
     return (
       <div className="flex items-center justify-center py-20 text-muted">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
-    );
-  }
-
-  if (phase === "setup") {
-    return (
-      <ScriptSetupScreen
-        onContinue={(values) => {
-          setFieldValues(values);
-          setPhase("script");
-        }}
-        onSkip={() => setPhase("script")}
-      />
     );
   }
 
@@ -347,6 +336,16 @@ export function GuidedScriptPage({
         saveError={saveError}
         onPublish={handlePublish}
       />
+
+      {setupOpen && (
+        <ScriptSetupDrawer
+          onClose={() => setSetupOpen(false)}
+          onContinue={(values) => {
+            setFieldValues(values);
+            setSetupOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
