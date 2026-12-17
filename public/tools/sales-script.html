@@ -57,7 +57,7 @@
 body{background:var(--bg);color:var(--off);font-family:'Barlow',sans-serif;font-size:16px;line-height:1.75;min-height:100vh;}
 header{background:transparent;border-bottom:none;padding:7px 28px 9px;position:relative;overflow:hidden;z-index:200;}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background-image:linear-gradient(90deg,#3d1600 0%,#d9a478 25%,#a85a28 50%,#d9a478 75%,#3d1600 100%);}
-.header-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:30px;min-height:60px;}
+.header-inner{max-width:clamp(1180px,72vw,1560px);margin:0 auto;display:flex;align-items:center;justify-content:center;gap:30px;min-height:60px;}
 .corner-logo{position:absolute;left:28px;top:50%;transform:translateY(-50%);height:46px;width:auto;filter:var(--logo-shadow);}
 .logo-img{height:auto;width:auto;max-width:min(400px,90%);max-height:53px;filter:var(--logo-shadow);}
 .header-actions{position:absolute;right:28px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:12px;}
@@ -73,7 +73,7 @@ html.embed-init .open-new-tab-btn{display:flex;}
 .bar-bg{width:110px;height:4px;background:var(--bar-track);border-radius:99px;overflow:hidden;}
 .bar-fill{height:100%;background:var(--copper);border-radius:99px;transition:width 0.4s ease;width:0%;}
 .bar-pct{font-family:'Barlow Condensed',sans-serif;font-size:14px;color:var(--copper);font-weight:800;min-width:34px;text-align:right;}
-.selector-wrap{max-width:900px;margin:0 auto;padding:24px 22px 0;}
+.selector-wrap{max-width:var(--mw);margin:0 auto;padding:24px 22px 0;}
 .selector-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
 .selector-btns{display:flex;gap:10px;flex-wrap:wrap;}
 .sel-btn{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:11px 22px;border-radius:8px;cursor:pointer;border:1.5px solid var(--copper-dim);color:var(--muted);background:var(--surface);transition:all 0.2s;}
@@ -82,7 +82,7 @@ html.embed-init .open-new-tab-btn{display:flex;}
 .sel-btn-obj{background:var(--surface);border-color:var(--red-metal-dk);color:var(--red);}
 .sel-btn-obj:hover{border-color:var(--red);color:var(--red-metal-hi);}
 .sel-btn-obj.active{background-image:linear-gradient(135deg,var(--red-metal-hi) 0%,var(--red) 32%,var(--red-metal-dk) 55%,var(--red) 80%,var(--red-metal-hi) 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,0.5),inset 0 -2px 3px rgba(0,0,0,0.35);border-color:var(--red-metal-dk);color:#fff;}
-main{max-width:900px;margin:0 auto;padding:24px 22px 100px;}
+main{max-width:var(--mw);margin:0 auto;padding:24px 22px 100px;}
 .screen{display:none;}.screen.visible{display:block;}
 .dial-card{border:1.5px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),linear-gradient(135deg,var(--copper-metal-hi) 0%,var(--copper-metal) 45%,var(--copper-metal-dk) 100%);background-origin:border-box;background-clip:padding-box,border-box;border-radius:var(--r);padding:20px 24px;margin-bottom:22px;}
 .dial-card h2{font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:800;color:var(--white);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;}
@@ -201,7 +201,7 @@ main{transition:transform 0.3s cubic-bezier(0.4,0,0.2,1), margin 0.3s cubic-bezi
 @media(min-width:1360px){
   body.panel-open main,
   body.panel-open .selector-wrap{transform:translateX(-222px);}
-  body.panel-open .panel-overlay.open{left:calc(50% + 252px);right:auto;width:420px;}
+  body.panel-open .panel-overlay.open{left:calc(50% + var(--mw) / 2 - 198px);right:auto;width:420px;}
 }
 /* Desktop mid (901-1359px): shove content left, panel stays on right edge */
 @media(min-width:901px) and (max-width:1359px){
@@ -352,6 +352,7 @@ document.addEventListener('DOMContentLoaded',function(){
 window.addEventListener('message',function(e){var d=e.data;if(d&&d.type==='t1-theme'&&OK[d.theme]){apply(d.theme);if(!emb)save(d.theme);}});
 })();
 </script>
+<style>:root{--mw:clamp(900px,55vw,1100px);}</style>
 </head>
 <body>
 <div class="panel-overlay" id="objPanel">

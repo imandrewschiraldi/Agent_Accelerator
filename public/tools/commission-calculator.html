@@ -79,7 +79,7 @@
     min-height:100vh;
     padding:0 0 80px 0;
   }
-  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+  .wrap{max-width:clamp(1180px,80vw,1760px);margin:0 auto;padding:0 24px;}
 
   header{
     padding:7px 28px 9px;
@@ -88,7 +88,7 @@
     overflow:hidden;
   }
   header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background-image:linear-gradient(90deg,#3d1600 0%,#d9a478 25%,#a85a28 50%,#d9a478 75%,#3d1600 100%);}
-  .header-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:30px;min-height:60px;}
+  .header-inner{max-width:clamp(1180px,80vw,1760px);margin:0 auto;display:flex;align-items:center;justify-content:center;gap:30px;min-height:60px;}
   .corner-logo{position:absolute;left:28px;top:50%;transform:translateY(-50%);height:46px;width:auto;filter:var(--logo-shadow);}
   .logo-img{height:auto;width:auto;max-width:min(600px,90%);max-height:27px;filter:var(--logo-shadow);}
   .eyebrow{
@@ -131,7 +131,7 @@
     .panel-title{font-size:13px;letter-spacing:0.1em;}
   }
 
-  main{max-width:1180px;margin:0 auto;padding:36px 24px 0;display:grid;grid-template-columns:1fr;gap:26px;min-width:0;}
+  main{max-width:clamp(1180px,80vw,1760px);margin:0 auto;padding:36px 24px 0;display:grid;grid-template-columns:1fr;gap:26px;min-width:0;}
   main>*{min-width:0;}
 
   .panel{
@@ -271,7 +271,7 @@
   tbody td.rate{font-family:'IBM Plex Mono';color:var(--copper-hi);font-weight:700;}
   tbody td.amt{font-family:'IBM Plex Mono';color:var(--cream);font-weight:700;}
 
-  footer{max-width:1180px;margin:40px auto 0;padding:20px 24px 0;color:var(--text-dim);font-size:11.5px;line-height:1.6;border-top:1px solid var(--line-soft);}
+  footer{max-width:clamp(1180px,80vw,1760px);margin:40px auto 0;padding:20px 24px 0;color:var(--text-dim);font-size:11.5px;line-height:1.6;border-top:1px solid var(--line-soft);}
 
   /* ===== Share Your Win card ===== */
   .wincard-controls{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:24px;}
