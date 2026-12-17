@@ -834,7 +834,16 @@ export function TopBarActions({
   // Scripts and Commission Calculator are both iframe-embedded tools, each
   // with its own Notifications/Sound/Tour/Sign Out equivalents in its own
   // header — our copy would just sit on top of (and visually block) theirs.
-  if (pathname.startsWith("/scripts") || pathname.startsWith("/commission-calculator")) return null;
+  // Socials is a dense analytics/content-tool suite in its own right (its
+  // own filter bars, platform switcher, etc.) — the Ask A.T.L.A.S. pill and
+  // quick-links/bell/theme/avatar cluster are the same kind of clutter here
+  // as on those two, by request.
+  if (
+    pathname.startsWith("/scripts") ||
+    pathname.startsWith("/commission-calculator") ||
+    pathname.startsWith("/socials")
+  )
+    return null;
   // The Vault's own header already has its own PREV/NEXT lead navigation
   // and a bell/avatar-free layout by design — the profile picture,
   // notifications, theme toggle, and quick links would just be clutter
