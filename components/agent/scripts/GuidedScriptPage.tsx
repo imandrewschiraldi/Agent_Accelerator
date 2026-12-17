@@ -29,7 +29,6 @@ export function GuidedScriptPage({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"loading" | "setup" | "script">("loading");
   const [fieldValues, setFieldValues] = useState<ScriptFieldValues | null>(null);
-  const [useLeadPrefill, setUseLeadPrefill] = useState(true);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [openIdByType, setOpenIdByType] = useState<Record<string, string | null>>({});
   const [doneIds, setDoneIds] = useState<Set<string>>(new Set());
@@ -129,7 +128,6 @@ export function GuidedScriptPage({
     setFieldValues(null);
     setDoneIds(new Set());
     setOpenIdByType({});
-    setUseLeadPrefill(false);
     setPhase("setup");
   }
 
@@ -206,7 +204,6 @@ export function GuidedScriptPage({
   if (phase === "setup") {
     return (
       <ScriptSetupScreen
-        lead={useLeadPrefill ? lead : null}
         onContinue={(values) => {
           setFieldValues(values);
           setPhase("script");
