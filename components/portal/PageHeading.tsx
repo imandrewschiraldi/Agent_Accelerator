@@ -46,7 +46,6 @@ const HEADINGS = {
   "socials-connections": { width: 605, height: 86 },
   "socials-platforms-all": { width: 704, height: 86 },
   "socials-platforms-instagram": { width: 501, height: 86 },
-  "socials-platforms-facebook": { width: 450, height: 86 },
   "socials-platforms-linkedin": { width: 406, height: 86 },
   "socials-platforms-x": { width: 476, height: 86 },
   "socials-platforms-threads": { width: 396, height: 86 },

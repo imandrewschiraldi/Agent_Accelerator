@@ -104,33 +104,6 @@ async function publishThreads(input: PublishInput): Promise<PublishResult> {
   return { externalPostId: id };
 }
 
-async function publishFacebook(input: PublishInput): Promise<PublishResult> {
-  const mediaUrl = input.mediaUrls[0];
-  const base = `https://graph.facebook.com/v21.0/${input.externalId}`;
-  if (mediaUrl && isVideoUrl(mediaUrl)) {
-    const res = await fetch(base + "/videos", {
-      method: "POST",
-      body: new URLSearchParams({ file_url: mediaUrl, description: input.content, access_token: input.accessToken }),
-    });
-    const data = await parseJsonOrThrow(res, "Couldn't post this video to Facebook");
-    return { externalPostId: String(data.id) };
-  }
-  if (mediaUrl) {
-    const res = await fetch(base + "/photos", {
-      method: "POST",
-      body: new URLSearchParams({ url: mediaUrl, caption: input.content, access_token: input.accessToken }),
-    });
-    const data = await parseJsonOrThrow(res, "Couldn't post this photo to Facebook");
-    return { externalPostId: String(data.id) };
-  }
-  const res = await fetch(base + "/feed", {
-    method: "POST",
-    body: new URLSearchParams({ message: input.content, access_token: input.accessToken }),
-  });
-  const data = await parseJsonOrThrow(res, "Couldn't post to Facebook");
-  return { externalPostId: String(data.id) };
-}
-
 async function publishLinkedIn(input: PublishInput): Promise<PublishResult> {
   if (input.mediaUrls.length > 0) {
     // LinkedIn's media upload is a separate multi-step Assets API
@@ -202,7 +175,6 @@ async function publishTikTok(input: PublishInput): Promise<PublishResult> {
 
 const PUBLISHERS: Record<SocialPlatform, (input: PublishInput) => Promise<PublishResult>> = {
   INSTAGRAM: publishInstagram,
-  FACEBOOK: publishFacebook,
   THREADS: publishThreads,
   LINKEDIN: publishLinkedIn,
   X: publishX,

@@ -1,5 +1,5 @@
 import type { SocialPlatform } from "@prisma/client";
-import { instagramAdapter, facebookAdapter, threadsAdapter } from "@/lib/socials/oauth/meta";
+import { instagramAdapter, threadsAdapter } from "@/lib/socials/oauth/meta";
 import { linkedinAdapter } from "@/lib/socials/oauth/linkedin";
 import { xAdapter } from "@/lib/socials/oauth/x";
 import { tiktokAdapter } from "@/lib/socials/oauth/tiktok";
@@ -7,7 +7,6 @@ import type { PlatformOAuthAdapter } from "@/lib/socials/oauth/types";
 
 export const OAUTH_ADAPTERS: Record<SocialPlatform, PlatformOAuthAdapter> = {
   INSTAGRAM: instagramAdapter,
-  FACEBOOK: facebookAdapter,
   THREADS: threadsAdapter,
   LINKEDIN: linkedinAdapter,
   X: xAdapter,
@@ -20,7 +19,6 @@ export const OAUTH_ADAPTERS: Record<SocialPlatform, PlatformOAuthAdapter> = {
 // of silently resolving to the wrong platform.
 export const PLATFORM_SLUGS: Record<SocialPlatform, string> = {
   INSTAGRAM: "instagram",
-  FACEBOOK: "facebook",
   THREADS: "threads",
   LINKEDIN: "linkedin",
   X: "x",

@@ -21,7 +21,7 @@ export type SocialsAnalytics = {
 };
 
 /** Realistic placeholder numbers standing in for real platform analytics
- * until Instagram/Facebook (the first platform wired up) has real OAuth
+ * until Instagram (the first platform wired up) has real OAuth
  * and the Graph API actually backs these pages — see Connections. Kept in
  * one file so every per-platform page and the "All Platforms" aggregate
  * page read from the same shape. */
@@ -55,35 +55,6 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
       { id: "ig-4", caption: "i swear i don't think i'm cool, i just like loud bangs and pops", publishedDate: "Dec 13, 2026", publishedAgo: "3d ago", views: 8078, isTrial: true },
     ],
     followers: 5479,
-    syncedMinutesAgo: 34,
-  },
-  facebook: {
-    weeklyViews: [
-      { week: "Nov 17", views: 18000 },
-      { week: "Nov 24", views: 22000 },
-      { week: "Dec 1", views: 19500 },
-      { week: "Dec 8", views: 31000 },
-      { week: "Dec 15", views: 64200 },
-    ],
-    audience: [
-      { label: "Followers", views: 11200, reach: 6900 },
-      { label: "Non-followers", views: 142000, reach: 98300 },
-      { label: "Total", views: 153200, reach: 105200 },
-    ],
-    byFormat: [
-      { label: "Video", views: 118400, reach: 74200 },
-      { label: "Photo", views: 24600, reach: 18100 },
-      { label: "Link", views: 10200, reach: 8900 },
-    ],
-    topPosts: [
-      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 31200, engagementPct: 4.1 },
-      { id: "fb-2", caption: "Why final expense matters for your family", publishedDate: "Dec 13, 2026", publishedAgo: "4d ago", views: 18900, engagementPct: 3.2 },
-    ],
-    mostRecent: [
-      { id: "fb-1", caption: "Client testimonial — Mortgage Protection review", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 31200 },
-      { id: "fb-3", caption: "Behind the scenes at the office", publishedDate: "Dec 14, 2026", publishedAgo: "3d ago", views: 6400 },
-    ],
-    followers: 11200,
     syncedMinutesAgo: 34,
   },
   linkedin: {

@@ -51,7 +51,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import type { IconType } from "react-icons";
-import { SiInstagram, SiFacebook, SiX, SiThreads, SiTiktok } from "react-icons/si";
+import { SiInstagram, SiX, SiThreads, SiTiktok } from "react-icons/si";
 import { FaLinkedin } from "react-icons/fa6";
 import { cn } from "@/lib/cn";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
@@ -427,19 +427,18 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
 // platforms, AI clipping, analytics). Grouped (Platforms/Content) rather
 // than flat, per the reference layout the user supplied — see groupLabel
 // on NavItem.
-export const SOCIALS_PLATFORM_KEYS = ["instagram", "facebook", "linkedin", "x", "threads", "tiktok"] as const;
+export const SOCIALS_PLATFORM_KEYS = ["instagram", "linkedin", "x", "threads", "tiktok"] as const;
 export type SocialsPlatformKey = (typeof SOCIALS_PLATFORM_KEYS)[number];
 
 // brandColor drives each platform's own chart/thumbnail accent in
-// SocialsAnalyticsDashboard — Instagram/Facebook/LinkedIn use their real
-// brand colors, but X, Threads and TikTok's actual marks are monochrome
+// SocialsAnalyticsDashboard — Instagram/LinkedIn use their real brand
+// colors, but X, Threads and TikTok's actual marks are monochrome
 // (black/white), so those three get a distinct accent color each instead
 // (X's own historical blue, a violet for Threads, TikTok's signature
-// red/pink) so all six platforms stay visually distinguishable rather than
+// red/pink) so all five platforms stay visually distinguishable rather than
 // three of them collapsing to the same white line/thumbnail tint.
 export const SOCIALS_PLATFORM_META: Record<SocialsPlatformKey, { label: string; icon: IconType; brandColor: string }> = {
   instagram: { label: "Instagram", icon: SiInstagram, brandColor: "#E1306C" },
-  facebook: { label: "Facebook", icon: SiFacebook, brandColor: "#1877F2" },
   linkedin: { label: "LinkedIn", icon: FaLinkedin, brandColor: "#0A66C2" },
   x: { label: "X (Twitter)", icon: SiX, brandColor: "#1D9BF0" },
   threads: { label: "Threads", icon: SiThreads, brandColor: "#8B5CF6" },

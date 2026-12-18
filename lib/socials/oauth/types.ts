@@ -11,10 +11,9 @@ export type ConnectedProfile = {
   externalId: string;
   displayName: string;
   avatarUrl?: string;
-  /** Platform-specific extras stored on SocialAccount.metadata — e.g. the
-   * linked Facebook Page's own access token for Instagram/Facebook
-   * posting, which is different from the user access token this module
-   * otherwise deals in. */
+  /** Platform-specific extras stored on SocialAccount.metadata, for any
+   * adapter that needs to carry something beyond the access/refresh
+   * token pair this module otherwise deals in. */
   metadata?: Record<string, unknown>;
 };
 

@@ -31,7 +31,7 @@ describe("OAUTH_ADAPTERS", () => {
 
   it("only X declares itself as using PKCE", () => {
     expect(OAUTH_ADAPTERS.X.usesPkce).toBe(true);
-    for (const platform of ["INSTAGRAM", "FACEBOOK", "THREADS", "LINKEDIN", "TIKTOK"] as const) {
+    for (const platform of ["INSTAGRAM", "THREADS", "LINKEDIN", "TIKTOK"] as const) {
       expect(OAUTH_ADAPTERS[platform].usesPkce).toBe(false);
     }
   });
