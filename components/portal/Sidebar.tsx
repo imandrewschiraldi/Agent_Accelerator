@@ -448,24 +448,6 @@ export const SOCIALS_PLATFORM_META: Record<SocialsPlatformKey, { label: string; 
 
 export const SOCIALS_NAV_ITEMS: NavItem[] = [
   {
-    href: "/socials/platforms/all",
-    label: "All Platforms",
-    icon: Layers,
-    roles: ["ADMIN", "MANAGER", "AGENT"],
-    section: "socials",
-    groupLabel: "Platforms",
-  },
-  ...SOCIALS_PLATFORM_KEYS.map(
-    (key): NavItem => ({
-      href: `/socials/platforms/${key}`,
-      label: SOCIALS_PLATFORM_META[key].label,
-      icon: SOCIALS_PLATFORM_META[key].icon,
-      roles: ["ADMIN", "MANAGER", "AGENT"],
-      section: "socials",
-      groupLabel: "Platforms",
-    }),
-  ),
-  {
     href: "/socials/composer",
     label: "Composer",
     icon: CalendarClock,
@@ -489,6 +471,24 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     section: "socials",
     groupLabel: "Content",
   },
+  {
+    href: "/socials/platforms/all",
+    label: "All Platforms",
+    icon: Layers,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Platforms",
+  },
+  ...SOCIALS_PLATFORM_KEYS.map(
+    (key): NavItem => ({
+      href: `/socials/platforms/${key}`,
+      label: SOCIALS_PLATFORM_META[key].label,
+      icon: SOCIALS_PLATFORM_META[key].icon,
+      roles: ["ADMIN", "MANAGER", "AGENT"],
+      section: "socials",
+      groupLabel: "Platforms",
+    }),
+  ),
   {
     href: "/socials/connections",
     label: "Connections",
