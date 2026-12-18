@@ -25,7 +25,7 @@ export async function generateCaption(params: GenerateCaptionParams): Promise<st
 
 Rules:
 - Never guarantee investment returns, imply guaranteed approval, or make an unlicensed financial, legal, tax, or medical claim.
-- Match ${platformLabel}'s typical caption length and tone (e.g. punchy and informal for Instagram/TikTok/Threads/X, a bit more professional for LinkedIn/Facebook).
+- Match ${platformLabel}'s typical caption length and tone (e.g. punchy and informal for Instagram/TikTok/Threads/X, a bit more professional for LinkedIn).
 - At most 3 relevant hashtags — never hashtag-stuff.
 - Write only the caption itself, nothing else (no "Here's a caption:" preamble).`;
 

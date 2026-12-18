@@ -7,7 +7,6 @@ import type { SocialPlatform } from "@prisma/client";
  * components/ just to print a platform's name. */
 export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
   INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
   THREADS: "Threads",
   LINKEDIN: "LinkedIn",
   X: "X (Twitter)",

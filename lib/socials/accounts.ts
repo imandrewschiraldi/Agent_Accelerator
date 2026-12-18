@@ -18,14 +18,7 @@ export async function upsertSocialAccount({
   profile: ConnectedProfile;
   tokens: OAuthTokenResult;
 }) {
-  // Facebook's own posting token is the linked Page's access token
-  // (profile.metadata.pageAccessToken) rather than the user token
-  // exchangeCode actually returned — every other platform posts with the
-  // user token itself, so this only ever substitutes for Facebook.
-  const accessTokenToStore =
-    typeof profile.metadata?.pageAccessToken === "string" ? profile.metadata.pageAccessToken : tokens.accessToken;
-
-  const encrypted = encryptTokens(accessTokenToStore, tokens.refreshToken ?? null);
+  const encrypted = encryptTokens(tokens.accessToken, tokens.refreshToken ?? null);
   const tokenExpiresAt = tokens.expiresInSeconds ? new Date(Date.now() + tokens.expiresInSeconds * 1000) : null;
   const metadata = profile.metadata as Prisma.InputJsonValue | undefined;
 

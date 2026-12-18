@@ -5,7 +5,7 @@ import { generateCaption } from "@/lib/socials/captions";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN_PLATFORMS: SocialPlatform[] = ["INSTAGRAM", "FACEBOOK", "THREADS", "LINKEDIN", "X", "TIKTOK"];
+const KNOWN_PLATFORMS: SocialPlatform[] = ["INSTAGRAM", "THREADS", "LINKEDIN", "X", "TIKTOK"];
 
 export async function POST(request: Request) {
   const guard = await requireAnyRole();

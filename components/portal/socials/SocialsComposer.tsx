@@ -25,7 +25,6 @@ type PostRow = {
 
 const PLATFORM_ENUM: Record<SocialsPlatformKey, string> = {
   instagram: "INSTAGRAM",
-  facebook: "FACEBOOK",
   linkedin: "LINKEDIN",
   x: "X",
   threads: "THREADS",

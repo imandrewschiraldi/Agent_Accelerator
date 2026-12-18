@@ -2870,7 +2870,6 @@ model ObjectionCategory {
 
 enum SocialPlatform {
   INSTAGRAM
-  FACEBOOK
   THREADS
   LINKEDIN
   X
