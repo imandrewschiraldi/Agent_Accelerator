@@ -39,7 +39,7 @@ export function Stepper({
   return (
     <div
       className={cn(
-        "flex items-center justify-between rounded-lg border border-copper-focus-gradient bg-surface px-2 py-1.5",
+        "flex items-center justify-between rounded-none border border-copper-focus-gradient bg-surface px-2 py-1.5",
         className,
       )}
     >
@@ -48,7 +48,7 @@ export function Stepper({
         onClick={() => onChange(clamp(value - step))}
         disabled={min !== undefined && value <= min}
         aria-label="Decrease"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-muted transition-colors hover:bg-surface2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
       >
         <Minus className="h-3.5 w-3.5" />
       </button>
@@ -78,7 +78,7 @@ export function Stepper({
         onClick={() => onChange(clamp(value + step))}
         disabled={max !== undefined && value >= max}
         aria-label="Increase"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-muted transition-colors hover:bg-surface2 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
       >
         <Plus className="h-3.5 w-3.5" />
       </button>

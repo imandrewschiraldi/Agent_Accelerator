@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
+import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono, Anton } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
@@ -21,6 +21,24 @@ const barlow = Barlow({
 // its wordmark and HUD readouts.
 const michroma = Michroma({
   variable: "--font-michroma",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+// Pinnacle-reference redesign's blockier display face — kept separate
+// from --font-barlow-condensed (which every existing h1-h4 sitewide
+// already reads from) rather than replacing it outright, since dozens of
+// already-shipped pages are tuned around Barlow Condensed's own metrics.
+// Applied deliberately to new/redesigned "hero" moments instead (big
+// stat numbers, framed page headers) — see .font-display below.
+// Anton (not Big Shoulders Display, which isn't in this Next.js version's
+// bundled font list, and not the variable Big Shoulders family either,
+// whose multi-weight query broke Turbopack's font resolution entirely —
+// "next/font/google queries have exactly one entry" — Anton is a single
+// static weight, no axis ambiguity, and is itself an extremely heavy,
+// blocky condensed display face, a close match to the reference.
+const bigShouldersDisplay = Anton({
+  variable: "--font-big-shoulders-display",
   subsets: ["latin"],
   weight: "400",
 });
@@ -97,7 +115,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} ${bigShouldersDisplay.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first

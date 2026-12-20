@@ -26,7 +26,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={cn(
-          "font-condensed inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+          "font-condensed inline-flex items-center justify-center gap-2 rounded-none px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-40",
           variants[variant],
           className,
         )}

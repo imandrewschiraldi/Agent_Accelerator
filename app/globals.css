@@ -34,8 +34,11 @@
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */
   --border: rgba(255, 255, 255, 0.16);
-  --foreground: #d0d0d0;
-  --white: #ffffff;
+  /* Warmed slightly off pure gray/white (was #d0d0d0 / #ffffff) — the
+     Pinnacle reference reads as a warm off-white against near-black,
+     not a cold gray, same reasoning as --copper's retint above. */
+  --foreground: #d4cfc4;
+  --white: #f3efe7;
   --muted: #606060;
   /* The sidebar's between-sections divider needs more contrast than the
      general-purpose --border above — 8% white barely registers against
@@ -53,9 +56,12 @@
      relative step so it still reads as raised, not just lighter. */
   --input-bg: #222222;
 
-  --copper: #c66d35;
-  --copper-dim: #7a4a26;
-  --copper-glow: rgba(198, 109, 53, 0.12);
+  /* Retinted from the original #c66d35 copper to a burnt-orange accent,
+     per the Pinnacle reference redesign — same token names (dozens of
+     components/utility classes read these by name), new hue only. */
+  --copper: #e2572b;
+  --copper-dim: #8a4a30;
+  --copper-glow: rgba(226, 87, 43, 0.14);
   /* --teal-* is royal blue now, and --green-light is pine green — swapped
      by request (Overview/Dashboard "View All" links + positive deltas,
      Book of Business's ISSUED status, DistributionAnalytics' chart bars).
@@ -88,9 +94,9 @@
      drive the gradient treatment. Gray and blue have no brand button to
      anchor to, so they're tuned to sit at the same depth as the rest.
      See lib/metallic.ts for the JS-side version of this same table. */
-  --copper-metal: #c66d35;
-  --copper-metal-hi: #f18c41;
-  --copper-metal-dk: #8c2c0c;
+  --copper-metal: #e2572b;
+  --copper-metal-hi: #f58a5e;
+  --copper-metal-dk: #7a2810;
   --green-metal-hi: #79cd9c;
   --green-metal-dk: #156035;
   --red-metal-hi: #d8847c;
@@ -121,8 +127,8 @@
   --green-light-metal-dk: #1f5c3a;
   --red-light-metal-hi: #ffa3a3;
   --red-light-metal-dk: #8c3b3b;
-  --copper-dim-metal-hi: #ad8f78;
-  --copper-dim-metal-dk: #432915;
+  --copper-dim-metal-hi: #b89483;
+  --copper-dim-metal-dk: #3d2013;
 
 }
 
@@ -311,6 +317,10 @@
   --font-scoreboard: var(--font-scoreboard);
   --font-montserrat: var(--font-montserrat);
   --font-bungee: var(--font-bungee);
+  /* Already-loaded IBM Plex Mono (previously unused outside the boot
+     loader) repurposed as the Pinnacle redesign's tracked eyebrow/label
+     face — see .label-tracked below. */
+  --font-label: var(--font-ibm-plex-mono);
 }
 
 body {
@@ -659,11 +669,11 @@ body {
 .metal-copper-line {
   background-image: linear-gradient(
     90deg,
-    #3d1600 0%,
-    #d9a478 25%,
-    #a85a28 50%,
-    #d9a478 75%,
-    #3d1600 100%
+    #2a0f05 0%,
+    #f0a67e 25%,
+    #c9471f 50%,
+    #f0a67e 75%,
+    #2a0f05 100%
   );
 }
 
@@ -839,6 +849,82 @@ h3,
 h4,
 .font-condensed {
   font-family: var(--font-barlow-condensed), Arial, Helvetica, sans-serif;
+}
+
+/* ============================================================
+   Pinnacle-reference redesign additions: a tracked mono "eyebrow" label
+   style, and a corner-bracket frame — the two signature elements of the
+   reference beyond the color/corner-radius changes above, used wherever
+   a page header wants that one-pager's own look (see PageHeading.tsx and
+   components/portal/socials/SocialsQuoteBank.tsx's stat row for
+   examples). */
+.label-tracked {
+  font-family: var(--font-ibm-plex-mono), "Courier New", monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The reference's chunky display face, for new "hero" moments only — see
+   the font-display comment in layout.tsx for why this doesn't replace
+   .font-condensed/h1-h4 sitewide. */
+.font-display {
+  /* Anton ships one native weight (already very heavy) — set font-weight
+     here explicitly so nothing accidentally synthetic-bolds it, which
+     looks blurry on a face this chunky already. line-height: 1 is load-
+     bearing, not just tight-looking — Anton's ascent metrics are tall
+     enough relative to its visual cap-height that the inherited body
+     line-height (1.6) renders the glyphs floating near the top of an
+     oversized line box, visibly overlapping whatever sits above it. */
+  font-family: var(--font-big-shoulders-display), Impact, sans-serif;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* A thin L-shaped bracket pinned to each corner of whatever wraps it —
+   apply to a `position: relative` container. Sized via the --bracket-size
+   custom property (defaults to 18px) so a small card and a full page
+   header can share the same utility at different scales. */
+.corner-bracket-frame {
+  position: relative;
+}
+.corner-bracket-frame::before,
+.corner-bracket-frame::after {
+  content: "";
+  position: absolute;
+  width: var(--bracket-size, 18px);
+  height: var(--bracket-size, 18px);
+  pointer-events: none;
+}
+.corner-bracket-frame::before {
+  top: 0;
+  left: 0;
+  border-top: 2px solid var(--copper);
+  border-left: 2px solid var(--copper);
+}
+.corner-bracket-frame::after {
+  top: 0;
+  right: 0;
+  border-top: 2px solid var(--copper);
+  border-right: 2px solid var(--copper);
+}
+.corner-bracket-frame .corner-bracket-bl,
+.corner-bracket-frame .corner-bracket-br {
+  position: absolute;
+  width: var(--bracket-size, 18px);
+  height: var(--bracket-size, 18px);
+  pointer-events: none;
+}
+.corner-bracket-frame .corner-bracket-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: 2px solid var(--copper);
+  border-left: 2px solid var(--copper);
+}
+.corner-bracket-frame .corner-bracket-br {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid var(--copper);
+  border-right: 2px solid var(--copper);
 }
 
 /* Guided Scripts (components/agent/scripts/) — the "...." pause marker
