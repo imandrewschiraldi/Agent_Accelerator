@@ -84,19 +84,19 @@ export function SocialsQuoteBank() {
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Card className="text-center">
-          <div className="font-display text-3xl text-copper">{data?.total ?? "—"}</div>
-          <div className="label-tracked text-xs text-muted">Total quotes</div>
+          <div className="text-2xl font-semibold text-foreground">{data?.total ?? "—"}</div>
+          <div className="text-xs text-muted">Total quotes</div>
         </Card>
         <Card className="text-center">
-          <div className="font-display text-3xl text-copper">{data?.available ?? "—"}</div>
-          <div className="label-tracked text-xs text-muted">Available</div>
+          <div className="text-2xl font-semibold text-foreground">{data?.available ?? "—"}</div>
+          <div className="text-xs text-muted">Available</div>
         </Card>
         <Card className="text-center">
-          <div className="font-display text-3xl text-copper">{data?.used ?? "—"}</div>
-          <div className="label-tracked text-xs text-muted">Posted</div>
+          <div className="text-2xl font-semibold text-foreground">{data?.used ?? "—"}</div>
+          <div className="text-xs text-muted">Posted</div>
         </Card>
         <Card className="flex flex-col items-center justify-center gap-2 text-center">
-          <div className="label-tracked text-xs text-muted">Daily auto-posting</div>
+          <div className="text-xs text-muted">Daily auto-posting</div>
           {isAdmin ? (
             <Button
               variant={autoPostEnabled ? "success" : "ghost"}

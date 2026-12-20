@@ -65,7 +65,7 @@ export default function LoginPage() {
           className="mx-auto mb-3 h-28 w-auto"
           priority
         />
-        <p className="font-script mb-8 text-center text-xl text-copper">Sign in to continue</p>
+        <p className="mb-8 text-center text-sm text-muted">Sign in to continue</p>
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-[10px] border border-border bg-surface p-6">
           <div>

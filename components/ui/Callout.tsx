@@ -19,7 +19,7 @@ export function Callout({
   return (
     <div
       className={cn(
-        "rounded-none border-l-4 px-5 py-4 text-sm leading-relaxed",
+        "rounded-r-lg border-l-4 px-5 py-4 text-sm leading-relaxed",
         variants[variant],
         className,
       )}
