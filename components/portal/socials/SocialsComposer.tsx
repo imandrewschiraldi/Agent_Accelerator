@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -45,9 +46,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function SocialsComposer() {
+  const searchParams = useSearchParams();
   const [accounts, setAccounts] = useState<AccountRow[] | null>(null);
   const [posts, setPosts] = useState<PostRow[] | null>(null);
-  const [content, setContent] = useState("");
+  // Lets the Quote Bank's "Use in Composer" action hand off a quote's text
+  // via ?prefill=... — read once on mount, same as a normal typed draft
+  // from then on.
+  const [content, setContent] = useState(() => searchParams.get("prefill") ?? "");
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [scheduledAt, setScheduledAt] = useState("");
   const [requiresApproval, setRequiresApproval] = useState(false);

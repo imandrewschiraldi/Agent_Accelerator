@@ -39,6 +39,14 @@ export async function setF90SignatureName(name: string | null) {
   });
 }
 
+export async function setQuoteAutoPostEnabled(enabled: boolean) {
+  return db.agencySettings.upsert({
+    where: { id: SINGLETON_ID },
+    update: { quoteAutoPostEnabled: enabled },
+    create: { id: SINGLETON_ID, quoteAutoPostEnabled: enabled },
+  });
+}
+
 export async function setOverviewSubtitle(data: {
   text: string;
   color: OverviewSubtitleColor;

@@ -1839,6 +1839,11 @@ model AgencySettings {
   /// reasoning as leaderboardEnabled, rather than the old per-account
   /// toggle it replaced (admins trying it one account at a time).
   pageLayoutBetaEnabled     Boolean               @default(false)
+  /// On/off for the daily Quote Bank auto-scheduler (see
+  /// lib/socials/quoteScheduler.ts) — off entirely skips the day's random
+  /// picks, independent of whether individual agents have social
+  /// accounts connected.
+  quoteAutoPostEnabled      Boolean               @default(true)
 
   @@map("agency_settings")
 }
@@ -2941,6 +2946,15 @@ enum SocialPostStatus {
   FAILED
 }
 
+enum SocialPostFormat {
+  FEED
+  /// Only meaningful for Instagram today — publishInstagram sets
+  /// media_type=STORIES on the container instead of the default feed
+  /// post. Other platforms have no separate Story concept and just
+  /// ignore this field.
+  STORY
+}
+
 /// One Composer draft/scheduled post, written once and fanned out to
 /// however many platforms it targets — SocialPostTarget (below) holds the
 /// per-platform publish outcome, since the same post can succeed on
@@ -2948,10 +2962,11 @@ enum SocialPostStatus {
 /// ClipSegment (an AI-generated short clip, posted as-is or with an edited
 /// caption) rather than a freeform upload.
 model SocialPost {
-  id        String   @id @default(cuid())
+  id        String            @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  content   String   @db.Text
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String            @db.Text
+  format    SocialPostFormat  @default(FEED)
   /// Blob URLs (images/video) attached to this post — same @vercel/blob
   /// storage Training/Announcements/Clips already use, not a new upload
   /// path. Empty when this post came from a ClipSegment instead (its own
@@ -3034,6 +3049,30 @@ model SocialPostAnalytics {
   lastSyncedAt            DateTime         @default(now())
 
   @@map("social_post_analytics")
+}
+
+/// One pre-written, evergreen quote in the shared content bank — ported
+/// from the standalone "Story Posts" PWA (tier1-story-posts.vercel.app),
+/// which held the same 1,000 quotes in localStorage for manual
+/// copy/paste posting. `sequence` preserves that app's original queue
+/// order (0-999) so the auto-scheduler works through the bank in the
+/// same order it always did, oldest pack first. Shared across the whole
+/// agency rather than per-agent, since the content itself is generic
+/// (not personalized), unlike SocialAccount/SocialPost.
+model QuoteBankItem {
+  id       String    @id @default(cuid())
+  sequence Int       @unique
+  text     String    @db.Text
+  usedAt   DateTime?
+  /// The SocialPost the auto-scheduler created from this quote, once
+  /// used — a loose reference (no FK/relation) since this is purely for
+  /// display ("posted as part of ..."), not something that needs
+  /// cascade behavior.
+  socialPostId String?
+
+  createdAt DateTime @default(now())
+
+  @@map("quote_bank_items")
 }
 
 enum ClipStatus {
