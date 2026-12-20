@@ -1,10 +1,14 @@
-import type { SocialPlatform } from "@prisma/client";
+import type { SocialPlatform, SocialPostFormat } from "@prisma/client";
 
 export type PublishInput = {
   accessToken: string;
   externalId: string;
   content: string;
   mediaUrls: string[];
+  /** Only Instagram branches on this today — STORY sets media_type=STORIES
+   * on the container instead of the default feed/Reels post. Every other
+   * publisher ignores it, since none has a distinct Story concept. */
+  format: SocialPostFormat;
 };
 
 export type PublishResult = { externalPostId: string; externalPostUrl?: string };
@@ -72,9 +76,13 @@ async function createAndPublishContainer(params: {
 async function publishInstagram(input: PublishInput): Promise<PublishResult> {
   const mediaUrl = input.mediaUrls[0];
   if (!mediaUrl) throw new Error("Instagram requires at least one photo or video — text-only posts aren't supported by its API.");
-  const createBody: Record<string, string> = isVideoUrl(mediaUrl)
-    ? { media_type: "REELS", video_url: mediaUrl, caption: input.content }
-    : { image_url: mediaUrl, caption: input.content };
+  const isVideo = isVideoUrl(mediaUrl);
+  const createBody: Record<string, string> =
+    input.format === "STORY"
+      ? { media_type: "STORIES", ...(isVideo ? { video_url: mediaUrl } : { image_url: mediaUrl }) }
+      : isVideo
+        ? { media_type: "REELS", video_url: mediaUrl, caption: input.content }
+        : { image_url: mediaUrl, caption: input.content };
   const id = await createAndPublishContainer({
     graphHost: "https://graph.instagram.com",
     apiVersion: "v21.0",

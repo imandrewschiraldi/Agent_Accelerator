@@ -48,6 +48,7 @@ import {
   CalendarClock,
   Scissors,
   Layers,
+  BookText,
   LucideIcon,
 } from "lucide-react";
 import type { IconType } from "react-icons";
@@ -466,6 +467,14 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     href: "/socials/clips",
     label: "Clips",
     icon: Scissors,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Content",
+  },
+  {
+    href: "/socials/quote-bank",
+    label: "Quote Bank",
+    icon: BookText,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
     groupLabel: "Content",

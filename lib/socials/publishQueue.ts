@@ -30,6 +30,7 @@ export async function processDueSocialPosts(): Promise<{ processed: number }> {
           externalId: target.account.externalId,
           content: appendUtm(post.content, post.utmCampaignTag),
           mediaUrls: post.mediaUrls,
+          format: post.format,
         });
         await db.socialPostTarget.update({
           where: { id: target.id },
