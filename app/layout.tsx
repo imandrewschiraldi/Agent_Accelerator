@@ -1,14 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono, Anton } from "next/font/google";
+import { Barlow, Michroma, IBM_Plex_Mono, Anton, Caveat } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
 import "./globals.css";
 
-const barlowCondensed = Barlow_Condensed({
+// Pinnacle-reference redesign: every h1-h4 sitewide reads from
+// --font-barlow-condensed (see globals.css), so loading Anton under that
+// same variable name — instead of the original Barlow Condensed — swaps
+// every heading across the whole app in one change. Anton ships one
+// native weight only; any font-weight utility applied to a heading now
+// just renders at that same weight (no synthetic bolding configured).
+const barlowCondensed = Anton({
   variable: "--font-barlow-condensed",
   subsets: ["latin"],
-  weight: ["400", "600", "700", "800", "900"],
+  weight: "400",
 });
 
 const barlow = Barlow({
@@ -25,28 +31,21 @@ const michroma = Michroma({
   weight: "400",
 });
 
-// Pinnacle-reference redesign's blockier display face — kept separate
-// from --font-barlow-condensed (which every existing h1-h4 sitewide
-// already reads from) rather than replacing it outright, since dozens of
-// already-shipped pages are tuned around Barlow Condensed's own metrics.
-// Applied deliberately to new/redesigned "hero" moments instead (big
-// stat numbers, framed page headers) — see .font-display below.
-// Anton (not Big Shoulders Display, which isn't in this Next.js version's
-// bundled font list, and not the variable Big Shoulders family either,
-// whose multi-weight query broke Turbopack's font resolution entirely —
-// "next/font/google queries have exactly one entry" — Anton is a single
-// static weight, no axis ambiguity, and is itself an extremely heavy,
-// blocky condensed display face, a close match to the reference.
-const bigShouldersDisplay = Anton({
-  variable: "--font-big-shoulders-display",
-  subsets: ["latin"],
-  weight: "400",
-});
-
 const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+});
+
+// Pinnacle-reference redesign's third font — the loose handwritten
+// accent. A single weight, like Anton above: Caveat is also a variable
+// font on Google Fonts, and requesting more than one discrete weight from
+// a variable family is what broke Turbopack's font resolution earlier
+// ("next/font/google queries have exactly one entry").
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+  weight: "700",
 });
 
 const SITE_URL = "https://www.agentaccelerator.org";
@@ -115,7 +114,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} ${bigShouldersDisplay.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} ${caveat.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first
