@@ -70,7 +70,7 @@ export function Modal({
           onClick={onClose}
         >
           <motion.div
-            className={`relative max-h-[85vh] w-full ${maxWidthClassName} overflow-hidden rounded-none bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]`}
+            className={`relative max-h-[85vh] w-full ${maxWidthClassName} overflow-hidden rounded-2xl bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]`}
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.97, opacity: 0 }}
@@ -108,7 +108,7 @@ export function Modal({
                 ring behind the header's opaque background along the top
                 edge instead of wrapping the whole card, title and close
                 button included. */}
-            <div className={`pointer-events-none absolute inset-0 z-20 rounded-none ${panelBorderClassName}`} />
+            <div className={`pointer-events-none absolute inset-0 z-20 rounded-2xl ${panelBorderClassName}`} />
           </motion.div>
         </motion.div>
       )}

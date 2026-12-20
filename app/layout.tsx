@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Michroma, IBM_Plex_Mono, Anton, Caveat } from "next/font/google";
+import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
 import "./globals.css";
 
-// Pinnacle-reference redesign: every h1-h4 sitewide reads from
-// --font-barlow-condensed (see globals.css), so loading Anton under that
-// same variable name — instead of the original Barlow Condensed — swaps
-// every heading across the whole app in one change. Anton ships one
-// native weight only; any font-weight utility applied to a heading now
-// just renders at that same weight (no synthetic bolding configured).
-const barlowCondensed = Anton({
+const barlowCondensed = Barlow_Condensed({
   variable: "--font-barlow-condensed",
   subsets: ["latin"],
-  weight: "400",
+  weight: ["400", "600", "700", "800", "900"],
 });
 
 const barlow = Barlow({
@@ -35,17 +29,6 @@ const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
-});
-
-// Pinnacle-reference redesign's third font — the loose handwritten
-// accent. A single weight, like Anton above: Caveat is also a variable
-// font on Google Fonts, and requesting more than one discrete weight from
-// a variable family is what broke Turbopack's font resolution earlier
-// ("next/font/google queries have exactly one entry").
-const caveat = Caveat({
-  variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: "700",
 });
 
 const SITE_URL = "https://www.agentaccelerator.org";
@@ -114,7 +97,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} ${caveat.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first

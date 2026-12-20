@@ -34,11 +34,8 @@
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */
   --border: rgba(255, 255, 255, 0.16);
-  /* Warmed slightly off pure gray/white (was #d0d0d0 / #ffffff) — the
-     Pinnacle reference reads as a warm off-white against near-black,
-     not a cold gray, same reasoning as --copper's retint above. */
-  --foreground: #d4cfc4;
-  --white: #f3efe7;
+  --foreground: #d0d0d0;
+  --white: #ffffff;
   --muted: #606060;
   /* The sidebar's between-sections divider needs more contrast than the
      general-purpose --border above — 8% white barely registers against
@@ -314,10 +311,6 @@
   --font-scoreboard: var(--font-scoreboard);
   --font-montserrat: var(--font-montserrat);
   --font-bungee: var(--font-bungee);
-  /* Already-loaded IBM Plex Mono (previously unused outside the boot
-     loader) repurposed as the Pinnacle redesign's tracked eyebrow/label
-     face — see .label-tracked below. */
-  --font-label: var(--font-ibm-plex-mono);
 }
 
 body {
@@ -840,54 +833,12 @@ body {
     0 0 20px 2px rgb(140 44 12 / 0.22);
 }
 
-/* Pinnacle-reference redesign: --font-barlow-condensed now loads Anton
-   (see layout.tsx), so every h1-h4/.font-condensed sitewide already gets
-   the new display face from this one rule — line-height: 1 is load-
-   bearing here, not just tight-looking. Anton's ascent metrics are tall
-   enough relative to its visual cap-height that the inherited body
-   line-height (1.6) renders glyphs floating near the top of an oversized
-   line box, visibly overlapping whatever sits above a heading. Any
-   existing page that set its own line-height on a heading keeps that
-   override; this only changes the default. */
 h1,
 h2,
 h3,
 h4,
 .font-condensed {
-  font-family: var(--font-barlow-condensed), Impact, Arial, Helvetica, sans-serif;
-  line-height: 1;
-}
-
-/* ============================================================
-   Pinnacle-reference redesign additions: a tracked mono "eyebrow" label
-   style, and a corner-bracket frame — the two signature elements of the
-   reference beyond the color/corner-radius/font changes above, used
-   wherever a page header wants that one-pager's own look (see
-   PageHeading.tsx and components/portal/socials/SocialsQuoteBank.tsx's
-   stat row for examples). */
-.label-tracked {
-  font-family: var(--font-ibm-plex-mono), "Courier New", monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-/* An explicit alias for .font-display call sites that predate the h1-h4
-   swap above (e.g. a styled <div> standing in for a heading, which the
-   sitewide h1-h4 rule doesn't reach) — same font, same weight/line-height
-   fix, just addressable on any element. */
-.font-display {
-  font-family: var(--font-barlow-condensed), Impact, sans-serif;
-  font-weight: 400;
-  line-height: 1;
-}
-
-/* The reference's third font — a loose handwritten accent, for a short
-   tagline/subtitle line under a headline (see OverviewClient's subtitle
-   paragraph). Not for running body copy — a script face reads worse the
-   longer the line gets. */
-.font-script {
-  font-family: var(--font-caveat), cursive;
-  font-weight: 700;
+  font-family: var(--font-barlow-condensed), Arial, Helvetica, sans-serif;
 }
 
 /* Guided Scripts (components/agent/scripts/) — the "...." pause marker
