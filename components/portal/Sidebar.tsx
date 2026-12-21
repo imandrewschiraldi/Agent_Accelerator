@@ -31,6 +31,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Sparkles,
+  Mic,
   X,
   Link2,
   ShieldCheck,
@@ -629,6 +630,7 @@ function SidebarSearch({
   onChange,
   navItems,
   onAskAi,
+  onStartDictation,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -641,6 +643,12 @@ function SidebarSearch({
   // used to be two separate controls; this is the one seam between them
   // now that they're a single "Ask AI Anything" bar.
   onAskAi: (question: string) => void;
+  // Opens the AtlasAssistant panel and starts microphone dictation right
+  // away — the other seam into the merged panel, for talking to Atlas
+  // instead of typing. The mic button only renders once this bar has
+  // feature-detected SpeechRecognition support for itself (see below), so
+  // this always being callable even when unsupported is fine.
+  onStartDictation: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -648,6 +656,20 @@ function SidebarSearch({
   const [open, setOpen] = useState(false);
   const [remoteResults, setRemoteResults] = useState<RemoteResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
+
+  // Feature-detected client-side only, same as AtlasAssistant's own mic
+  // button — the bar simply doesn't show a mic at all in a browser that
+  // can't dictate (Firefox desktop, notably) instead of showing one that
+  // does nothing.
+  useEffect(() => {
+    const w = window as typeof window & {
+      SpeechRecognition?: unknown;
+      webkitSpeechRecognition?: unknown;
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSpeechSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+  }, []);
 
   // ⌘K/Ctrl+K opens the global command palette instead (CommandPalette.tsx,
   // which calls this same /api/portal/global-search endpoint) — this inline
@@ -716,10 +738,7 @@ function SidebarSearch({
       data-tour="sidebar-search"
       className="relative mb-3 px-0.5"
     >
-      <div className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center gap-1.5">
-        <span className="h-2 w-2 shrink-0 rounded-full bg-green shadow-[0_0_0_3px_rgba(39,174,96,0.18)]" />
-        <Sparkles className="h-3.5 w-3.5 text-copper" />
-      </div>
+      <span className="pointer-events-none absolute top-1/2 left-3.5 h-2 w-2 -translate-y-1/2 rounded-full bg-green shadow-[0_0_0_3px_rgba(39,174,96,0.18)]" />
       <input
         ref={inputRef}
         type="text"
@@ -744,11 +763,24 @@ function SidebarSearch({
           }
         }}
         placeholder="Ask AI anything..."
-        className="w-full rounded-full border border-border bg-input-bg py-2 pr-9 pl-11 text-[13px] font-medium text-foreground placeholder:text-muted placeholder:font-normal focus:border-copper-dim-gradient focus:outline-none"
+        className={`w-full rounded-full border border-border bg-input-bg py-2 pl-8 text-[13px] font-medium text-foreground placeholder:text-muted placeholder:font-normal focus:border-copper-dim-gradient focus:outline-none ${speechSupported ? "pr-16" : "pr-9"}`}
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border border-border px-1 py-0.5 text-[10px] text-muted">
-        ⌘A
-      </kbd>
+      <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+        {speechSupported && (
+          <button
+            type="button"
+            onClick={onStartDictation}
+            aria-label="Ask Atlas by voice"
+            title="Ask Atlas by voice"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-copper-gradient-08 hover:text-copper"
+          >
+            <Mic className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <kbd className="pointer-events-none rounded border border-border px-1 py-0.5 text-[10px] text-muted">
+          ⌘A
+        </kbd>
+      </div>
 
       {open && trimmed.length > 0 && (
         <div className="absolute top-full right-0 left-0 z-30 mt-1.5 max-h-96 overflow-y-auto rounded-[10px] border border-border bg-surface p-2 shadow-lg">
@@ -1281,6 +1313,7 @@ export function Sidebar({
             onChange={setSearch}
             navItems={items}
             onAskAi={(q) => atlasRefMobile.current?.ask(q)}
+            onStartDictation={() => atlasRefMobile.current?.startDictation()}
           />
           <AtlasAssistant ref={atlasRefMobile} firstName={firstName} timeZone={profile?.timeZone} />
           <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={role !== "ADMIN"} socialsLocked={false} onNavigate={onCloseMobile} />
@@ -1410,6 +1443,7 @@ export function Sidebar({
                 onChange={setSearch}
                 navItems={items}
                 onAskAi={(q) => atlasRefDesktop.current?.ask(q)}
+                onStartDictation={() => atlasRefDesktop.current?.startDictation()}
               />
               <AtlasAssistant ref={atlasRefDesktop} firstName={firstName} timeZone={profile?.timeZone} />
             </>
