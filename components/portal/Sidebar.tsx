@@ -30,7 +30,7 @@ import {
   ListChecks,
   ChevronsLeft,
   ChevronsRight,
-  Search,
+  Sparkles,
   X,
   Link2,
   ShieldCheck,
@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import type { IconType } from "react-icons";
 import { SiInstagram, SiX, SiThreads, SiTiktok } from "react-icons/si";
+import { AtlasAssistant, type AtlasAssistantHandle } from "@/components/portal/AtlasAssistant";
 import { FaLinkedin } from "react-icons/fa6";
 import { cn } from "@/lib/cn";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
@@ -494,6 +495,10 @@ export type SidebarProfile = {
   recruitingRadarEnabled?: boolean;
   leaderboardEnabled?: boolean;
   f90Enrolled?: boolean;
+  // Returned by the same /api/profile fetch below — used by AtlasAssistant
+  // (mounted here, next to SidebarSearch) to read the "Good morning"/"Good
+  // afternoon" wake greeting in the viewer's own zone, not the server's.
+  timeZone?: string | null;
 };
 type Profile = SidebarProfile;
 
@@ -623,6 +628,7 @@ function SidebarSearch({
   value,
   onChange,
   navItems,
+  onAskAi,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -630,6 +636,11 @@ function SidebarSearch({
   // below) — the dropdown does its own "Pages" match independently of the
   // existing inline nav filter, which keeps working exactly as it did.
   navItems: NavItem[];
+  // Hands a typed query off to the merged AtlasAssistant panel (see
+  // Sidebar's own render below) — "Search Everything" and "Ask A.T.L.A.S."
+  // used to be two separate controls; this is the one seam between them
+  // now that they're a single "Ask AI Anything" bar.
+  onAskAi: (question: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -692,13 +703,20 @@ function SidebarSearch({
     router.push(href);
   }
 
+  function askAi() {
+    if (!trimmed) return;
+    setOpen(false);
+    onChange("");
+    onAskAi(trimmed);
+  }
+
   return (
     <div
       ref={containerRef}
       data-tour="sidebar-search"
       className="relative mb-3 px-0.5"
     >
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+      <Sparkles className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-copper" />
       <input
         ref={inputRef}
         type="text"
@@ -712,16 +730,21 @@ function SidebarSearch({
           if (e.key === "Escape") {
             setOpen(false);
             inputRef.current?.blur();
-          } else if (e.key === "Enter" && topHref) {
+          } else if (e.key === "Enter") {
             e.preventDefault();
-            go(topHref);
+            // A page/record match wins on a bare Enter — askAi() is still
+            // one click away below for someone who wants Atlas's answer
+            // instead of the top match. No match at all falls through to
+            // Atlas automatically, instead of Enter doing nothing.
+            if (topHref) go(topHref);
+            else askAi();
           }
         }}
-        placeholder="Search everything..."
+        placeholder="Ask AI anything..."
         className="w-full rounded-lg border border-border bg-input-bg py-1.5 pr-9 pl-8 text-[13px] text-foreground placeholder:text-muted focus:border-copper-dim-gradient focus:outline-none"
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-border px-1 py-0.5 text-[10px] text-muted">
-        ⌘K
+        ⌘A
       </kbd>
 
       {open && trimmed.length > 0 && (
@@ -787,6 +810,22 @@ function SidebarSearch({
           {!loading && !hasAnyMatch && trimmed.length >= 2 && (
             <p className="px-2 py-1.5 text-[11px] text-muted">No matches.</p>
           )}
+
+          {/* Always offered, match or no match — this is the merge point
+              between the instant page/record search above and the real
+              A.T.L.A.S. conversation (see Sidebar's AtlasAssistant). */}
+          <div className={hasAnyMatch || loading ? "mt-1.5 border-t border-border pt-1.5" : ""}>
+            <button
+              type="button"
+              onClick={askAi}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-foreground hover:bg-copper-gradient-08"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-copper" />
+              <span className="truncate">
+                Ask A.T.L.A.S.: <span className="metal-copper-text font-semibold">“{trimmed}”</span>
+              </span>
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -1081,6 +1120,12 @@ export function Sidebar({
   const [chatUnread, setChatUnread] = useState(false);
   const [outboundInboxUnreadCount, setOutboundInboxUnreadCount] = useState(0);
   const [search, setSearch] = useState("");
+  // Two instances (mobile drawer vs. desktop) rather than one shared ref —
+  // the drawer unmounts/remounts with mobileOpen, so a single ref would go
+  // stale under whichever instance isn't currently in the DOM.
+  const atlasRefMobile = useRef<AtlasAssistantHandle>(null);
+  const atlasRefDesktop = useRef<AtlasAssistantHandle>(null);
+  const firstName = name.split(" ")[0] || name;
 
   useEffect(() => {
     if (localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true") {
@@ -1228,7 +1273,13 @@ export function Sidebar({
         </div>
         <div className="metal-copper-line h-0.5 shrink-0" />
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
-          <SidebarSearch value={search} onChange={setSearch} navItems={items} />
+          <SidebarSearch
+            value={search}
+            onChange={setSearch}
+            navItems={items}
+            onAskAi={(q) => atlasRefMobile.current?.ask(q)}
+          />
+          <AtlasAssistant ref={atlasRefMobile} firstName={firstName} timeZone={profile?.timeZone} />
           <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={role !== "ADMIN"} socialsLocked={false} onNavigate={onCloseMobile} />
           <div className="flex flex-col gap-1">
             <NavLinks
@@ -1350,11 +1401,15 @@ export function Sidebar({
 
         <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
           {!collapsed && (
-            <SidebarSearch
-              value={search}
-              onChange={setSearch}
-              navItems={items}
-            />
+            <>
+              <SidebarSearch
+                value={search}
+                onChange={setSearch}
+                navItems={items}
+                onAskAi={(q) => atlasRefDesktop.current?.ask(q)}
+              />
+              <AtlasAssistant ref={atlasRefDesktop} firstName={firstName} timeZone={profile?.timeZone} />
+            </>
           )}
           <SuiteToggle active={suiteActive} collapsed={collapsed} outboundLocked={role !== "ADMIN"} socialsLocked={false} />
           <div className="flex flex-col gap-1">
