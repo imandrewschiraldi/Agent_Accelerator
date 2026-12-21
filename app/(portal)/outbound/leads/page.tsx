@@ -1,13 +1,13 @@
 import { OutboundLeadsGrid } from "@/components/portal/outbound/OutboundLeadsGrid";
 import { OutboundGate } from "@/components/portal/outbound/OutboundGate";
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 export const dynamic = "force-dynamic";
 
 export default function OutboundLeadsPage() {
   return (
     <div>
-      <PageHeading slug="outbound-leads" alt="Outbound Leads" />
+      <SuiteHeading eyebrow="Work" title="Leads" />
       <OutboundGate>
         <OutboundLeadsGrid />
       </OutboundGate>

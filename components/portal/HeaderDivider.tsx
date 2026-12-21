@@ -14,7 +14,15 @@ import { HEADER_HEIGHT } from "@/components/portal/Sidebar";
 // pages' embedded tools render their own Notifications/Sound/Tour/Sign Out
 // equivalents in their own header, so our outer copy would sit on top of —
 // and visually block — the iframe's own controls rather than add anything.
-export const NO_OUTER_LINE_PREFIXES = ["/scripts", "/commission-calculator"];
+//
+// /outbound and /socials are here for a different reason: those two suites
+// are meant to look identical to their reference mockups (apart from the
+// deliberate background/card color flip), and the mockups never had this
+// line — it's part of the rest of the app's own page-shell chrome, not
+// something they were designed with. See SuiteHeading.tsx for the matching
+// plain-text heading those two suites use in place of PageHeading's
+// graphic wordmark, for the same reason.
+export const NO_OUTER_LINE_PREFIXES = ["/scripts", "/commission-calculator", "/outbound", "/socials"];
 
 // main's own `pt-2` (8px). PageHeader (the mobile top bar) is meant to
 // cancel this out with a matching `-mt-2` so it sits flush at the true

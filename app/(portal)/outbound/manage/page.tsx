@@ -1,13 +1,13 @@
 import { OutboundManage } from "@/components/portal/outbound/OutboundManage";
 import { OutboundGate } from "@/components/portal/outbound/OutboundGate";
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 export const dynamic = "force-dynamic";
 
 export default function OutboundManagePage() {
   return (
     <div>
-      <PageHeading slug="outbound-manage" alt="Manage" />
+      <SuiteHeading eyebrow="Settings" title="Manage" />
       <OutboundGate>
         <OutboundManage />
       </OutboundGate>

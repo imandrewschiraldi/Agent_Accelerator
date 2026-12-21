@@ -1,4 +1,4 @@
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 import { SocialsComposer } from "@/components/portal/socials/SocialsComposer";
 
 export const dynamic = "force-dynamic";
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsComposerPage() {
   return (
     <div>
-      <PageHeading slug="socials-composer" alt="Composer" />
+      <SuiteHeading eyebrow="Create" title="Composer" />
       <SocialsComposer />
     </div>
   );

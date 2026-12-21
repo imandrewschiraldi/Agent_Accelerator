@@ -1,5 +1,5 @@
 import { OutboundOverview } from "@/components/portal/outbound/OutboundOverview";
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 import { auth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function OutboundOverviewPage() {
   const session = await auth();
   return (
     <div>
-      <PageHeading slug="outbound-overview" alt="Outbound Suite" />
+      <SuiteHeading eyebrow="Outbound Suite" title="Overview" />
       <OutboundOverview isAdmin={session?.user.role === "ADMIN"} />
     </div>
   );
