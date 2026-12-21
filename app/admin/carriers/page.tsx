@@ -1,10 +1,8 @@
-import { CarrierRatesPanel } from "@/components/admin/CarrierRatesPanel";
+import { redirect } from "next/navigation";
 
-export default function CarrierRatesPage() {
-  return (
-    <div>
-      <h1 className="mb-10 text-2xl font-extrabold tracking-wide text-white uppercase">Carrier Rates</h1>
-      <CarrierRatesPanel />
-    </div>
-  );
+// Carrier Rates moved into the consolidated Commissions page — kept as a
+// redirect, not a deletion, so an old bookmark or link still lands
+// somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/admin/commissions?tab=rates");
 }

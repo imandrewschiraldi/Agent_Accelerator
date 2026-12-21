@@ -85,7 +85,7 @@ export async function runComplianceExpirationWarnings(now: Date = new Date()) {
           {
             title: `${docType} Expiring Soon`,
             body: `${user.name}'s ${docType} expires on ${expiresAt.toLocaleDateString()}.`,
-            url: "/admin/compliance",
+            url: "/admin/agency-settings?tab=compliance",
           },
         );
         sent++;
@@ -101,7 +101,7 @@ export async function runComplianceExpirationWarnings(now: Date = new Date()) {
         await notifyAllAdmins(
           "COMPLIANCE_EXPIRING",
           { docType, expiresAt: expiresAt.toISOString(), agentName: user.name, expired: true },
-          { title: `${docType} Expired`, body: `${user.name}'s ${docType} expired today — now out of compliance.`, url: "/admin/compliance" },
+          { title: `${docType} Expired`, body: `${user.name}'s ${docType} expired today — now out of compliance.`, url: "/admin/agency-settings?tab=compliance" },
         );
         sent++;
       }

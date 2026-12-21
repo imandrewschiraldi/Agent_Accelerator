@@ -1,14 +1,8 @@
-import { ManagerBrandingAdminPanel } from "@/components/admin/ManagerBrandingAdminPanel";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function AdminManagerBrandingPage() {
-  return (
-    <div>
-      <h1 className="font-condensed mb-10 text-2xl font-extrabold tracking-wide text-white uppercase">
-        Manager Branding
-      </h1>
-      <ManagerBrandingAdminPanel />
-    </div>
-  );
+// Manager Branding moved into the consolidated Agency Settings page — kept
+// as a redirect, not a deletion, so an old bookmark or link still lands
+// somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/admin/agency-settings?tab=branding");
 }

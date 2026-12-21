@@ -148,7 +148,7 @@ export function notificationHref(n: NotificationRecord): string | null {
     return "/profile";
   }
   if (n.type === "COMPLIANCE_EXPIRING") {
-    return n.payload?.agentName ? "/admin/compliance" : "/profile";
+    return n.payload?.agentName ? "/admin/agency-settings?tab=compliance" : "/profile";
   }
   if (n.type === "ANNUITY_CROSS_SELL") {
     return "/book-of-business";

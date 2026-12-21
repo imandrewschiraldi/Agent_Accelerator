@@ -8,9 +8,9 @@ import { PageHeading, PageHeadingSlug } from "@/components/portal/PageHeading";
  * instantly (no data to await), that uneven pause-then-snap is what reads
  * as sidebar navigation being "glitchy"/inconsistent rather than smooth.
  *
- * Renders the real PageHeading image (a synchronous, already-cached asset)
- * immediately so the heading itself doesn't pop in late once the real page
- * replaces this — only the rows below it are the placeholder.
+ * Renders the real PageHeading immediately (plain text, nothing to await)
+ * so the heading itself doesn't pop in late once the real page replaces
+ * this — only the rows below it are the placeholder.
  */
 export function PageLoadingSkeleton({
   slug,
