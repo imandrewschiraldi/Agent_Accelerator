@@ -41,26 +41,10 @@ type Navigation = {
   total: number;
 };
 
-/** How far past the farthest point actually reached a seek is allowed to
- *  land before it's snapped back — small enough to not fight normal
- *  playback jitter or polling granularity, large enough that it isn't
- *  triggered by ordinary playback progressing between checks. */
-const SEEK_TOLERANCE_SECONDS = 1.5;
-
-/** A plain uploaded or directly-linked video file. Standard HTML5
- *  seek-ahead blocking: remember the farthest point actually reached
- *  during normal playback, and snap any seek past that back to it. This
- *  catches every way of seeking — scrubber drag, keyboard, a browser's
- *  own double-tap-to-skip — since they all surface as a `seeking` event.
- *
- *  Both `onTimeUpdate` and `onSeeking` call the same clamp function below
- *  rather than one tracking the max and the other enforcing it: on a
- *  paused video, `timeupdate` can fire with the already-jumped position
- *  before `seeking` does, so a handler that only ever advances `maxTime`
- *  (never checks it) would wave the jump through before the "enforcing"
- *  handler got a chance to catch it. Checking in both places is
- *  idempotent either way — whichever fires first with the jumped value
- *  reverts it, and the other then sees the already-corrected time. */
+/** A plain uploaded or directly-linked video file — standard HTML5
+ *  controls, freely seekable. Repeat viewers (and anyone working through
+ *  a large library of lessons) can scrub or skip ahead instead of being
+ *  forced to re-watch every second on every pass. */
 function DirectVideoPlayer({
   src,
   title,
@@ -70,24 +54,12 @@ function DirectVideoPlayer({
   title: string;
   onEnded: () => void;
 }) {
-  const maxTime = useRef(0);
-
-  function clamp(video: HTMLVideoElement) {
-    if (video.currentTime > maxTime.current + SEEK_TOLERANCE_SECONDS) {
-      video.currentTime = maxTime.current;
-    } else {
-      maxTime.current = Math.max(maxTime.current, video.currentTime);
-    }
-  }
-
   return (
     <video
       src={src}
       controls
       className="h-full w-full"
       title={title}
-      onTimeUpdate={(e) => clamp(e.currentTarget)}
-      onSeeking={(e) => clamp(e.currentTarget)}
       onEnded={onEnded}
     >
       Your browser can&apos;t play this video.{" "}
@@ -103,9 +75,8 @@ function DirectVideoPlayer({
  *  iframe) because the API replaces whatever element it's given with its
  *  own iframe — doing that to a div React merely owns the outside of is
  *  safe; doing it to an iframe React is actively rendering would fight
- *  React for ownership of that node. The API has no continuous
- *  time-update event, only state changes, so catching a seek means
- *  polling the current position while playing. */
+ *  React for ownership of that node. Freely seekable, same as every other
+ *  player here — only `ended` is tracked. */
 function YoutubePlayer({
   videoId,
   title,
@@ -116,7 +87,6 @@ function YoutubePlayer({
   onEnded: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const maxTime = useRef(0);
   const onEndedRef = useRef(onEnded);
   useEffect(() => {
     onEndedRef.current = onEnded;
@@ -124,7 +94,6 @@ function YoutubePlayer({
 
   useEffect(() => {
     let player: YTPlayer | null = null;
-    let pollId: number | null = null;
     let cancelled = false;
 
     loadYoutubeIframeApi().then((YT) => {
@@ -136,21 +105,6 @@ function YoutubePlayer({
         playerVars: { rel: 0, modestbranding: 1 },
         events: {
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) {
-              if (pollId) window.clearInterval(pollId);
-              pollId = window.setInterval(() => {
-                if (!player) return;
-                const t = player.getCurrentTime();
-                if (t > maxTime.current + SEEK_TOLERANCE_SECONDS) {
-                  player.seekTo(maxTime.current, true);
-                } else {
-                  maxTime.current = Math.max(maxTime.current, t);
-                }
-              }, 500);
-            } else if (pollId) {
-              window.clearInterval(pollId);
-              pollId = null;
-            }
             if (e.data === YT.PlayerState.ENDED) onEndedRef.current();
           },
         },
@@ -159,7 +113,6 @@ function YoutubePlayer({
 
     return () => {
       cancelled = true;
-      if (pollId) window.clearInterval(pollId);
       player?.destroy();
     };
   }, [videoId]);
@@ -170,8 +123,8 @@ function YoutubePlayer({
 /** A Vimeo embed. Unlike YouTube's API, Vimeo's Player SDK attaches to an
  *  existing iframe in place (it doesn't replace the element), so this one
  *  can stay a plain React-rendered iframe — same shape as the Loom one
- *  below, just with a player object layered on top of it. Vimeo fires a
- *  real `timeupdate`/`seeked` pair, so no polling is needed here. */
+ *  below, just with a player object layered on top of it. Freely
+ *  seekable, same as every other player here — only `ended` is tracked. */
 function VimeoPlayer({
   embedUrl,
   title,
@@ -182,7 +135,6 @@ function VimeoPlayer({
   onEnded: () => void;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const maxTime = useRef(0);
   const onEndedRef = useRef(onEnded);
   useEffect(() => {
     onEndedRef.current = onEnded;
@@ -191,20 +143,6 @@ function VimeoPlayer({
   useEffect(() => {
     if (!iframeRef.current) return;
     const player = new VimeoPlayerSdk(iframeRef.current);
-
-    // Same reasoning as DirectVideoPlayer's clamp: check-and-maybe-revert
-    // in both the `timeupdate` and `seeked` handlers, rather than one
-    // tracking and the other enforcing, so whichever fires first with an
-    // already-jumped position is the one that catches it.
-    function clamp(seconds: number) {
-      if (seconds > maxTime.current + SEEK_TOLERANCE_SECONDS) {
-        player.setCurrentTime(maxTime.current).catch(() => {});
-      } else {
-        maxTime.current = Math.max(maxTime.current, seconds);
-      }
-    }
-    player.on("timeupdate", ({ seconds }) => clamp(seconds));
-    player.on("seeked", ({ seconds }) => clamp(seconds));
     player.on("ended", () => onEndedRef.current());
 
     return () => {
