@@ -82,6 +82,22 @@ export function AppShell({
   // below).
   const showCardPadding = !isFullBleedRoute(pathname);
 
+  // Outbound Suite and Social Suite are meant to look identical to their
+  // reference mockups (reskinned content-wise via suite-mockup.css, see
+  // each of their own page components) — including their own exact
+  // card-haze values, not this app's own tuned-for-everything-else
+  // --page-glow. Same override mechanism branding colors already use
+  // below (inline CSS vars on the shell's root), just route-gated instead
+  // of viewer-gated.
+  const isSuiteMockRoute = pathname.startsWith("/outbound") || pathname.startsWith("/socials");
+  const suiteMockVars = isSuiteMockRoute
+    ? {
+        "--overlay-card-surface": "rgba(24, 24, 24, 0.82)",
+        "--page-glow":
+          "radial-gradient(900px 500px at 85% -10%, rgba(198, 109, 53, 0.22), transparent 60%), radial-gradient(700px 480px at 100% 30%, rgba(241, 140, 65, 0.13), transparent 60%)",
+      }
+    : undefined;
+
   const mainContent = (
     <>
       <PageHeader onOpenMenu={() => setMobileOpen(true)} logoUrl={branding?.logoUrl ?? null} />
@@ -106,7 +122,10 @@ export function AppShell({
   const shell = (
     <div
       className="flex min-h-screen flex-col bg-background lg:flex-row"
-      style={branding?.colors ? (brandingColorsToCssVars(branding.colors) as React.CSSProperties) : undefined}
+      style={{
+        ...(branding?.colors ? brandingColorsToCssVars(branding.colors) : {}),
+        ...suiteMockVars,
+      } as React.CSSProperties}
     >
       <NotificationToaster />
       <SoundEffects />

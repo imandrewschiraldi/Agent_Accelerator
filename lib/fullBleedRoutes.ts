@@ -9,7 +9,12 @@
 // Leaderboard isn't an iframe, but wants the same edge-to-edge treatment for
 // its own "Arena" stage background — it cancels `main`'s padding itself
 // (see app/(portal)/leaderboard/page.tsx) the same way EmbeddedTool does.
-export const FULL_BLEED_PREFIXES = ["/scripts", "/commission-calculator", "/leaderboard"];
+// Outbound Inbox is the same case again: its two-pane `.inbox-card` layout
+// (see OutboundInbox.tsx / suite-mockup.css) is meant to fill the card
+// edge-to-edge, same as its mockup — AppShell's overlay card already
+// supplies the box chrome (border/radius/background/shadow), so the inner
+// content padding this list skips would otherwise leave a gutter around it.
+export const FULL_BLEED_PREFIXES = ["/scripts", "/commission-calculator", "/leaderboard", "/outbound/inbox"];
 
 export function isFullBleedRoute(pathname: string): boolean {
   return FULL_BLEED_PREFIXES.some((p) => pathname.startsWith(p));

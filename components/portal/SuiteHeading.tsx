@@ -17,12 +17,12 @@ export function SuiteHeading({
   subtitle?: string;
 }) {
   return (
-    <div className="mb-7">
-      {eyebrow && (
-        <p className="mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">{eyebrow}</p>
-      )}
-      <h1 className="font-condensed text-[26px] font-bold tracking-tight text-white lg:text-[30px]">{title}</h1>
-      {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px] text-muted">{subtitle}</p>}
+    <div className="topbar">
+      <div>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1 className="h1">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px]" style={{ color: "var(--text-dim)" }}>{subtitle}</p>}
+      </div>
     </div>
   );
 }

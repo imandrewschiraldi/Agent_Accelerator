@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Phone, ExternalLink, Sparkles, Search } from "lucide-react";
-import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui/Button";
+import { Phone, Sparkles, Search } from "lucide-react";
 
 type ThreadRow = {
   contactId: string;
@@ -44,8 +42,6 @@ const SENTIMENT_OPTIONS = ["NEW", "POSITIVE", "INTERESTED", "NEUTRAL", "NEGATIVE
 
 type TabKey = "INTERESTED" | "ALL" | "BOOKED" | "NEUTRAL" | "LEADS" | "NEEDS_YOU";
 
-// "Needs You" leads, as the one tab that's always worth a glance even when
-// collapsed into the row with the others.
 const TABS: { key: TabKey; label: string }[] = [
   { key: "NEEDS_YOU", label: "Needs You" },
   { key: "ALL", label: "All" },
@@ -55,30 +51,25 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "LEADS", label: "Leads" },
 ];
 
-// A small fixed palette of the app's own metal-surface gradients, picked
-// per contact by a stable hash of their id — gives each row/avatar a
-// distinct but consistent color across reloads, instead of every contact
-// looking identical. Red is left out (reserved for danger/error states
-// elsewhere in the app).
-const AVATAR_PALETTE = [
-  "metal-copper-surface",
-  "metal-green-surface",
-  "metal-teal-surface",
-  "metal-gold-surface",
-  "metal-blue-surface",
-  "metal-amber-surface",
-  "metal-gray-surface",
-] as const;
+// The mockup varies each avatar's gradient per contact (its own thread rows
+// mix the default copper gradient with a couple of one-off overrides) —
+// picked by a stable hash of the contact's id so it stays consistent
+// across reloads instead of every contact looking identical.
+const AVATAR_GRADIENTS = [
+  "linear-gradient(135deg,#8c2c0c,#c66d35)",
+  "linear-gradient(135deg,#34d399,#22d3ee)",
+  "linear-gradient(135deg,#c66d35,#8c2c0c)",
+  "linear-gradient(135deg,#f18c41,#8c2c0c)",
+  "linear-gradient(135deg,#6366f1,#22d3ee)",
+  "linear-gradient(135deg,#f87171,#f18c41)",
+];
 
-function avatarClass(id: string) {
+function avatarGradient(id: string) {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
 }
 
-// A short relative stamp ("2m", "14m", "1h", "3d") for the thread list —
-// the full day/time (formatDay/formatTime below) is for the conversation
-// pane itself, where the extra precision is worth the space.
 function formatRelative(iso: string) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (minutes < 1) return "now";
@@ -212,240 +203,198 @@ export function OutboundInbox() {
   const needsYouCount = threads.filter((t) => t.aiPaused).length;
 
   return (
-    <div className="flex h-[calc(100vh-220px)] overflow-hidden rounded-[10px] border-[1.5px] border-border bg-surface">
-      <div className="flex w-80 shrink-0 flex-col border-r border-border">
-        <div className="px-5 pt-5 pb-3">
-          <div className="relative flex items-center gap-2 rounded-[11px] border border-border bg-surface2 px-3 py-2">
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search conversations..."
-              className="w-full bg-transparent text-[13px] text-foreground placeholder:text-muted focus:outline-none"
-            />
-          </div>
+    <div className="inbox-card">
+      <div className="thread-list">
+        <div className="thread-search">
+          <Search width={14} height={14} color="var(--text-faint)" strokeWidth={2} />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search conversations..."
+          />
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-5 pb-3.5">
+        <div className="thread-tabs">
           {TABS.map((t) => {
             const isNeedsYou = t.key === "NEEDS_YOU";
             const active = tab === t.key;
             return (
-              <button
+              <span
                 key={t.key}
-                type="button"
+                className={`pill${active ? " active" : ""}`}
+                style={isNeedsYou ? { color: "var(--orange)", borderColor: "rgba(251,146,60,0.4)" } : undefined}
                 onClick={() => setTab(t.key)}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
-                  isNeedsYou
-                    ? active
-                      ? "border-copper-dim-gradient bg-copper-gradient-15 text-copper"
-                      : "border-copper-dim-gradient text-copper hover:bg-copper-gradient-08"
-                    : active
-                      ? "border-white/30 bg-white/10 text-foreground"
-                      : "border-border bg-surface2 text-muted hover:text-foreground",
-                )}
               >
                 {t.label}
-                {isNeedsYou && needsYouCount > 0 && <span>{needsYouCount}</span>}
-              </button>
+                {isNeedsYou && needsYouCount > 0 ? ` ${needsYouCount}` : ""}
+              </span>
             );
           })}
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div style={{ flex: 1, overflowY: "auto" }}>
           {filteredThreads.length === 0 && (
-            <p className="p-4 text-sm text-muted">No conversations yet.</p>
+            <p style={{ padding: 16, fontSize: 13, color: "var(--text-dim)" }}>No conversations yet.</p>
           )}
           {filteredThreads.map((t) => (
-            <button
+            <div
               key={t.contactId}
-              type="button"
+              className={`thread-row${selectedId === t.contactId ? " active" : ""}`}
               onClick={() => setSelectedId(t.contactId)}
-              className={cn(
-                "flex w-full items-center gap-2.5 border-b border-border px-5 py-3 text-left transition-colors",
-                selectedId === t.contactId ? "bg-copper-gradient-08" : "hover:bg-surface2",
-              )}
             >
-              <span
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-black",
-                  avatarClass(t.contactId),
-                )}
-              >
+              <div className="avatar" style={{ width: 36, height: 36, fontSize: 12, background: avatarGradient(t.contactId) }}>
                 {initials(t.firstName, t.lastName)}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-white">
-                      {t.firstName} {t.lastName}
-                    </span>
-                    {t.hasLead && (
-                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                        Lead
-                      </span>
-                    )}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                  <span style={{ fontWeight: 700, fontSize: 13 }}>
+                    {t.firstName} {t.lastName}
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5">
-                    {t.lastMessage && (
-                      <span className="text-[10px] text-muted">{formatRelative(t.lastMessage.createdAt)}</span>
-                    )}
-                    {t.awaitingReply && <span className="h-2 w-2 shrink-0 rounded-full metal-copper-surface" />}
+                  {t.hasLead && <span className="lead-badge">Lead</span>}
+                </div>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "var(--text-dim)",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {t.lastMessage?.body ?? ""}
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                {t.lastMessage && (
+                  <span style={{ fontSize: 10.5, color: "var(--text-faint)" }}>
+                    {formatRelative(t.lastMessage.createdAt)}
                   </span>
-                </span>
-                <span className="block truncate text-xs text-muted">{t.lastMessage?.body ?? ""}</span>
-              </span>
-            </button>
+                )}
+                {t.awaitingReply && <span className="unread-dot" />}
+              </div>
+            </div>
           ))}
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="conv-pane">
         {!detail ? (
-          <p className="p-6 text-sm text-muted">Select a conversation.</p>
+          <p style={{ padding: 24, fontSize: 13, color: "var(--text-dim)" }}>Select a conversation.</p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-black",
-                    avatarClass(detail.id),
-                  )}
-                >
+            <div className="conv-head">
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="avatar" style={{ width: 38, height: 38, fontSize: 13, background: avatarGradient(detail.id) }}>
                   {initials(detail.firstName, detail.lastName)}
-                </span>
-                <span className="min-w-0">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold text-white">
-                        {detail.firstName} {detail.lastName}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+                    {detail.firstName} {detail.lastName}
+                    {detail.leadId && (
+                      <span className="lead-badge" style={{ marginLeft: 6 }}>
+                        Lead
                       </span>
-                      {detail.leadId && (
-                        <span className="shrink-0 rounded-full bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                          Lead
-                        </span>
-                      )}
-                    </span>
-                    <span className="block truncate text-xs text-muted">
-                      {phone}
-                      {detail.state ? ` · ${detail.state}` : ""}
-                    </span>
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <select
-                    value={detail.sentimentTag}
-                    onChange={(e) => markSentiment(e.target.value)}
-                    className="rounded-lg border border-border bg-input-bg px-2.5 py-1.5 text-[11px] font-semibold text-foreground focus:border-copper-dim-gradient focus:outline-none"
-                  >
-                    {SENTIMENT_OPTIONS.map((s) => (
-                      <option key={s} value={s}>
-                        Mark as {s}
-                      </option>
-                    ))}
-                  </select>
-                  {detail.leadId && (
-                    <a
-                      href={`/agent/leads/${detail.leadId}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:border-copper-dim-gradient hover:text-foreground"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      In Leads
-                    </a>
-                  )}
-                  {phone && (
-                    <a
-                      href={`tel:${phone}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-semibold text-muted transition-colors hover:border-copper-dim-gradient hover:text-foreground"
-                    >
-                      <Phone className="h-3 w-3" />
-                      Call
-                    </a>
-                  )}
+                    )}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
+                    {detail.state ?? ""}
+                    {detail.leadId && (
+                      <>
+                        {detail.state ? " · " : ""}
+                        <a href={`/agent/leads/${detail.leadId}`} style={{ textDecoration: "underline" }}>
+                          In Leads
+                        </a>
+                      </>
+                    )}
+                    {phone && (
+                      <>
+                        {" · "}
+                        <a href={`tel:${phone}`} style={{ textDecoration: "underline" }}>
+                          <Phone style={{ display: "inline", verticalAlign: -2 }} width={11} height={11} /> Call
+                        </a>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              {detail.aiSummary && (
-                <div className="mx-6 mt-4 flex items-start gap-2 rounded-2xl border border-white/10 bg-copper-gradient-08 px-4 py-3 text-xs text-muted">
-                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--copper-metal)]" />
-                  <span>
-                    <span className="font-semibold text-foreground">AI summary: </span>
-                    {detail.aiSummary}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex-1 space-y-1 overflow-y-auto px-6 py-5">
-                {detail.communications.map((c, i) => {
-                  const prev = detail.communications[i - 1];
-                  const showDateSep = !prev || !sameDay(prev.createdAt, c.createdAt);
-                  return (
-                    <div key={c.id}>
-                      {showDateSep && (
-                        <p className="my-3 text-center text-[11px] font-semibold text-muted">
-                          {formatDay(c.createdAt)}
-                        </p>
-                      )}
-                      <div className={cn("flex", c.direction === "OUTBOUND" ? "justify-end" : "justify-start")}>
-                        <div className="flex max-w-[62%] flex-col gap-1 py-1.5">
-                          <div
-                            className={cn(
-                              "px-3.5 py-2.5 text-sm leading-relaxed",
-                              c.direction === "OUTBOUND"
-                                ? "metal-copper-surface rounded-2xl rounded-br-[4px] text-black"
-                                : "rounded-2xl rounded-bl-[4px] border border-border bg-surface2 text-foreground",
-                            )}
-                          >
-                            <p>{c.body}</p>
-                          </div>
-                          <p
-                            className={cn(
-                              "px-0.5 text-[10px] text-muted",
-                              c.direction === "OUTBOUND" ? "text-right" : "text-left",
-                            )}
-                          >
-                            {c.aiGenerated && <span className="font-semibold">AI reply · </span>}
-                            {formatTime(c.createdAt)}
-                            {c.direction === "OUTBOUND" && ` · ${STATUS_LABELS[c.status] ?? c.status}`}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mx-6 mb-5">
-                <div className="flex items-end gap-2.5 rounded-2xl border border-border bg-surface2 px-3.5 py-3">
-                  <textarea
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        sendReply();
-                      }
-                    }}
-                    placeholder="Type a reply... (Enter to send)"
-                    rows={1}
-                    className="max-h-20 min-h-[20px] w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
-                  />
-                  <Button onClick={sendReply} disabled={sending || !reply.trim()}>
-                    Send
-                  </Button>
-                </div>
-                <button
-                  type="button"
-                  onClick={optOut}
-                  className="mt-1.5 text-[11px] text-muted underline-offset-2 hover:text-foreground hover:underline"
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <select
+                  className="field-sm"
+                  value={detail.sentimentTag}
+                  onChange={(e) => markSentiment(e.target.value)}
+                >
+                  <option value="">Mark as...</option>
+                  {SENTIMENT_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    optOut();
+                  }}
+                  style={{ fontSize: 11.5, color: "var(--text-faint)", textDecoration: "underline" }}
                 >
                   Opt them out
-                </button>
+                </a>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            {detail.aiSummary && (
+              <div className="ai-summary">
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <Sparkles width={12} height={12} /> AI summary
+                </strong>{" "}
+                — {detail.aiSummary}
+              </div>
+            )}
+
+            <div className="conv-body">
+              {detail.communications.map((c, i) => {
+                const prev = detail.communications[i - 1];
+                const showDateSep = !prev || !sameDay(prev.createdAt, c.createdAt);
+                return (
+                  <div key={c.id}>
+                    {showDateSep && (
+                      <p style={{ margin: "12px 0", textAlign: "center", fontSize: 11, fontWeight: 600, color: "var(--text-faint)" }}>
+                        {formatDay(c.createdAt)}
+                      </p>
+                    )}
+                    <div className={`msg-row ${c.direction === "OUTBOUND" ? "out" : "in"}`}>
+                      <div className="msg-bubble">{c.body}</div>
+                      <div className="msg-meta">
+                        {c.aiGenerated && "AI reply · "}
+                        {formatTime(c.createdAt)}
+                        {c.direction === "OUTBOUND" && ` · ${STATUS_LABELS[c.status] ?? c.status}`}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="reply-bar">
+              <textarea
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendReply();
+                  }
+                }}
+                placeholder="Type a reply... (Enter to send)"
+                rows={1}
+              />
+              <button type="button" className="btn btn-primary btn-sm" onClick={sendReply} disabled={sending || !reply.trim()}>
+                Send
+              </button>
+            </div>
+          </>
+        )}
       </div>
+    </div>
   );
 }
