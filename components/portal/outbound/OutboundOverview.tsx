@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 
 type OverviewData = {
   totalContacts: number;
@@ -15,12 +13,19 @@ type OverviewData = {
   campaigns: { id: string; name: string; sourceType: string; _count: { enrollments: number } }[];
 };
 
-function Tile({ label, value }: { label: string; value: number }) {
-  return (
-    <Card>
-      <p className="font-condensed text-[11px] font-bold tracking-[0.08em] text-muted uppercase">{label}</p>
-      <p className="mt-1 text-3xl font-extrabold text-white">{value}</p>
-    </Card>
+function StatCard({ label, value, href }: { label: string; value: number; href?: string }) {
+  const body = (
+    <div className="stat-card">
+      <span className="stat-label">{label}</span>
+      <div className="stat-value">{value}</div>
+    </div>
+  );
+  return href ? (
+    <Link href={href} style={{ color: "inherit", textDecoration: "none" }}>
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
 
@@ -56,51 +61,46 @@ export function OutboundOverview({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
-  if (!data) return <p className="text-sm text-muted">Loading…</p>;
+  if (!data) return <p style={{ color: "var(--text-dim)", fontSize: 14 }}>Loading…</p>;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Tile label="Total Contacts" value={data.totalContacts} />
-        <Tile label="Active Campaigns" value={data.activeCampaigns} />
-        <Tile label="Replies (24h)" value={data.repliesLast24h} />
-        <Tile label="Sent (24h)" value={data.sentLast24h} />
-        <Tile label="Appointments" value={data.appointmentsUpcoming} />
-        <Link href="/outbound/inbox?filter=needs_human">
-          <Card className="transition-colors hover:border-copper-dim-gradient">
-            <p className="font-condensed text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Needs You</p>
-            <p className="mt-1 text-3xl font-extrabold text-white">{data.needsHumanCount}</p>
-          </Card>
-        </Link>
+    <div>
+      <div className="grid-3" style={{ marginBottom: 18 }}>
+        <StatCard label="Total Contacts" value={data.totalContacts} />
+        <StatCard label="Active Campaigns" value={data.activeCampaigns} />
+        <StatCard label="Replies (24h)" value={data.repliesLast24h} />
+        <StatCard label="Sent (24h)" value={data.sentLast24h} />
+        <StatCard label="Appointments" value={data.appointmentsUpcoming} />
+        <StatCard label="Needs You" value={data.needsHumanCount} href="/outbound/inbox?filter=needs_human" />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Running Campaigns</CardTitle>
+      <div className="card">
+        <div className="card-head">
+          <h2 className="h2">Running Campaigns</h2>
           {isAdmin && (
-            <div className="flex items-center gap-3">
-              {syncMessage && <span className="text-xs text-muted">{syncMessage}</span>}
-              <Button variant="secondary" onClick={syncNow} disabled={syncing}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {syncMessage && <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{syncMessage}</span>}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={syncNow} disabled={syncing}>
                 {syncing ? "Syncing…" : "Sync Sheet Now"}
-              </Button>
+              </button>
             </div>
           )}
-        </CardHeader>
+        </div>
         {data.campaigns.length === 0 ? (
-          <p className="text-sm text-muted">No campaigns running yet.</p>
+          <p style={{ fontSize: 13, color: "var(--text-dim)" }}>No campaigns running yet.</p>
         ) : (
-          <ul className="space-y-2">
+          <div>
             {data.campaigns.map((c) => (
-              <li key={c.id} className="flex items-center justify-between rounded-lg bg-surface2 px-4 py-3">
-                <span className="text-sm font-semibold text-white">{c.name}</span>
-                <span className="text-xs text-muted">
+              <div key={c.id} className="list-row">
+                <span style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{c.name}</span>
+                <span style={{ fontSize: 11.5, color: "var(--text-faint)" }}>
                   {c.sourceType === "LIVE_SHEET" ? "Live Sheet" : "List"} · {c._count.enrollments} enrolled
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
-      </Card>
+      </div>
     </div>
   );
 }

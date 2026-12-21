@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // above it, unlike every other outbound/socials page.
 export default function OutboundInboxPage() {
   return (
-    <div>
+    <div className="h-full">
       <OutboundGate>
         {/* useSearchParams() (the ?filter=needs_human deep link from Overview's
             "Needs You" tile) requires a Suspense boundary — see chat/page.tsx's
