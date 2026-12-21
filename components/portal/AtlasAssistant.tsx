@@ -159,12 +159,6 @@ export type AtlasAssistantHandle = {
    *  SidebarSearch's "Ask AI" row once a query doesn't match a page/record,
    *  or the person picks it explicitly over one that does. */
   ask: (question: string) => void;
-  /** Opens the panel and starts microphone dictation right away — used by
-   *  SidebarSearch's own mic button, so talking to Atlas doesn't require
-   *  opening the panel and clicking its mic button as a separate step.
-   *  A no-op (callers should hide the button instead) if dictation isn't
-   *  supported or is already listening. */
-  startDictation: () => void;
 };
 
 export const AtlasAssistant = forwardRef<
@@ -427,14 +421,6 @@ export const AtlasAssistant = forwardRef<
       recognitionRef.current?.stop();
       return;
     }
-    startListening();
-  }
-
-  // The actual "start talking" path — shared by the in-panel mic button
-  // (toggleListening above) and the handle's startDictation, which lets
-  // SidebarSearch's own mic button jump straight into dictation without
-  // the panel needing to be open first.
-  function startListening() {
     const w = window as SpeechRecognitionWindow;
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) return;
@@ -494,9 +480,6 @@ export const AtlasAssistant = forwardRef<
     ask: (text: string) => {
       openPanel();
       void submitQuestion(text);
-    },
-    startDictation: () => {
-      if (!listening) startListening();
     },
   }));
 
