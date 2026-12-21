@@ -24,7 +24,7 @@ function Tile({ label, value }: { label: string; value: number }) {
   );
 }
 
-export function OutboundOverview() {
+export function OutboundOverview({ isAdmin }: { isAdmin: boolean }) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -77,12 +77,14 @@ export function OutboundOverview() {
       <Card>
         <CardHeader>
           <CardTitle>Running Campaigns</CardTitle>
-          <div className="flex items-center gap-3">
-            {syncMessage && <span className="text-xs text-muted">{syncMessage}</span>}
-            <Button variant="secondary" onClick={syncNow} disabled={syncing}>
-              {syncing ? "Syncing…" : "Sync Sheet Now"}
-            </Button>
-          </div>
+          {isAdmin && (
+            <div className="flex items-center gap-3">
+              {syncMessage && <span className="text-xs text-muted">{syncMessage}</span>}
+              <Button variant="secondary" onClick={syncNow} disabled={syncing}>
+                {syncing ? "Syncing…" : "Sync Sheet Now"}
+              </Button>
+            </div>
+          )}
         </CardHeader>
         {data.campaigns.length === 0 ? (
           <p className="text-sm text-muted">No campaigns running yet.</p>

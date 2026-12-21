@@ -3,16 +3,16 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Search, CalendarDays, Image as ImageIcon, ChevronDown } from "lucide-react";
+import { Search, CalendarDays, Image as ImageIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { getSocialsAnalytics, getSocialsAnalyticsAll, type SocialsAnalytics, type SocialsPost } from "@/components/portal/socials/socialsMockData";
 
-const RANGE_OPTIONS = { "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days" } as const;
-const RANGE_MULTIPLIER = { "7d": 1, "30d": 3.6, "90d": 9.8 } as const;
 const RANGE_DAYS = { "7d": 7, "30d": 30, "90d": 90 } as const;
-type Range = keyof typeof RANGE_OPTIONS;
+const RANGE_MULTIPLIER = { "7d": 1, "30d": 3.6, "90d": 9.8 } as const;
+type Range = keyof typeof RANGE_DAYS;
+const RANGES = Object.keys(RANGE_DAYS) as Range[];
 
 // A fixed "today" for this mock dataset (matches the session's own current
 // date) — every subtitle/footnote date below is computed from this instead
@@ -34,33 +34,54 @@ function daysBeforeToday(n: number): Date {
   return d;
 }
 
-/** A plain-looking `<select>` styled to read as a dropdown filter chip
- * (bordered pill + chevron) rather than a native browser control — same
- * row the reference's "All platforms ▾" / "Last 7 days ▾" filters use. */
-function FilterSelect({
-  value,
-  onChange,
-  options,
+function PillButton({
+  active,
+  onClick,
+  children,
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-lg border border-border bg-input-bg py-1.5 pr-7 pl-3 text-xs font-semibold text-white outline-none"
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3 w-3 -translate-y-1/2 text-muted" />
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+        active
+          ? "border-white/30 bg-white/10 text-foreground"
+          : "border-border bg-surface2 text-muted hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  deltaLabel,
+  deltaUp,
+  showDelta,
+}: {
+  label: string;
+  value: string;
+  deltaLabel: string;
+  deltaUp: boolean;
+  showDelta: boolean;
+}) {
+  return (
+    <Card>
+      <p className="font-condensed text-[11px] font-bold tracking-[0.08em] text-muted uppercase">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold text-white">{value}</p>
+      {showDelta && (
+        <p className={cn("mt-1 text-xs font-semibold", deltaUp ? "text-emerald-400" : "text-red-400")}>
+          {deltaUp ? "↑" : "↓"} {deltaLabel}
+        </p>
+      )}
+    </Card>
   );
 }
 
@@ -115,13 +136,10 @@ function PostThumb({ brandColor }: { brandColor: string }) {
   );
 }
 
-function PostList({ title, posts, brandColor, showAllLink }: { title: string; posts: SocialsPost[]; brandColor: string; showAllLink?: boolean }) {
+function PostList({ title, posts, brandColor }: { title: string; posts: SocialsPost[]; brandColor: string }) {
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">{title}</h3>
-        {showAllLink && <span className="text-xs font-semibold text-copper">All</span>}
-      </div>
+      <h3 className="font-condensed mb-3 text-sm font-extrabold uppercase tracking-wide text-white">{title}</h3>
       {posts.length === 0 ? (
         <p className="text-sm text-muted">No posts match your search.</p>
       ) : (
@@ -153,9 +171,92 @@ function PostList({ title, posts, brandColor, showAllLink }: { title: string; po
   );
 }
 
+// Derived from each post's own views + engagementPct rather than hand-typed
+// per post — reach is a typical reach-to-views ratio, and the engagement
+// count (views × engagementPct) splits into a plausible likes/comments mix.
+// Same mock-data status as the rest of this page, just computed instead of
+// separately authored so it can't drift out of sync with views/engagement.
+function derivePostMetrics(post: SocialsPost) {
+  const reach = Math.round(post.views * 0.82);
+  const engagements = Math.round(post.views * ((post.engagementPct ?? 2) / 100));
+  return { reach, likes: Math.round(engagements * 0.87), comments: Math.max(1, Math.round(engagements * 0.13)) };
+}
+
+function TopPostsTable({
+  posts,
+  platform,
+}: {
+  posts: SocialsPost[];
+  platform: "all" | SocialsPlatformKey;
+}) {
+  return (
+    <Card className="!p-0">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="divide-x divide-border border-b border-border bg-surface2 text-left text-[11px] font-bold tracking-[0.06em] text-muted uppercase">
+            <th className="px-4 py-2.5">Post</th>
+            <th className="px-4 py-2.5">Platform</th>
+            <th className="px-4 py-2.5">Posted</th>
+            <th className="px-4 py-2.5 text-right">Reach</th>
+            <th className="px-4 py-2.5 text-right">Likes</th>
+            <th className="px-4 py-2.5 text-right">Comments</th>
+          </tr>
+        </thead>
+        <tbody>
+          {posts.length === 0 ? (
+            <tr>
+              <td colSpan={6} className="px-4 py-6 text-center text-sm text-muted">
+                No posts match your search.
+              </td>
+            </tr>
+          ) : (
+            posts.map((post) => {
+              const key = post.platform ?? (platform !== "all" ? platform : undefined);
+              const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
+              const Icon = meta?.icon;
+              const { reach, likes, comments } = derivePostMetrics(post);
+              return (
+                <tr key={post.id} className="divide-x divide-border border-b border-border last:border-b-0">
+                  <td className="max-w-0 px-4 py-2.5">
+                    <p className="truncate text-foreground">&ldquo;{post.caption}&rdquo;</p>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {Icon && meta && (
+                      <span
+                        className="flex h-5 w-5 items-center justify-center rounded-[6px] text-white"
+                        style={{ background: meta.brandColor }}
+                      >
+                        <Icon className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">{post.publishedDate}</td>
+                  <td className="px-4 py-2.5 text-right text-muted">{formatCompact(reach)}</td>
+                  <td className="px-4 py-2.5 text-right text-muted">{likes.toLocaleString()}</td>
+                  <td className="px-4 py-2.5 text-right text-muted">{comments.toLocaleString()}</td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+// A few illustrative comments on the #1 top post — same placeholder status
+// as the rest of the page (clearly labeled "mock data" above), not a real
+// comments feed (that needs the same real per-platform API work the rest
+// of this page is waiting on).
+const MOCK_COMMENTS = [
+  { initials: "JM", gradient: "linear-gradient(135deg,#8c2c0c,#c66d35)", username: "jordan.m", body: "this is exactly what I needed to hear today, how do I get started?", ago: "2h" },
+  { initials: "RT", gradient: "linear-gradient(135deg,#34d399,#22d3ee)", username: "rt_sells", body: "been following your page for a month, love the consistency 🔥", ago: "4h" },
+  { initials: "KD", gradient: "linear-gradient(135deg,#f18c41,#8c2c0c)", username: "kd.hustles", body: "is this the same team hiring remote? sent you a DM", ago: "6h" },
+];
+
 export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | SocialsPlatformKey }) {
   const router = useRouter();
-  const [range, setRange] = useState<Range>("7d");
+  const [range, setRange] = useState<Range>("30d");
   const [vsPrevious, setVsPrevious] = useState(true);
   const [query, setQuery] = useState("");
 
@@ -177,10 +278,6 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
 
   const brandColor = platform === "all" ? "#c66d35" : SOCIALS_PLATFORM_META[platform].brandColor;
   const platformLabel = platform === "all" ? "All platforms" : SOCIALS_PLATFORM_META[platform].label;
-  const platformOptions = [
-    { value: "all", label: "All platforms" },
-    ...SOCIALS_PLATFORM_KEYS.map((key) => ({ value: key, label: SOCIALS_PLATFORM_META[key].label })),
-  ];
 
   const rangeDays = RANGE_DAYS[range];
   const rangeStart = formatDate(daysBeforeToday(rangeDays));
@@ -189,11 +286,49 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
   const totalViews = totalRow?.views ?? data.audience.reduce((s, r) => s + r.views, 0);
   const totalReach = totalRow?.reach ?? data.audience.reduce((s, r) => s + r.reach, 0);
 
+  // A synthetic "prior period" line for the chart's own two-tone legend —
+  // derived from this period's reach growth (reachDeltaPct) rather than a
+  // second hand-authored series, so it can't quietly drift out of step with
+  // the Reach stat card above it.
+  const chartData = data.weeklyViews.map((w) => ({
+    ...w,
+    priorViews: Math.round(w.views / (1 + data.reachDeltaPct / 100)),
+  }));
+
+  const topPost = data.topPosts[0];
+
   return (
     <div className="space-y-5">
-      {/* Bare filter row — no card around it, matching the reference: the
-          search box, platform/range dropdowns, vs-previous checkbox and
-          sync status sit directly on the page, same as the chart below. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <PillButton active={platform === "all"} onClick={() => router.push("/socials/platforms/all")}>
+            All platforms
+          </PillButton>
+          {SOCIALS_PLATFORM_KEYS.map((key) => {
+            const meta = SOCIALS_PLATFORM_META[key];
+            const Icon = meta.icon;
+            return (
+              <PillButton key={key} active={platform === key} onClick={() => router.push(`/socials/platforms/${key}`)}>
+                <span
+                  className="flex h-4 w-4 items-center justify-center rounded-[5px] text-white"
+                  style={{ background: meta.brandColor }}
+                >
+                  <Icon className="h-2.5 w-2.5" />
+                </span>
+                {meta.label}
+              </PillButton>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {RANGES.map((r) => (
+            <PillButton key={r} active={range === r} onClick={() => setRange(r)}>
+              {r.toUpperCase()}
+            </PillButton>
+          ))}
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex w-64 shrink-0 items-center gap-2 rounded-lg border border-border bg-input-bg px-3 py-1.5">
           <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
@@ -206,12 +341,6 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
           <kbd className="shrink-0 rounded border border-border px-1 py-0.5 text-[10px] text-muted">⌘K</kbd>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <FilterSelect
-            value={platform}
-            onChange={(v) => router.push(v === "all" ? "/socials/platforms/all" : `/socials/platforms/${v}`)}
-            options={platformOptions}
-          />
-          <FilterSelect value={range} onChange={(v) => setRange(v as Range)} options={Object.entries(RANGE_OPTIONS).map(([value, label]) => ({ value, label }))} />
           <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
             <input type="checkbox" checked={vsPrevious} onChange={(e) => setVsPrevious(e.target.checked)} className="accent-copper" />
             vs previous
@@ -223,12 +352,54 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         </div>
       </div>
 
-      {/* Bare chart — no card, no heading, just the sparkline and its
-          caption, same as the reference. */}
-      <div>
-        <div className="h-32">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Reach"
+          value={formatCompact(totalReach)}
+          deltaLabel={`${Math.abs(data.reachDeltaPct)}% vs prior ${rangeDays}D`}
+          deltaUp={data.reachDeltaPct >= 0}
+          showDelta={vsPrevious}
+        />
+        <StatCard
+          label="Engagement rate"
+          value={`${data.engagementRatePct}%`}
+          deltaLabel={`${Math.abs(data.engagementRateDeltaPts)}pt`}
+          deltaUp={data.engagementRateDeltaPts >= 0}
+          showDelta={vsPrevious}
+        />
+        <StatCard
+          label="New followers"
+          value={data.newFollowers.toLocaleString()}
+          deltaLabel={`${Math.abs(data.newFollowersDelta)} vs prior`}
+          deltaUp={data.newFollowersDelta >= 0}
+          showDelta={vsPrevious}
+        />
+        <StatCard
+          label="Profile visits"
+          value={formatCompact(data.profileVisits)}
+          deltaLabel={`${Math.abs(data.profileVisitsDeltaPct)}% vs prior`}
+          deltaUp={data.profileVisitsDeltaPct >= 0}
+          showDelta={vsPrevious}
+        />
+      </div>
+
+      <Card>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">Reach over time</h3>
+          <div className="flex items-center gap-3.5 text-[11px] text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-[2px]" style={{ background: brandColor }} />
+              This period
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-[2px] bg-surface2" />
+              Prior period
+            </span>
+          </div>
+        </div>
+        <div className="h-40">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data.weeklyViews} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="socialsViewsFill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={brandColor} stopOpacity={0.35} />
@@ -241,7 +412,17 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
               <Tooltip
                 cursor={{ stroke: brandColor, strokeWidth: 1 }}
                 contentStyle={{ background: "var(--color-surface2)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
-                formatter={(value: unknown): [string, string] => [formatCompact(Number(value)), "Views"]}
+                formatter={(value: unknown, name: unknown): [string, string] => [
+                  formatCompact(Number(value)),
+                  name === "priorViews" ? "Prior period" : "This period",
+                ]}
+              />
+              <Area
+                type="monotone"
+                dataKey="priorViews"
+                stroke="none"
+                fill="var(--color-surface2)"
+                fillOpacity={1}
               />
               <Area
                 type="monotone"
@@ -258,7 +439,13 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         <p className="mt-2 text-xs text-muted">
           Each post&apos;s latest lifetime views, grouped by publish week. Recent weeks are still accumulating.
         </p>
+      </Card>
+
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-condensed text-lg font-bold text-white">Top posts</h2>
+        <span className="text-xs text-muted">Last {rangeDays} days</span>
       </div>
+      <TopPostsTable posts={filteredTop} platform={platform} />
 
       <div className={cn("grid gap-5", data.byFormat.length > 0 && "md:grid-cols-2")}>
         <StatTable
@@ -279,10 +466,47 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         )}
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <PostList title="Top posts in period" posts={filteredTop} brandColor={brandColor} showAllLink />
-        <PostList title="Most recent" posts={filteredRecent} brandColor={brandColor} />
-      </div>
+      <PostList title="Most recent" posts={filteredRecent} brandColor={brandColor} />
+
+      {topPost && (
+        <Card>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">
+              Comments — &ldquo;{topPost.caption}&rdquo;
+            </h3>
+            {(() => {
+              const key = topPost.platform ?? (platform !== "all" ? platform : undefined);
+              const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
+              const Icon = meta?.icon;
+              return Icon && meta ? (
+                <span
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] text-white"
+                  style={{ background: meta.brandColor }}
+                >
+                  <Icon className="h-2.5 w-2.5" />
+                </span>
+              ) : null;
+            })()}
+          </div>
+          <ul className="space-y-3">
+            {MOCK_COMMENTS.map((c) => (
+              <li key={c.username} className="flex items-center gap-3">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                  style={{ background: c.gradient }}
+                >
+                  {c.initials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px] font-semibold text-white">{c.username}</p>
+                  <p className="truncate text-[12.5px] text-muted">{c.body}</p>
+                </div>
+                <span className="shrink-0 text-[11px] text-muted">{c.ago}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

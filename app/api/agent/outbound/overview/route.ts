@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/apiAuth";
+import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
 
+// Overview is the one outbound/* endpoint any signed-in role can call now
+// (the real operator tools — Inbox, Leads, Campaigns, AI Agents, Manage —
+// stay requireAdmin-gated). Stats are always scoped to the caller's own
+// agentId, same query either way, so a non-admin viewer just sees their
+// own (currently empty, until outbound is opened up further) contacts and
+// campaigns rather than someone else's.
 export async function GET() {
-  const auth = await requireAdmin();
+  const auth = await requireAnyRole();
   if ("error" in auth) return auth.error;
   const agentId = auth.session.user.id;
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);

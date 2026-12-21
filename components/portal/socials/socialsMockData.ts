@@ -8,6 +8,12 @@ export type SocialsPost = {
   views: number;
   engagementPct?: number;
   isTrial?: boolean;
+  // Only set when a post's own source platform isn't already implied by
+  // context — i.e. the "All platforms" aggregate view, where topPosts mixes
+  // posts from every platform together (see getSocialsAnalyticsAll below).
+  // A single-platform view already knows its own platform from the page
+  // itself, so this stays undefined there.
+  platform?: SocialsPlatformKey;
 };
 
 export type SocialsAnalytics = {
@@ -18,6 +24,17 @@ export type SocialsAnalytics = {
   mostRecent: SocialsPost[];
   followers: number;
   syncedMinutesAgo: number;
+  // The summary stat-card row (reach/engagement/new followers/profile
+  // visits + each one's "vs prior period" delta) — same placeholder
+  // status as everything else in this file, just a few more mock fields
+  // to round out that row until real per-platform API data lands.
+  engagementRatePct: number;
+  engagementRateDeltaPts: number;
+  reachDeltaPct: number;
+  newFollowers: number;
+  newFollowersDelta: number;
+  profileVisits: number;
+  profileVisitsDeltaPct: number;
 };
 
 /** Realistic placeholder numbers standing in for real platform analytics
@@ -56,6 +73,13 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     ],
     followers: 5479,
     syncedMinutesAgo: 34,
+    engagementRatePct: 7.8,
+    engagementRateDeltaPts: 1.1,
+    reachDeltaPct: 18,
+    newFollowers: 420,
+    newFollowersDelta: 85,
+    profileVisits: 9800,
+    profileVisitsDeltaPct: -3,
   },
   linkedin: {
     weeklyViews: [
@@ -85,6 +109,13 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     ],
     followers: 1840,
     syncedMinutesAgo: 34,
+    engagementRatePct: 5.4,
+    engagementRateDeltaPts: 0.4,
+    reachDeltaPct: 9,
+    newFollowers: 38,
+    newFollowersDelta: 6,
+    profileVisits: 1100,
+    profileVisitsDeltaPct: -1,
   },
   x: {
     weeklyViews: [
@@ -108,6 +139,13 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     mostRecent: [{ id: "x-1", caption: "Hot take: the 0% to 20K tier is the real grind", publishedDate: "Dec 16, 2026", publishedAgo: "1d ago", views: 5100 }],
     followers: 980,
     syncedMinutesAgo: 34,
+    engagementRatePct: 3.1,
+    engagementRateDeltaPts: 0.3,
+    reachDeltaPct: 12,
+    newFollowers: 22,
+    newFollowersDelta: 4,
+    profileVisits: 540,
+    profileVisitsDeltaPct: 2,
   },
   threads: {
     weeklyViews: [
@@ -130,6 +168,13 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     mostRecent: [{ id: "th-1", caption: "the one piece of advice every new agent ignores", publishedDate: "Dec 15, 2026", publishedAgo: "2d ago", views: 4300 }],
     followers: 620,
     syncedMinutesAgo: 34,
+    engagementRatePct: 4.2,
+    engagementRateDeltaPts: 0.5,
+    reachDeltaPct: 15,
+    newFollowers: 19,
+    newFollowersDelta: 5,
+    profileVisits: 410,
+    profileVisitsDeltaPct: 4,
   },
   tiktok: {
     weeklyViews: [
@@ -155,6 +200,13 @@ const BASE: Record<SocialsPlatformKey, SocialsAnalytics> = {
     ],
     followers: 8900,
     syncedMinutesAgo: 34,
+    engagementRatePct: 9.1,
+    engagementRateDeltaPts: 1.6,
+    reachDeltaPct: 24,
+    newFollowers: 610,
+    newFollowersDelta: 140,
+    profileVisits: 5200,
+    profileVisitsDeltaPct: 6,
   },
 };
 
@@ -182,11 +234,22 @@ export function getSocialsAnalyticsAll(): SocialsAnalytics {
     }
     return Array.from(labels, ([label, v]) => ({ label, ...v }));
   };
-  const posts = all
-    .flatMap((p) => p.topPosts)
+  // Stamped with each post's own source platform here (not in BASE itself)
+  // since that's only ambiguous once posts from every platform are mixed
+  // together — a single-platform view already knows its platform from the
+  // page it's on.
+  const taggedEntries = Object.entries(BASE) as [SocialsPlatformKey, SocialsAnalytics][];
+  const posts = taggedEntries
+    .flatMap(([platform, data]) => data.topPosts.map((post) => ({ ...post, platform })))
     .sort((a, b) => b.views - a.views)
     .slice(0, 5);
-  const recent = all.flatMap((p) => p.mostRecent).slice(0, 5);
+  const recent = taggedEntries
+    .flatMap(([platform, data]) => data.mostRecent.map((post) => ({ ...post, platform })))
+    .slice(0, 5);
+  // Simple average across platforms for the rate-shaped fields (percentages
+  // and point deltas don't sum meaningfully); everything else is a total.
+  const avg = (key: "engagementRatePct" | "engagementRateDeltaPts" | "reachDeltaPct" | "profileVisitsDeltaPct") =>
+    all.reduce((sum, p) => sum + p[key], 0) / all.length;
   return {
     weeklyViews: weeks,
     audience: sumRows("audience"),
@@ -195,5 +258,12 @@ export function getSocialsAnalyticsAll(): SocialsAnalytics {
     mostRecent: recent,
     followers: all.reduce((sum, p) => sum + p.followers, 0),
     syncedMinutesAgo: Math.min(...all.map((p) => p.syncedMinutesAgo)),
+    engagementRatePct: avg("engagementRatePct"),
+    engagementRateDeltaPts: avg("engagementRateDeltaPts"),
+    reachDeltaPct: avg("reachDeltaPct"),
+    newFollowers: all.reduce((sum, p) => sum + p.newFollowers, 0),
+    newFollowersDelta: all.reduce((sum, p) => sum + p.newFollowersDelta, 0),
+    profileVisits: all.reduce((sum, p) => sum + p.profileVisits, 0),
+    profileVisitsDeltaPct: avg("profileVisitsDeltaPct"),
   };
 }
