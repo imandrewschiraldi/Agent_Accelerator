@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { Input, Select } from "@/components/ui/Input";
+import { SuiteModal } from "@/components/portal/SuiteModal";
 
-const TEXTAREA_CLASS =
-  "w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none";
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type Step = {
@@ -113,48 +109,55 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="New Campaign" maxWidthClassName="max-w-3xl">
-      <div className="space-y-4">
-        <Input placeholder="Campaign name" value={name} onChange={(e) => setName(e.target.value)} />
+    <SuiteModal open={open} onClose={onClose} title="New Campaign" maxWidth={720}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <input
+          className="field-sm"
+          style={{ width: "100%" }}
+          placeholder="Campaign name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
 
-        <div className="flex gap-2">
-          <Button
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
             type="button"
-            variant={sourceType === "LIST" ? "primary" : "ghost"}
+            className={sourceType === "LIST" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"}
             onClick={() => setSourceType("LIST")}
           >
             List (CSV / Manual / CRM)
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant={sourceType === "LIVE_SHEET" ? "primary" : "ghost"}
+            className={sourceType === "LIVE_SHEET" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"}
             onClick={() => setSourceType("LIVE_SHEET")}
           >
             Live Google Sheet
-          </Button>
+          </button>
         </div>
 
         {sourceType === "LIST" ? (
-          <Select value={listId} onChange={(e) => setListId(e.target.value)}>
+          <select className="field-sm" style={{ width: "100%" }} value={listId} onChange={(e) => setListId(e.target.value)}>
             <option value="">Choose a list…</option>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name} ({l._count.contacts})
               </option>
             ))}
-          </Select>
+          </select>
         ) : (
-          <label className="flex items-center gap-2 text-sm text-foreground">
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
             <input type="checkbox" checked={isMain} onChange={(e) => setIsMain(e.target.checked)} />
             Make this the main always-on campaign (every new synced contact auto-enrolls)
           </label>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs text-muted">
+        <div className="grid-2">
+          <label style={{ display: "block", fontSize: 12.5, color: "var(--sm-text-dim)" }}>
             Send from
-            <Input
-              className="mt-1"
+            <input
+              className="field-sm"
+              style={{ width: "100%", marginTop: 6 }}
               type="number"
               min={0}
               max={23}
@@ -162,10 +165,11 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
               onChange={(e) => setSendStartHour(Number(e.target.value))}
             />
           </label>
-          <label className="block text-xs text-muted">
+          <label style={{ display: "block", fontSize: 12.5, color: "var(--sm-text-dim)" }}>
             Send until
-            <Input
-              className="mt-1"
+            <input
+              className="field-sm"
+              style={{ width: "100%", marginTop: 6 }}
               type="number"
               min={0}
               max={23}
@@ -174,41 +178,42 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
             />
           </label>
         </div>
-        <p className="text-[11px] text-muted">
+        <p style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>
           Hours are clamped to 8am–9pm in each lead&apos;s own local time regardless of what&apos;s set here.
         </p>
 
-        <div className="flex gap-1.5">
+        <div style={{ display: "flex", gap: 6 }}>
           {DAY_LABELS.map((label, i) => (
-            <button
+            <span
               key={label}
-              type="button"
+              className={sendDays.includes(i) ? "pill active" : "pill"}
+              style={{ cursor: "pointer" }}
               onClick={() => toggleDay(i)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-bold uppercase ${
-                sendDays.includes(i) ? "bg-copper-gradient-12 text-[var(--sm-copper-metal)]" : "bg-surface2 text-muted"
-              }`}
             >
               {label}
-            </button>
+            </span>
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-foreground">
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input type="checkbox" checked={aiReplies} onChange={(e) => setAiReplies(e.target.checked)} />
           Let the AI reply and book appointments for this campaign
         </label>
 
-        <div className="space-y-3">
-          <p className="text-xs font-bold tracking-[0.06em] text-muted uppercase">Steps</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", color: "var(--sm-text-faint)", textTransform: "uppercase" }}>
+            Steps
+          </p>
           {steps.map((step, i) => (
-            <div key={i} className="rounded-lg border border-border p-3">
-              <div className="mb-2 flex items-center gap-3">
-                <label className="text-xs text-muted">
+            <div key={i} style={{ border: "1px solid var(--sm-border)", borderRadius: 10, padding: 12 }}>
+              <div style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 12 }}>
+                <label style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>
                   Day{" "}
                   <input
                     type="number"
                     min={0}
-                    className="w-14 rounded border border-border bg-surface2 px-1.5 py-0.5 text-foreground"
+                    className="field-sm"
+                    style={{ width: 56, display: "inline-block" }}
                     value={step.dayOffset}
                     onChange={(e) => {
                       const next = [...steps];
@@ -217,10 +222,11 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
                     }}
                   />
                 </label>
-                <label className="text-xs text-muted">
+                <label style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>
                   Phone #{" "}
                   <select
-                    className="rounded border border-border bg-surface2 px-1.5 py-0.5 text-foreground"
+                    className="field-sm"
+                    style={{ display: "inline-block" }}
                     value={step.phonePriority}
                     onChange={(e) => {
                       const next = [...steps];
@@ -236,7 +242,7 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
                 {steps.length > 1 && (
                   <button
                     type="button"
-                    className="ml-auto text-xs text-red-light"
+                    style={{ marginLeft: "auto", fontSize: 12, color: "var(--sm-red)", background: "none", border: 0, cursor: "pointer" }}
                     onClick={() => setSteps(steps.filter((_, idx) => idx !== i))}
                   >
                     Remove
@@ -245,7 +251,17 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
               </div>
               <textarea
                 rows={2}
-                className={TEXTAREA_CLASS}
+                style={{
+                  width: "100%",
+                  background: "var(--sm-surface-hi)",
+                  border: "1px solid var(--sm-border)",
+                  borderRadius: 10,
+                  padding: "8px 11px",
+                  color: "var(--sm-text)",
+                  fontFamily: "var(--sm-font-body)",
+                  fontSize: 13,
+                  resize: "vertical",
+                }}
                 placeholder="Message — {{firstName}}, {{city}}, etc."
                 value={step.messageTemplate}
                 onChange={(e) => {
@@ -256,7 +272,18 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
               />
               <textarea
                 rows={2}
-                className={`${TEXTAREA_CLASS} mt-2`}
+                style={{
+                  width: "100%",
+                  marginTop: 8,
+                  background: "var(--sm-surface-hi)",
+                  border: "1px solid var(--sm-border)",
+                  borderRadius: 10,
+                  padding: "8px 11px",
+                  color: "var(--sm-text)",
+                  fontFamily: "var(--sm-font-body)",
+                  fontSize: 13,
+                  resize: "vertical",
+                }}
                 placeholder="A/B variants, one per line (optional)"
                 value={step.variants.join("\n")}
                 onChange={(e) => {
@@ -267,22 +294,22 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
               />
             </div>
           ))}
-          <Button type="button" variant="ghost" onClick={() => setSteps([...steps, emptyStep()])}>
+          <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setSteps([...steps, emptyStep()])}>
             + Add Step
-          </Button>
+          </button>
         </div>
 
-        {error && <p className="text-sm text-red-light">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+        {error && <p style={{ fontSize: 13, color: "var(--sm-red)" }}>{error}</p>}
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancel
-          </Button>
-          <Button onClick={create} disabled={saving}>
+          </button>
+          <button type="button" className="btn btn-primary" onClick={create} disabled={saving}>
             {saving ? "Creating…" : "Create Campaign"}
-          </Button>
+          </button>
         </div>
       </div>
-    </Modal>
+    </SuiteModal>
   );
 }
 
@@ -318,29 +345,29 @@ function StartModal({
   }
 
   return (
-    <Modal open onClose={onClose} title={`Start "${campaign.name}"`}>
-      <div className="space-y-4">
-        <div className="flex gap-2">
-          <Button type="button" variant={!later ? "primary" : "ghost"} onClick={() => setLater(false)}>
+    <SuiteModal open onClose={onClose} title={`Start "${campaign.name}"`}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" className={!later ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"} onClick={() => setLater(false)}>
             Start Now
-          </Button>
-          <Button type="button" variant={later ? "primary" : "ghost"} onClick={() => setLater(true)}>
+          </button>
+          <button type="button" className={later ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"} onClick={() => setLater(true)}>
             Start Later
-          </Button>
+          </button>
         </div>
         {later && (
-          <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input className="field-sm" style={{ width: "100%" }} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         )}
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
             Cancel
-          </Button>
-          <Button onClick={start} disabled={starting || (later && !when)}>
+          </button>
+          <button type="button" className="btn btn-primary" onClick={start} disabled={starting || (later && !when)}>
             {starting ? "Starting…" : "Start"}
-          </Button>
+          </button>
         </div>
       </div>
-    </Modal>
+    </SuiteModal>
   );
 }
 
