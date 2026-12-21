@@ -49,6 +49,7 @@ import {
   Scissors,
   Layers,
   BookText,
+  Palette,
   LucideIcon,
 } from "lucide-react";
 import type { IconType } from "react-icons";
@@ -56,6 +57,7 @@ import { SiInstagram, SiX, SiThreads, SiTiktok } from "react-icons/si";
 import { FaLinkedin } from "react-icons/fa6";
 import { cn } from "@/lib/cn";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
+import { optimizableImageUrl } from "@/lib/profileImage";
 
 type Role = "ADMIN" | "MANAGER" | "AGENT";
 
@@ -366,6 +368,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/admin/quick-links",
     label: "Quick Links",
     icon: Link2,
+    roles: ["ADMIN"],
+    section: "admin",
+  },
+  {
+    href: "/admin/manager-branding",
+    label: "Manager Branding",
+    icon: Palette,
     roles: ["ADMIN"],
     section: "admin",
   },
@@ -1081,6 +1090,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   initialProfile = null,
+  logoUrl = null,
 }: {
   role: Role;
   name: string;
@@ -1098,7 +1108,14 @@ export function Sidebar({
   // elsewhere in the same session (e.g. an admin flips a flag on Profile),
   // this just removes the guaranteed flash on every load.
   initialProfile?: Profile | null;
+  // Resolved server-side (see lib/branding.ts) from the viewer's nearest
+  // branded manager ancestor, if any — null (the common case) keeps the
+  // three logo spots below exactly as they were. Guarded through
+  // optimizableImageUrl before being handed to next/image, same as every
+  // other admin/user-uploaded Blob URL in this app.
+  logoUrl?: string | null;
 }) {
+  const customLogoUrl = optimizableImageUrl(logoUrl);
   const pathname = usePathname();
   // Starts false (matching SSR, which has no access to localStorage) and
   // syncs from persisted state right after mount — an effect+setState is
@@ -1221,18 +1238,28 @@ export function Sidebar({
             className="block shrink-0"
             onClick={onCloseMobile}
           >
-            <Image
-              // Holiday-only swap through Jan 1 — see the scheduled revert
-              // task. Sized up from the normal wordmark's h-12 since the
-              // Santa hat eats into the file's own aspect ratio, which
-              // would otherwise render this noticeably narrower.
-              src="/tier1-logo-holiday.png"
-              alt="Tier 1 Financial"
-              width={1560}
-              height={558}
-              className="h-16 w-auto"
-              priority
-            />
+            {customLogoUrl ? (
+              // A manager's branded logo is an arbitrary uploaded image, not
+              // a fixed-aspect-ratio asset like the stock mark below — a
+              // plain <img> (same pattern as TrainingPanel's uploads) lets
+              // the browser size it from its own real dimensions instead of
+              // next/image's required width/height stretching it to match.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
+            ) : (
+              <Image
+                // Holiday-only swap through Jan 1 — see the scheduled revert
+                // task. Sized up from the normal wordmark's h-12 since the
+                // Santa hat eats into the file's own aspect ratio, which
+                // would otherwise render this noticeably narrower.
+                src="/tier1-logo-holiday.png"
+                alt="Tier 1 Financial"
+                width={1560}
+                height={558}
+                className="h-16 w-auto"
+                priority
+              />
+            )}
           </a>
           <button
             type="button"
@@ -1290,7 +1317,13 @@ export function Sidebar({
           style={{ height: HEADER_HEIGHT }}
         >
           <Link href="/overview" className="block shrink-0">
-            {collapsed ? (
+            {customLogoUrl && collapsed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={customLogoUrl} alt="" className="h-auto max-h-10 w-10 object-contain" />
+            ) : customLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
+            ) : collapsed ? (
               <Image
                 // Holiday-only swap through Jan 1 — see the scheduled
                 // revert task. Same 950x1112 canvas/className as the

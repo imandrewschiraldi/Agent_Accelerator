@@ -276,7 +276,47 @@ model User {
   socialPostsApproved SocialPost[]    @relation("SocialPostApprovedBy")
   clips               Clip[]
 
+  /// Present only for a manager an admin has given custom branding to — see
+  /// ManagerBranding's own doc comment. Null for everyone else, including
+  /// agents (branding is resolved for them by walking up managerId to find
+  /// the nearest ancestor who has one, not by a relation on their own row).
+  managerBranding ManagerBranding?
+
   @@map("users")
+}
+
+/// Admin-configured white-label branding (logo + accent color) for one
+/// manager, applied across that manager's own view AND their whole downline
+/// (every agent reporting up to them, directly or through a sub-manager) —
+/// purely cosmetic, so Agency Dashboard/Leaderboard data is never scoped or
+/// filtered by this; those keep aggregating the whole agency exactly as
+/// before. Resolution walks up User.managerId from the viewer (see
+/// lib/branding.ts's getEffectiveBranding) and uses the nearest ancestor
+/// (including the viewer themselves) who has a row here — so a sub-manager's
+/// own branding overrides their manager's for that sub-manager's downline,
+/// and nobody under an unbranded chain sees any change from today's default
+/// look. One row per manager (enforced by the unique managerId below), only
+/// ever created/edited/deleted by an admin (see
+/// app/api/admin/manager-branding), never self-service.
+model ManagerBranding {
+  id          String   @id @default(cuid())
+  managerId   String   @unique
+  manager     User     @relation(fields: [managerId], references: [id], onDelete: Cascade)
+  /// Vercel Blob URL (see lib/profileImage.ts's optimizableImageUrl, reused
+  /// here) — null means "no custom logo set", falling back to the stock
+  /// Tier 1 Financial mark even though an accentColor may still be set.
+  logoUrl     String?
+  /// 6-digit hex (e.g. "#2563eb") — null means "no custom color", falling
+  /// back to the stock copper palette even though a logoUrl may still be
+  /// set. The full copper/metal/gradient-line token set is derived from
+  /// this single value at render time (see lib/brandingColor.ts), not
+  /// stored — so retuning that derivation later re-colors every existing
+  /// branding row automatically, with nothing to migrate.
+  accentColor String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("manager_brandings")
 }
 
 /// A stage in the Opportunity pipeline board (Book of Business) — one
