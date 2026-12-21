@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Mic, Send, X, Volume2, VolumeX, Ear, EarOff } from "lucide-react";
+import { Mic, Send, X } from "lucide-react";
 import * as atlasVoice from "@/lib/atlasVoice";
 
 type Source = { uri: string; title: string };
@@ -190,11 +190,6 @@ export const AtlasAssistant = forwardRef<
     atlasVoice.subscribe,
     atlasVoice.getStatus,
     () => "off" as atlasVoice.VoiceStatus,
-  );
-  const voiceMuted = useSyncExternalStore(
-    atlasVoice.subscribe,
-    atlasVoice.getMuted,
-    () => false,
   );
   const conversationActive = useSyncExternalStore(
     atlasVoice.subscribe,
@@ -544,47 +539,11 @@ export const AtlasAssistant = forwardRef<
 
   return (
     <div ref={containerRef} data-tour="ask-gemini-box" className="relative flex items-center gap-1.5">
-      {/* Hands-Free Mode: continuous background listening for "Hey Atlas"
-          across every page, and a separate Mute toggle for spoken replies
-          — two independent switches, same as the spec calls for (you can
-          want hands-free listening without spoken replies, or vice versa). */}
-      <button
-        type="button"
-        onClick={() =>
-          handsFreeOn ? atlasVoice.disableHandsFree() : atlasVoice.enableHandsFree()
-        }
-        aria-label={handsFreeOn ? "Turn off Hands-Free Mode" : "Turn on Hands-Free Mode"}
-        title={
-          voiceStatus === "unsupported"
-            ? "Hands-Free Mode isn't supported in this browser"
-            : handsFreeOn
-              ? "Turn off Hands-Free Mode"
-              : "Turn on Hands-Free Mode"
-        }
-        disabled={voiceStatus === "unsupported"}
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-30 ${
-          handsFreeOn
-            ? "border-copper-dim-gradient metal-copper-text"
-            : "border-border text-muted hover:text-foreground"
-        }`}
-      >
-        {handsFreeOn ? (
-          <Ear className={`h-3.5 w-3.5 ${voiceStatus === "capturing" ? "animate-pulse" : ""}`} />
-        ) : (
-          <EarOff className="h-3.5 w-3.5" />
-        )}
-      </button>
-      {handsFreeOn && (
-        <button
-          type="button"
-          onClick={() => atlasVoice.toggleMute()}
-          aria-label={voiceMuted ? "Unmute spoken replies" : "Mute spoken replies"}
-          title={voiceMuted ? "Unmute spoken replies" : "Mute spoken replies"}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted transition-colors hover:text-foreground"
-        >
-          {voiceMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-        </button>
-      )}
+      {/* Hands-Free Mode is now one single control — the mic button in the
+          sidebar's own "Ask AI Anything" bar (see Sidebar.tsx's
+          SidebarSearch) — rather than this plus a separate Ear toggle and
+          Mute toggle here. This just surfaces the live status label below
+          while it's on. */}
       {voiceStatusLabel[voiceStatus] && (
         <span className="hidden text-[10px] text-muted sm:inline">
           {voiceStatusLabel[voiceStatus]}
