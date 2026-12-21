@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Users, Calendar, Heart, Scissors, Quote } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 type QueueItem = {
   id: string;
@@ -30,14 +31,7 @@ const PLATFORM_ENUM_TO_KEY: Record<string, SocialsPlatformKey> = {
   TIKTOK: "tiktok",
 };
 
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-export function SocialsDashboard({ firstName }: { firstName: string }) {
+export function SocialsDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
 
   useEffect(() => {
@@ -46,27 +40,18 @@ export function SocialsDashboard({ firstName }: { firstName: string }) {
       .then((json) => json && setData(json));
   }, []);
 
-  const today = new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-
   return (
     <div>
-      <div className="topbar">
-        <div>
-          <p className="eyebrow">{today}</p>
-          <h1 className="h1">
-            {greeting()}, {firstName} — let&apos;s grow your personal brand
-          </h1>
-        </div>
-        {data && (
-          <span className="pill active" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {data.platformsConnected} platform{data.platformsConnected === 1 ? "" : "s"} connected
-          </span>
-        )}
-      </div>
+      <SuiteHeading
+        title="Dashboard"
+        action={
+          data && (
+            <span className="pill active" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {data.platformsConnected} platform{data.platformsConnected === 1 ? "" : "s"} connected
+            </span>
+          )
+        }
+      />
 
       {!data ? (
         <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>

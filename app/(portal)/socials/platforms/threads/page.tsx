@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsThreadsPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Grow" title="Threads" />
+      <SuiteHeading title="Threads" />
       <SocialsAnalyticsDashboard platform="threads" />
     </div>
   );

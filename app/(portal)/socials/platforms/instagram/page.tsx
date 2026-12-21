@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsInstagramPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Grow" title="Instagram" />
+      <SuiteHeading title="Instagram" />
       <SocialsAnalyticsDashboard platform="instagram" />
     </div>
   );

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function OutboundAiAgentPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Campaigns" title="AI Agent" />
+      <SuiteHeading title="AI Agent" />
       <OutboundGate>
         <OutboundAiAgentSettings />
       </OutboundGate>
