@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -31,6 +31,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Sparkles,
+  Mic,
   X,
   Link2,
   ShieldCheck,
@@ -49,6 +50,7 @@ import {
 import type { IconType } from "react-icons";
 import { SiInstagram, SiX, SiThreads, SiTiktok } from "react-icons/si";
 import { AtlasAssistant, type AtlasAssistantHandle } from "@/components/portal/AtlasAssistant";
+import * as atlasVoice from "@/lib/atlasVoice";
 import { FaLinkedin } from "react-icons/fa6";
 import { cn } from "@/lib/cn";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
@@ -649,6 +651,42 @@ function SidebarSearch({
   const [remoteResults, setRemoteResults] = useState<RemoteResult[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // The bar's mic button drives the same module-level "Hey Atlas" hands-free
+  // voice mode as the Overview page's HUD widget (AtlasHudWidget.tsx) and
+  // the Atlas panel's own Ear toggle — not one-shot dictation into this
+  // text field. A click both turns hands-free on (if it wasn't already) and
+  // immediately opens a conversation via triggerWakeManually(), the same
+  // call the real wake word fires, then it stays "always on" (persisted
+  // across reloads) until clicked again. Reusing atlasVoice directly here,
+  // not through the AtlasAssistant ref, since hands-free is a standalone
+  // module-level singleton that doesn't need the panel to be mounted yet.
+  const voiceStatus = useSyncExternalStore(
+    atlasVoice.subscribe,
+    atlasVoice.getStatus,
+    () => "off" as atlasVoice.VoiceStatus,
+  );
+  const conversationActive = useSyncExternalStore(
+    atlasVoice.subscribe,
+    atlasVoice.getConversationActive,
+    () => false,
+  );
+  const handsFreeOn = voiceStatus !== "off" && voiceStatus !== "unsupported";
+  // "standby" + conversationActive is still actively listening — Atlas just
+  // isn't mid-command — same distinction AtlasHudWidget's own ring makes.
+  const voiceActive =
+    voiceStatus === "capturing" ||
+    voiceStatus === "speaking" ||
+    (voiceStatus === "standby" && conversationActive);
+
+  function toggleHandsFree() {
+    if (handsFreeOn) {
+      atlasVoice.disableHandsFree();
+      return;
+    }
+    atlasVoice.enableHandsFree();
+    atlasVoice.triggerWakeManually();
+  }
+
   // ⌘K/Ctrl+K opens the global command palette instead (CommandPalette.tsx,
   // which calls this same /api/portal/global-search endpoint) — this inline
   // box is still here and still reachable by clicking it directly.
@@ -716,10 +754,7 @@ function SidebarSearch({
       data-tour="sidebar-search"
       className="relative mb-3 px-0.5"
     >
-      <div className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center gap-1.5">
-        <span className="h-2 w-2 shrink-0 rounded-full bg-green shadow-[0_0_0_3px_rgba(39,174,96,0.18)]" />
-        <Sparkles className="h-3.5 w-3.5 text-copper" />
-      </div>
+      <span className="pointer-events-none absolute top-1/2 left-3.5 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-green shadow-[0_0_6px_1.5px_rgba(39,174,96,0.45)]" />
       <input
         ref={inputRef}
         type="text"
@@ -743,12 +778,37 @@ function SidebarSearch({
             else askAi();
           }
         }}
-        placeholder="Ask AI anything..."
-        className="w-full rounded-full border border-border bg-input-bg py-2 pr-9 pl-11 text-[13px] font-medium text-foreground placeholder:text-muted placeholder:font-normal focus:border-copper-dim-gradient focus:outline-none"
+        placeholder="Ask AI anything"
+        className="w-full rounded-full border border-border bg-input-bg py-2.5 pr-16 pl-9 text-sm font-semibold text-foreground placeholder:text-foreground placeholder:font-semibold focus:border-copper-dim-gradient focus:outline-none"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border border-border px-1 py-0.5 text-[10px] text-muted">
-        ⌘A
-      </kbd>
+      <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+        <button
+          type="button"
+          onClick={toggleHandsFree}
+          aria-label={
+            handsFreeOn
+              ? "Turn off always-on voice with Atlas"
+              : "Turn on always-on voice — talk to Atlas any time, no need to type"
+          }
+          title={
+            handsFreeOn
+              ? "Always-on voice is on — click to turn off"
+              : "Turn on always-on voice, or just say “Hey Atlas”"
+          }
+          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+            voiceActive
+              ? "bg-green/15 text-green"
+              : handsFreeOn
+                ? "text-green hover:bg-green/10"
+                : "text-muted hover:bg-copper-gradient-08 hover:text-copper"
+          }`}
+        >
+          <Mic className={`h-3.5 w-3.5 ${voiceActive ? "animate-pulse" : ""}`} />
+        </button>
+        <kbd className="pointer-events-none rounded border border-border px-1 py-0.5 text-[10px] text-muted">
+          ⌘A
+        </kbd>
+      </div>
 
       {open && trimmed.length > 0 && (
         <div className="absolute top-full right-0 left-0 z-30 mt-1.5 max-h-96 overflow-y-auto rounded-[10px] border border-border bg-surface p-2 shadow-lg">

@@ -383,13 +383,6 @@ export const AtlasAssistant = forwardRef<
     }
   }
 
-  useImperativeHandle(ref, () => ({
-    open: openPanel,
-    ask: (text: string) => {
-      openPanel();
-      void submitQuestion(text);
-    },
-  }));
 
   // Re-pointed at the latest closures after every render (no dependency
   // array — openPanel/submitQuestion read refs, which aren't safe to
@@ -481,6 +474,14 @@ export const AtlasAssistant = forwardRef<
     // word lands.
     armSilenceTimer(listenBaseRef.current);
   }
+
+  useImperativeHandle(ref, () => ({
+    open: openPanel,
+    ask: (text: string) => {
+      openPanel();
+      void submitQuestion(text);
+    },
+  }));
 
   // Clicking outside just collapses the panel — it does NOT clear the
   // conversation. An accidental click-off used to wipe the whole thread;
