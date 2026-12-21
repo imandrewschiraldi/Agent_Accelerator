@@ -35,11 +35,12 @@
      color; the page behind the card stays plain --background (solid
      black), unchanged. Light/green set this to `none` below: it was tuned
      against near-black. */
-  --page-glow: radial-gradient(1500px 950px at 85% -10%, rgba(198, 109, 53, 0.26), transparent 65%),
-    radial-gradient(1200px 850px at 100% 30%, rgba(198, 109, 53, 0.16), transparent 65%);
+  --page-glow: radial-gradient(1500px 950px at 85% -10%, rgba(198, 109, 53, 0.19), transparent 65%),
+    radial-gradient(1200px 850px at 100% 30%, rgba(198, 109, 53, 0.11), transparent 65%);
   /* Bumped from 0.08 — at that strength, card outlines and dividers barely
      registered against the near-black background and the whole page read
-     as flat rather than separated into distinct panels. */
+     as flat rather than separated into distinct panels. Eased back down
+     from 0.26/0.16 once the larger radii alone gave enough coverage. */
   --border: rgba(255, 255, 255, 0.16);
   --foreground: #d0d0d0;
   --white: #ffffff;

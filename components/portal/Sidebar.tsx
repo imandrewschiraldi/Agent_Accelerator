@@ -716,7 +716,10 @@ function SidebarSearch({
       data-tour="sidebar-search"
       className="relative mb-3 px-0.5"
     >
-      <Sparkles className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-copper" />
+      <div className="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2 items-center gap-1.5">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-green shadow-[0_0_0_3px_rgba(39,174,96,0.18)]" />
+        <Sparkles className="h-3.5 w-3.5 text-copper" />
+      </div>
       <input
         ref={inputRef}
         type="text"
@@ -741,9 +744,9 @@ function SidebarSearch({
           }
         }}
         placeholder="Ask AI anything..."
-        className="w-full rounded-lg border border-border bg-input-bg py-1.5 pr-9 pl-8 text-[13px] text-foreground placeholder:text-muted focus:border-copper-dim-gradient focus:outline-none"
+        className="w-full rounded-full border border-border bg-input-bg py-2 pr-9 pl-11 text-[13px] font-medium text-foreground placeholder:text-muted placeholder:font-normal focus:border-copper-dim-gradient focus:outline-none"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-border px-1 py-0.5 text-[10px] text-muted">
+      <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border border-border px-1 py-0.5 text-[10px] text-muted">
         ⌘A
       </kbd>
 
