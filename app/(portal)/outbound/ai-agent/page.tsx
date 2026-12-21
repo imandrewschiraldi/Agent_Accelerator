@@ -1,13 +1,13 @@
 import { OutboundAiAgentSettings } from "@/components/portal/outbound/OutboundAiAgentSettings";
 import { OutboundGate } from "@/components/portal/outbound/OutboundGate";
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 export const dynamic = "force-dynamic";
 
 export default function OutboundAiAgentPage() {
   return (
     <div>
-      <PageHeading slug="outbound-ai-agent" alt="AI Agents" />
+      <SuiteHeading eyebrow="Campaigns" title="AI Agent" />
       <OutboundGate>
         <OutboundAiAgentSettings />
       </OutboundGate>

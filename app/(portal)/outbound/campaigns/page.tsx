@@ -1,13 +1,13 @@
 import { OutboundCampaigns } from "@/components/portal/outbound/OutboundCampaigns";
 import { OutboundGate } from "@/components/portal/outbound/OutboundGate";
-import { PageHeading } from "@/components/portal/PageHeading";
+import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 export const dynamic = "force-dynamic";
 
 export default function OutboundCampaignsPage() {
   return (
     <div>
-      <PageHeading slug="outbound-campaigns" alt="Campaigns" />
+      <SuiteHeading eyebrow="Campaigns" title="Campaigns" />
       <OutboundGate>
         <OutboundCampaigns />
       </OutboundGate>
