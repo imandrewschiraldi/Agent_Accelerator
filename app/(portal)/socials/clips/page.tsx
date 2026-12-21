@@ -7,7 +7,6 @@ export default function SocialsClipsPage() {
   return (
     <div>
       <SuiteHeading
-        eyebrow="Create"
         title="AI Clips Studio"
         subtitle="Drop in one long-form video — get dozens of ready-to-post, auto-captioned clips."
       />

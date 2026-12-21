@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsAllPlatformsPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Grow" title="Analytics" />
+      <SuiteHeading title="Analytics" />
       <SocialsAnalyticsDashboard platform="all" />
     </div>
   );

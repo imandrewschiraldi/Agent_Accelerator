@@ -9,7 +9,6 @@ export default function OutboundLeadsPage() {
   return (
     <div>
       <SuiteHeading
-        eyebrow="Work"
         title="Leads"
         action={
           <button className="btn btn-primary" type="button">

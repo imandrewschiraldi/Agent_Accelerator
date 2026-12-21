@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function OutboundManagePage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Settings" title="Manage" />
+      <SuiteHeading title="Manage" />
       <OutboundGate>
         <OutboundManage />
       </OutboundGate>

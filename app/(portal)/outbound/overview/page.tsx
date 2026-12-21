@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default function OutboundOverviewPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Outbound Suite" title="Coming soon" />
+      <SuiteHeading title="Coming soon" />
       <SocialsComingSoon {...OUTBOUND_COMING_SOON} />
     </div>
   );

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsTikTokPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Grow" title="TikTok" />
+      <SuiteHeading title="TikTok" />
       <SocialsAnalyticsDashboard platform="tiktok" />
     </div>
   );

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function OutboundCampaignsPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Campaigns" title="Campaigns" />
+      <SuiteHeading title="Campaigns" />
       <OutboundGate>
         <OutboundCampaigns />
       </OutboundGate>
