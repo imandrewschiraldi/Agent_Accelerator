@@ -1,14 +1,8 @@
-import { CustomFieldsPanel } from "@/components/admin/CustomFieldsPanel";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function AdminCustomFieldsPage() {
-  return (
-    <div>
-      <h1 className="font-condensed mb-10 text-2xl font-extrabold tracking-wide text-white uppercase">
-        Custom Fields
-      </h1>
-      <CustomFieldsPanel />
-    </div>
-  );
+// Custom Fields moved into the consolidated Pipeline Settings page — kept
+// as a redirect, not a deletion, so an old bookmark or link still lands
+// somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/admin/pipeline-settings?tab=fields");
 }

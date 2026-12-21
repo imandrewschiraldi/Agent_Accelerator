@@ -1,14 +1,8 @@
-import { AgencyOptionsPanel } from "@/components/admin/AgencyOptionsPanel";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function AdminAgencyOptionsPage() {
-  return (
-    <div>
-      <h1 className="font-condensed mb-10 text-2xl font-extrabold tracking-wide text-white uppercase">
-        Tags & Lead Types
-      </h1>
-      <AgencyOptionsPanel />
-    </div>
-  );
+// Tags & Lead Types moved into the consolidated Pipeline Settings page —
+// kept as a redirect, not a deletion, so an old bookmark or link still
+// lands somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/admin/pipeline-settings?tab=tags");
 }

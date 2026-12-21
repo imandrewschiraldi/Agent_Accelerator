@@ -19,16 +19,12 @@ import {
   Calculator,
   Quote,
   MessagesSquare,
-  UsersRound,
   Percent,
   Landmark,
   Radar,
   Stethoscope,
   ShoppingCart,
   Kanban,
-  SlidersHorizontal,
-  Workflow,
-  Tags,
   Gauge,
   CalendarDays,
   ListChecks,
@@ -37,7 +33,6 @@ import {
   Search,
   X,
   Link2,
-  Upload,
   ShieldCheck,
   Inbox,
   Megaphone,
@@ -49,7 +44,6 @@ import {
   Scissors,
   Layers,
   BookText,
-  Palette,
   LucideIcon,
 } from "lucide-react";
 import type { IconType } from "react-icons";
@@ -242,30 +236,12 @@ export const NAV_ITEMS: NavItem[] = [
     section: "leads",
   },
   {
-    href: "/admin/pipeline-stages",
-    label: "Pipeline Stages",
+    // Consolidates Pipeline Stages, Custom Fields, Tags & Lead Types, and
+    // Automations (each formerly its own sidebar item) into one tabbed
+    // page — see components/admin/PipelineSettingsClient.tsx.
+    href: "/admin/pipeline-settings",
+    label: "Pipeline Settings",
     icon: Kanban,
-    roles: ["ADMIN"],
-    section: "leads",
-  },
-  {
-    href: "/admin/custom-fields",
-    label: "Custom Fields",
-    icon: SlidersHorizontal,
-    roles: ["ADMIN"],
-    section: "leads",
-  },
-  {
-    href: "/admin/automations",
-    label: "Automations",
-    icon: Workflow,
-    roles: ["ADMIN"],
-    section: "leads",
-  },
-  {
-    href: "/admin/agency-options",
-    label: "Tags & Lead Types",
-    icon: Tags,
     roles: ["ADMIN"],
     section: "leads",
   },
@@ -330,51 +306,31 @@ export const NAV_ITEMS: NavItem[] = [
   },
 
   {
+    // Covers both the old "Hierarchy" item (still the default tab, so a
+    // Manager sees the same single-tab page as before) and the old
+    // "Agents" item (an Admin-only second tab) — see
+    // components/portal/TeamClient.tsx.
     href: "/hierarchy",
-    label: "Hierarchy",
+    label: "Team",
     icon: Network,
     roles: ["ADMIN", "MANAGER"],
     section: "admin",
   },
   {
-    href: "/admin/agents",
-    label: "Agents",
-    icon: UsersRound,
-    roles: ["ADMIN"],
-    section: "admin",
-  },
-  {
-    href: "/admin/carriers",
-    label: "Carrier Rates",
+    // Consolidates Carrier Rates and Commission Import into one tabbed
+    // page — see components/admin/CommissionsClient.tsx.
+    href: "/admin/commissions",
+    label: "Commissions",
     icon: Percent,
     roles: ["ADMIN"],
     section: "admin",
   },
   {
-    href: "/admin/commission-import",
-    label: "Commission Import",
-    icon: Upload,
-    roles: ["ADMIN"],
-    section: "admin",
-  },
-  {
-    href: "/admin/compliance",
-    label: "Compliance",
+    // Consolidates Compliance, Quick Links, and Manager Branding into one
+    // tabbed page — see components/admin/AgencySettingsClient.tsx.
+    href: "/admin/agency-settings",
+    label: "Agency Settings",
     icon: ShieldCheck,
-    roles: ["ADMIN"],
-    section: "admin",
-  },
-  {
-    href: "/admin/quick-links",
-    label: "Quick Links",
-    icon: Link2,
-    roles: ["ADMIN"],
-    section: "admin",
-  },
-  {
-    href: "/admin/manager-branding",
-    label: "Manager Branding",
-    icon: Palette,
     roles: ["ADMIN"],
     section: "admin",
   },
