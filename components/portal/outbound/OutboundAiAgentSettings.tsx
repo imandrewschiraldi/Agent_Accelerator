@@ -1,12 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-
-const TEXTAREA_CLASS =
-  "w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none";
 
 type Settings = {
   aiAutoReplyEnabled: boolean;
@@ -26,6 +20,41 @@ function defaultSettings(): Settings {
     appointmentReminderTemplate: "",
     appointmentReminderLeadHours: 24,
   };
+}
+
+function TextareaField({
+  label,
+  rows,
+  value,
+  onChange,
+}: {
+  label: React.ReactNode;
+  rows: number;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label style={{ display: "block", fontSize: 12.5, color: "var(--sm-text-dim)" }}>
+      {label}
+      <textarea
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={{
+          width: "100%",
+          marginTop: 6,
+          background: "var(--sm-surface-hi)",
+          border: "1px solid var(--sm-border)",
+          borderRadius: 10,
+          padding: "8px 11px",
+          color: "var(--sm-text)",
+          fontFamily: "var(--sm-font-body)",
+          fontSize: 13,
+          resize: "vertical",
+        }}
+      />
+    </label>
+  );
 }
 
 export function OutboundAiAgentSettings() {
@@ -54,14 +83,14 @@ export function OutboundAiAgentSettings() {
     }
   }
 
-  if (!settings) return <p className="text-sm text-muted">Loading…</p>;
+  if (!settings) return <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>;
 
   return (
-    <div className="max-w-2xl space-y-5">
-      <Card>
-        <CardHeader>
-          <CardTitle>AI Replies</CardTitle>
-          <label className="flex items-center gap-2 text-sm text-foreground">
+    <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="card">
+        <div className="card-head">
+          <h2 className="h2">AI Replies</h2>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
             <input
               type="checkbox"
               checked={settings.aiAutoReplyEnabled}
@@ -69,59 +98,52 @@ export function OutboundAiAgentSettings() {
             />
             Let the AI reply and book appointments automatically
           </label>
-        </CardHeader>
-
-        <div className="space-y-4">
-          <label className="block text-xs text-muted">
-            Agent instructions (tone, what to emphasize, anything the AI should know)
-            <textarea
-              rows={4}
-              className={`${TEXTAREA_CLASS} mt-1`}
-              value={settings.aiSystemPrompt ?? ""}
-              onChange={(e) => setSettings({ ...settings, aiSystemPrompt: e.target.value })}
-            />
-          </label>
-          <label className="block text-xs text-muted">
-            Qualifying rules (who to flag for a human instead of booking)
-            <textarea
-              rows={3}
-              className={`${TEXTAREA_CLASS} mt-1`}
-              value={settings.aiQualifyingRules ?? ""}
-              onChange={(e) => setSettings({ ...settings, aiQualifyingRules: e.target.value })}
-            />
-          </label>
         </div>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Appointment Messages</CardTitle>
-        </CardHeader>
-        <div className="space-y-4">
-          <label className="block text-xs text-muted">
-            Confirmation (sent the moment the AI books the call) — {"{{firstName}}"}, {"{{agentName}}"}
-            <textarea
-              rows={2}
-              className={`${TEXTAREA_CLASS} mt-1`}
-              value={settings.appointmentConfirmationTemplate ?? ""}
-              onChange={(e) => setSettings({ ...settings, appointmentConfirmationTemplate: e.target.value })}
-            />
-          </label>
-          <label className="block text-xs text-muted">
-            Reminder
-            <textarea
-              rows={2}
-              className={`${TEXTAREA_CLASS} mt-1`}
-              value={settings.appointmentReminderTemplate ?? ""}
-              onChange={(e) => setSettings({ ...settings, appointmentReminderTemplate: e.target.value })}
-            />
-          </label>
-          <label className="block text-xs text-muted">
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <TextareaField
+            label="Agent instructions (tone, what to emphasize, anything the AI should know)"
+            rows={4}
+            value={settings.aiSystemPrompt ?? ""}
+            onChange={(v) => setSettings({ ...settings, aiSystemPrompt: v })}
+          />
+          <TextareaField
+            label="Qualifying rules (who to flag for a human instead of booking)"
+            rows={3}
+            value={settings.aiQualifyingRules ?? ""}
+            onChange={(v) => setSettings({ ...settings, aiQualifyingRules: v })}
+          />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-head">
+          <h2 className="h2">Appointment Messages</h2>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <TextareaField
+            label={
+              <>
+                Confirmation (sent the moment the AI books the call) — {"{{firstName}}"}, {"{{agentName}}"}
+              </>
+            }
+            rows={2}
+            value={settings.appointmentConfirmationTemplate ?? ""}
+            onChange={(v) => setSettings({ ...settings, appointmentConfirmationTemplate: v })}
+          />
+          <TextareaField
+            label="Reminder"
+            rows={2}
+            value={settings.appointmentReminderTemplate ?? ""}
+            onChange={(v) => setSettings({ ...settings, appointmentReminderTemplate: v })}
+          />
+          <label style={{ display: "block", fontSize: 12.5, color: "var(--sm-text-dim)" }}>
             Send the reminder this many hours before the appointment
-            <Input
+            <input
               type="number"
               min={1}
-              className="mt-1 max-w-[120px]"
+              className="field-sm"
+              style={{ display: "block", marginTop: 6, maxWidth: 120 }}
               value={settings.appointmentReminderLeadHours}
               onChange={(e) =>
                 setSettings({ ...settings, appointmentReminderLeadHours: Number(e.target.value) || 24 })
@@ -129,13 +151,13 @@ export function OutboundAiAgentSettings() {
             />
           </label>
         </div>
-      </Card>
+      </div>
 
-      <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={saving}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save"}
-        </Button>
-        {savedAt && <span className="text-xs text-muted">Saved.</span>}
+        </button>
+        {savedAt && <span style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>Saved.</span>}
       </div>
     </div>
   );
