@@ -105,7 +105,7 @@ export function AppShell({
 
   const shell = (
     <div
-      className="flex min-h-screen flex-col bg-background bg-[image:var(--page-glow)] bg-no-repeat lg:flex-row"
+      className="flex min-h-screen flex-col bg-background lg:flex-row"
       style={branding?.colors ? (brandingColorsToCssVars(branding.colors) as React.CSSProperties) : undefined}
     >
       <NotificationToaster />
@@ -186,7 +186,7 @@ export function AppShell({
             // wash across the whole page. --overlay-card-surface is now
             // its own near-black step below --surface, so content cards
             // sitting on this card read as the one clearly lighter layer.
-            "lg:[@media_not_(display-mode:standalone)]:relative lg:[@media_not_(display-mode:standalone)]:h-full lg:[@media_not_(display-mode:standalone)]:overflow-y-auto lg:[@media_not_(display-mode:standalone)]:rounded-[20px] lg:[@media_not_(display-mode:standalone)]:border lg:[@media_not_(display-mode:standalone)]:border-border lg:[@media_not_(display-mode:standalone)]:bg-[var(--overlay-card-surface-glass)] lg:[@media_not_(display-mode:standalone)]:backdrop-blur-2xl lg:[@media_not_(display-mode:standalone)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+            "lg:[@media_not_(display-mode:standalone)]:relative lg:[@media_not_(display-mode:standalone)]:h-full lg:[@media_not_(display-mode:standalone)]:overflow-y-auto lg:[@media_not_(display-mode:standalone)]:rounded-[20px] lg:[@media_not_(display-mode:standalone)]:border lg:[@media_not_(display-mode:standalone)]:border-border lg:[@media_not_(display-mode:standalone)]:bg-[var(--overlay-card-surface)] lg:[@media_not_(display-mode:standalone)]:bg-[image:var(--page-glow)] lg:[@media_not_(display-mode:standalone)]:bg-no-repeat lg:[@media_not_(display-mode:standalone)]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
             // The card's own content inset, though, is skipped on
             // Scripts/Commission Calculator — EmbeddedTool fills flush to
             // the card's edges instead (see CardLayoutProvider above).
