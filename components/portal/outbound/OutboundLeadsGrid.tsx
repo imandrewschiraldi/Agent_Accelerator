@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { SuiteModal } from "@/components/portal/SuiteModal";
 
 type ContactPhone = { id: string; phoneE164: string; priority: number; status: string };
 type Contact = {
@@ -222,30 +220,31 @@ export function OutboundLeadsGrid() {
         </div>
       </div>
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Edit Contact">
+      <SuiteModal open={!!editing} onClose={() => setEditing(null)} title="Edit Contact">
         {editing && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid-2" style={{ rowGap: 12 }}>
             {EDITABLE_FIELDS.map((field) => (
-              <label key={field} className="col-span-1 block text-xs text-muted">
+              <label key={field} style={{ display: "block", fontSize: 12, color: "var(--sm-text-dim)" }}>
                 {field}
-                <Input
-                  className="mt-1"
+                <input
+                  className="field-sm"
+                  style={{ width: "100%", marginTop: 6 }}
                   value={(editing[field] as string) ?? ""}
                   onChange={(e) => setEditing({ ...editing, [field]: e.target.value })}
                 />
               </label>
             ))}
-            <div className="col-span-2 mt-2 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEditing(null)}>
+            <div style={{ gridColumn: "span 2", marginTop: 8, display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>
                 Cancel
-              </Button>
-              <Button onClick={saveEdit} disabled={saving}>
+              </button>
+              <button type="button" className="btn btn-primary" onClick={saveEdit} disabled={saving}>
                 Save
-              </Button>
+              </button>
             </div>
           </div>
         )}
-      </Modal>
+      </SuiteModal>
     </div>
   );
 }
