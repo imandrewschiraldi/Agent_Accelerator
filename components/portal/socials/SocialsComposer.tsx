@@ -137,6 +137,10 @@ export function SocialsComposer() {
     loadPosts();
   }
 
+  const queuedCount = (posts ?? []).filter(
+    (p) => p.status === "SCHEDULED" || p.status === "PENDING_APPROVAL",
+  ).length;
+
   return (
     <div className="space-y-5">
       <Card>
@@ -164,11 +168,20 @@ export function SocialsComposer() {
                     type="button"
                     onClick={() => toggleAccount(account.id)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                      selected ? "border-copper bg-copper-gradient-12 text-white" : "border-border text-muted hover:text-foreground",
+                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                      selected
+                        ? "border-white/30 bg-white/10 text-foreground"
+                        : "border-border text-muted hover:text-foreground",
                     )}
                   >
-                    {Icon && <Icon className="h-3.5 w-3.5" />}
+                    {Icon && (
+                      <span
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] text-white"
+                        style={{ background: meta?.brandColor }}
+                      >
+                        <Icon className="h-3 w-3" />
+                      </span>
+                    )}
                     {account.displayName}
                   </button>
                 );
@@ -180,7 +193,7 @@ export function SocialsComposer() {
                 value={captionTopic}
                 onChange={(e) => setCaptionTopic(e.target.value)}
                 placeholder="Topic or notes for an AI-drafted caption…"
-                className="min-w-[220px] flex-1 rounded-lg border border-border bg-input-bg px-3 py-1.5 text-sm text-white outline-none placeholder:text-muted"
+                className="min-w-[220px] flex-1 rounded-full border border-border bg-input-bg px-3.5 py-1.5 text-sm text-white outline-none placeholder:text-muted"
               />
               <Button
                 type="button"
@@ -196,19 +209,21 @@ export function SocialsComposer() {
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Write your post…"
+              placeholder="What's on your mind?"
               rows={5}
-              className="w-full rounded-lg border border-border bg-input-bg px-3 py-2 text-sm text-white outline-none placeholder:text-muted"
+              className="w-full rounded-2xl border border-border bg-surface2 px-4 py-3.5 text-sm text-white outline-none placeholder:text-muted"
             />
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="h-px bg-border" />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-xs font-semibold text-muted">
                 Schedule for
                 <input
                   type="datetime-local"
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="rounded-lg border border-border bg-input-bg px-2 py-1 text-xs text-white outline-none"
+                  className="rounded-full border border-border bg-input-bg px-3 py-1 text-xs text-white outline-none"
                 />
               </label>
               <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
@@ -220,10 +235,15 @@ export function SocialsComposer() {
                 />
                 Needs manager approval before posting
               </label>
-              <Button type="button" onClick={submit} disabled={submitting} className="ml-auto">
-                {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {scheduledAt ? "Schedule post" : "Queue post"}
-              </Button>
+              <div className="ml-auto flex gap-2">
+                <Button type="button" variant="ghost" onClick={() => setContent("")} disabled={!content.trim()}>
+                  Clear draft
+                </Button>
+                <Button type="button" onClick={submit} disabled={submitting}>
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {scheduledAt ? "Schedule post" : "Queue post"}
+                </Button>
+              </div>
             </div>
 
             {error && <p className="text-sm text-red-400">{error}</p>}
@@ -231,30 +251,49 @@ export function SocialsComposer() {
         )}
       </Card>
 
-      <Card>
-        <h3 className="font-condensed mb-3 text-sm font-extrabold uppercase tracking-wide text-white">Your posts</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-condensed text-lg font-bold text-white">Upcoming queue</h2>
+        <span className="text-xs text-muted">{queuedCount} posts scheduled</span>
+      </div>
+      <Card className="!p-0">
         {posts === null ? (
-          <p className="flex items-center gap-1.5 text-sm text-muted">
+          <p className="flex items-center gap-1.5 p-4 text-sm text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
           </p>
         ) : posts.length === 0 ? (
-          <p className="text-sm text-muted">Nothing queued yet.</p>
+          <p className="p-4 text-sm text-muted">Nothing queued yet.</p>
         ) : (
-          <ul className="space-y-3">
+          <ul>
             {posts.map((post) => (
-              <li key={post.id} className="flex items-start gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                    <span className="rounded bg-surface2 px-1.5 py-0.5 font-semibold">{STATUS_LABEL[post.status] ?? post.status}</span>
-                    {post.scheduledAt && <span>{new Date(post.scheduledAt).toLocaleString()}</span>}
-                    <span>
-                      {post.targets.map((t) => t.account.displayName).join(", ")}
-                    </span>
-                  </div>
-                  <p className="truncate text-sm text-white">{post.content}</p>
+              <li
+                key={post.id}
+                className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
+              >
+                <div className="flex shrink-0 -space-x-1">
+                  {post.targets.slice(0, 3).map((t, i) => {
+                    const key = platformKeyFromEnum(t.account.platform);
+                    const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
+                    const Icon = meta?.icon;
+                    return (
+                      <span
+                        key={i}
+                        className="flex h-5 w-5 items-center justify-center rounded-[6px] border border-surface text-white"
+                        style={{ background: meta?.brandColor ?? "var(--surface2)" }}
+                      >
+                        {Icon && <Icon className="h-2.5 w-2.5" />}
+                      </span>
+                    );
+                  })}
                 </div>
+                <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{post.content}</p>
+                <span className="w-32 shrink-0 text-right text-[11.5px] text-muted">
+                  {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString() : "Not scheduled"}
+                </span>
+                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted">
+                  {STATUS_LABEL[post.status] ?? post.status}
+                </span>
                 {(post.status === "DRAFT" || post.status === "SCHEDULED" || post.status === "PENDING_APPROVAL") && (
-                  <Button variant="ghost" onClick={() => removePost(post.id)} className="shrink-0">
+                  <Button variant="ghost" onClick={() => removePost(post.id)} className="shrink-0 !px-1.5">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 )}
