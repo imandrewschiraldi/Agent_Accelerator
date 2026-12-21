@@ -541,6 +541,7 @@ function NavLeaf({
   active,
   showDot,
   badgeCount,
+  locked,
   onNavigate,
 }: {
   href: string;
@@ -554,9 +555,56 @@ function NavLeaf({
   // generalized badge system. Takes priority over showDot when both would
   // otherwise apply to the same leaf.
   badgeCount?: number;
+  // The outbound suite's own operator tabs (Inbox, Leads, Campaigns, AI
+  // Agents, Manage) for a non-admin — Overview is never locked. Matches
+  // the reference mockup's own locked nav items (lock icon, inert, not a
+  // real link) rather than just a visual dimming — the real server-side
+  // gate (OutboundGate) still protects the page itself either way, but
+  // this keeps a non-admin from being dropped onto its "coming soon"
+  // fallback by clicking what looks like a normal nav item.
+  locked?: boolean;
   onNavigate?: () => void;
 }) {
   const hasBadge = Boolean(badgeCount && badgeCount > 0);
+  const content = (
+    <>
+      <span className="relative shrink-0">
+        <Icon className="h-4.5 w-4.5" />
+        {hasBadge && collapsed && (
+          <span className="absolute -top-1.5 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-600 px-0.5 text-[9px] font-bold text-white ring-2 ring-surface">
+            {badgeCount}
+          </span>
+        )}
+        {!hasBadge && showDot && collapsed && (
+          <span className="metal-copper-surface absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-surface" />
+        )}
+      </span>
+      {!collapsed && <span className="truncate">{label}</span>}
+      {hasBadge && !collapsed && (
+        <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+          {badgeCount}
+        </span>
+      )}
+      {!hasBadge && showDot && !collapsed && (
+        <span className="metal-copper-surface ml-auto h-2 w-2 shrink-0 rounded-full" />
+      )}
+      {locked && !collapsed && <Lock className="ml-auto h-3 w-3 shrink-0 text-muted/60" />}
+    </>
+  );
+  if (locked) {
+    return (
+      <span
+        aria-disabled="true"
+        title={collapsed ? `${label} (admin only)` : "Admin only"}
+        className={cn(
+          "font-condensed relative flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-bold tracking-[0.05em] text-muted/50 uppercase",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        {content}
+      </span>
+    );
+  }
   return (
     <Link
       href={href}
@@ -570,30 +618,7 @@ function NavLeaf({
           : "text-muted hover:bg-copper-gradient-08 hover:text-[var(--copper-metal)] hover:glow-copper-gradient",
       )}
     >
-      <span className="relative shrink-0">
-        <Icon className="h-4.5 w-4.5" />
-        {hasBadge && collapsed && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-600 px-0.5 text-[9px] font-bold text-white ring-2 ring-surface">
-            {badgeCount}
-          </span>
-        )}
-        {!hasBadge && showDot && collapsed && (
-          <span className="metal-copper-surface absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-surface" />
-        )}
-      </span>
-      {!collapsed && (
-        <span className="truncate">
-          {label}
-        </span>
-      )}
-      {hasBadge && !collapsed && (
-        <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
-          {badgeCount}
-        </span>
-      )}
-      {!hasBadge && showDot && !collapsed && (
-        <span className="metal-copper-surface ml-auto h-2 w-2 shrink-0 rounded-full" />
-      )}
+      {content}
     </Link>
   );
 }
@@ -918,12 +943,14 @@ function SuiteToggle({
 }: {
   active: SuiteMode;
   collapsed: boolean;
-  // Outbound Suite stays admin-only — the toggle itself still shows it for
-  // every role (so agents/managers know it exists), but it's inert for
-  // non-admins: no click, a lock icon instead of the normal active/hover
-  // treatment. Socials is unlocked for every role (it's a personal-brand
-  // tool agents use for themselves, not an admin-only operator console).
-  // "Home" is never locked either way.
+  // Both suites' own toggle segment are unlocked for every role now —
+  // Outbound Suite's Overview tab is open to everyone, with only its
+  // operator tabs (Inbox, Leads, Campaigns, AI Agents, Manage) locked
+  // individually in the nav list below (see NavLinks' own `locked` calc),
+  // same as Socials always was. Kept as a prop (always false today, not
+  // deleted) since the toggle's own lock treatment is still real,
+  // reusable UI if a suite ever needs to be fully locked again. "Home" is
+  // never locked either way.
   outboundLocked: boolean;
   socialsLocked: boolean;
   onNavigate?: () => void;
@@ -1062,6 +1089,7 @@ function NavLinks({
   items,
   pathname,
   collapsed,
+  role,
   onNavigate,
   chatUnread,
   outboundInboxUnreadCount,
@@ -1069,6 +1097,9 @@ function NavLinks({
   items: NavItem[];
   pathname: string;
   collapsed: boolean;
+  // Only needed to compute the outbound suite's per-tab lock below —
+  // Overview stays unlocked for everyone, the other 5 are admin-only.
+  role: Role;
   onNavigate?: () => void;
   chatUnread?: boolean;
   outboundInboxUnreadCount?: number;
@@ -1080,6 +1111,8 @@ function NavLinks({
         const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
         const badgeCount =
           item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
+        const locked =
+          item.section === "outbound" && item.href !== "/outbound/overview" && role !== "ADMIN";
         const prevItem = index > 0 ? items[index - 1] : undefined;
         const groupChanged = item.groupLabel !== prevItem?.groupLabel;
         // An item with its own groupLabel gets an uppercase header instead
@@ -1106,6 +1139,7 @@ function NavLinks({
               active={active}
               showDot={showDot}
               badgeCount={badgeCount}
+              locked={locked}
               onNavigate={onNavigate}
             />
           </div>
@@ -1343,12 +1377,13 @@ export function Sidebar({
             onAskAi={(q) => atlasRefMobile.current?.ask(q)}
           />
           <AtlasAssistant ref={atlasRefMobile} firstName={firstName} timeZone={profile?.timeZone} />
-          <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={role !== "ADMIN"} socialsLocked={false} onNavigate={onCloseMobile} />
+          <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={false} socialsLocked={false} onNavigate={onCloseMobile} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={visibleItems}
               pathname={pathname}
               collapsed={false}
+              role={role}
               onNavigate={onCloseMobile}
               chatUnread={chatUnread}
               outboundInboxUnreadCount={outboundInboxUnreadCount}
@@ -1474,12 +1509,13 @@ export function Sidebar({
               <AtlasAssistant ref={atlasRefDesktop} firstName={firstName} timeZone={profile?.timeZone} />
             </>
           )}
-          <SuiteToggle active={suiteActive} collapsed={collapsed} outboundLocked={role !== "ADMIN"} socialsLocked={false} />
+          <SuiteToggle active={suiteActive} collapsed={collapsed} outboundLocked={false} socialsLocked={false} />
           <div className="flex flex-col gap-1">
             <NavLinks
               items={collapsed ? items : visibleItems}
               pathname={pathname}
               collapsed={collapsed}
+              role={role}
               chatUnread={chatUnread}
               outboundInboxUnreadCount={outboundInboxUnreadCount}
             />

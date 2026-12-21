@@ -2,13 +2,14 @@ import { Megaphone } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
 
-/** Outbound Suite is admin-only (see SuiteToggle's outboundLocked in
- * Sidebar.tsx) — that lock was previously only a sidebar affordance, with
- * no server-side check behind it, so a non-admin who typed the URL
- * directly still got the real, working suite. This wraps every outbound/*
- * page's real content so a non-admin gets the same "coming soon" message
- * no matter which outbound URL they land on, instead of either the live
- * admin tool or a bare redirect. */
+/** The outbound suite's operator tools (Inbox, Leads, Campaigns, AI
+ * Agents, Manage) are admin-only — Overview is the one exception and
+ * never wraps its content in this (see Sidebar.tsx's NavLinks for the
+ * matching per-tab lock in the nav, and its own page.tsx for why Overview
+ * is unwrapped). This wraps each of the other 5 pages' real content so a
+ * non-admin gets the same "coming soon" message no matter which one they
+ * land on — including by typing the URL directly, which a sidebar-only
+ * lock can't stop. */
 export async function OutboundGate({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (session?.user.role === "ADMIN") {
