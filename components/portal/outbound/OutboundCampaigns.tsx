@@ -38,8 +38,8 @@ function emptyStep(): Step {
 
 function statusPillStyle(status: Campaign["status"]): React.CSSProperties | undefined {
   if (status === "RUNNING") return { color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" };
-  if (status === "DRAFT") return { color: "var(--copper)", borderColor: "rgba(198,109,53,0.4)" };
-  if (status === "PAUSED" || status === "DONE") return { color: "var(--text-dim)" };
+  if (status === "DRAFT") return { color: "var(--sm-copper)", borderColor: "rgba(198,109,53,0.4)" };
+  if (status === "PAUSED" || status === "DONE") return { color: "var(--sm-text-dim)" };
   return undefined;
 }
 
@@ -185,7 +185,7 @@ function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: ()
               type="button"
               onClick={() => toggleDay(i)}
               className={`rounded-md px-2.5 py-1 text-[11px] font-bold uppercase ${
-                sendDays.includes(i) ? "bg-copper-gradient-12 text-[var(--copper-metal)]" : "bg-surface2 text-muted"
+                sendDays.includes(i) ? "bg-copper-gradient-12 text-[var(--sm-copper-metal)]" : "bg-surface2 text-muted"
               }`}
             >
               {label}
@@ -373,7 +373,7 @@ export function OutboundCampaigns() {
         </button>
       </div>
 
-      {campaigns.length === 0 && <p style={{ fontSize: 13, color: "var(--text-dim)" }}>No campaigns yet.</p>}
+      {campaigns.length === 0 && <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>No campaigns yet.</p>}
       <div className="grid-3">
         {campaigns.map((c) => (
           <div key={c.id} className="camp-card">
@@ -393,15 +393,15 @@ export function OutboundCampaigns() {
                 {c.status}
               </span>
             </div>
-            <div style={{ display: "flex", gap: 18, fontSize: 12, color: "var(--text-dim)" }}>
+            <div style={{ display: "flex", gap: 18, fontSize: 12, color: "var(--sm-text-dim)" }}>
               <span>
-                <strong style={{ color: "var(--text)" }}>
+                <strong style={{ color: "var(--sm-text)" }}>
                   {c._count.enrollments > 0 ? c._count.enrollments.toLocaleString() : "—"}
                 </strong>{" "}
                 enrolled
               </span>
               <span>
-                <strong style={{ color: "var(--text)" }}>{c.steps.length}</strong> step
+                <strong style={{ color: "var(--sm-text)" }}>{c.steps.length}</strong> step
                 {c.steps.length === 1 ? "" : "s"}
               </span>
             </div>

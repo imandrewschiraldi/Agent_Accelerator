@@ -142,9 +142,9 @@ export function SocialsComposer() {
     <div>
       <div className="card" style={{ marginBottom: 18 }}>
         {activeAccounts.length === 0 && accounts !== null ? (
-          <p style={{ fontSize: 13, color: "var(--text-dim)" }}>
+          <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>
             Connect at least one platform first — see{" "}
-            <a href="/socials/connections" style={{ color: "var(--copper)", textDecoration: "underline" }}>
+            <a href="/socials/connections" style={{ color: "var(--sm-copper)", textDecoration: "underline" }}>
               Connections
             </a>
             .
@@ -202,12 +202,12 @@ export function SocialsComposer() {
               style={{
                 width: "100%",
                 minHeight: 110,
-                background: "var(--surface-hi)",
-                border: "1px solid var(--border)",
+                background: "var(--sm-surface-hi)",
+                border: "1px solid var(--sm-border)",
                 borderRadius: 14,
                 padding: 14,
-                color: "var(--text)",
-                fontFamily: "var(--font-body)",
+                color: "var(--sm-text)",
+                fontFamily: "var(--sm-font-body)",
                 fontSize: 14,
                 resize: "vertical",
               }}
@@ -217,7 +217,7 @@ export function SocialsComposer() {
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-dim)" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
                   Schedule for
                   <input
                     type="datetime-local"
@@ -226,7 +226,7 @@ export function SocialsComposer() {
                     className="field-sm"
                   />
                 </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-dim)" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--sm-text-dim)" }}>
                   <input
                     type="checkbox"
                     checked={requiresApproval}
@@ -246,22 +246,22 @@ export function SocialsComposer() {
               </div>
             </div>
 
-            {error && <p style={{ fontSize: 13, color: "var(--red)" }}>{error}</p>}
+            {error && <p style={{ fontSize: 13, color: "var(--sm-red)" }}>{error}</p>}
           </>
         )}
       </div>
 
       <div className="card-head">
         <h2 className="h2">Upcoming queue</h2>
-        <span style={{ fontSize: 12, color: "var(--text-faint)" }}>{queuedCount} posts scheduled</span>
+        <span style={{ fontSize: 12, color: "var(--sm-text-faint)" }}>{queuedCount} posts scheduled</span>
       </div>
       <div className="card" style={{ padding: 0, marginTop: 14 }}>
         {posts === null ? (
-          <p style={{ display: "flex", alignItems: "center", gap: 6, padding: 16, fontSize: 13, color: "var(--text-dim)" }}>
+          <p style={{ display: "flex", alignItems: "center", gap: 6, padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>
             <Loader2 width={14} height={14} className="animate-spin" /> Loading…
           </p>
         ) : posts.length === 0 ? (
-          <p style={{ padding: 16, fontSize: 13, color: "var(--text-dim)" }}>Nothing queued yet.</p>
+          <p style={{ padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>Nothing queued yet.</p>
         ) : (
           posts.map((post) => (
             <div key={post.id} className="list-row">
@@ -271,7 +271,7 @@ export function SocialsComposer() {
                   const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
                   const Icon = meta?.icon;
                   return (
-                    <span key={i} className="plat-icon" style={{ background: meta?.brandColor ?? "var(--surface-hi)" }}>
+                    <span key={i} className="plat-icon" style={{ background: meta?.brandColor ?? "var(--sm-surface-hi)" }}>
                       {Icon && <Icon width={11} height={11} />}
                     </span>
                   );
@@ -289,7 +289,7 @@ export function SocialsComposer() {
                   {post.content}
                 </span>
               </div>
-              <div style={{ fontSize: 11.5, color: "var(--text-faint)", width: 150 }}>
+              <div style={{ fontSize: 11.5, color: "var(--sm-text-faint)", width: 150 }}>
                 {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString() : "Not scheduled"}
               </div>
               <span className="pill">{STATUS_LABEL[post.status] ?? post.status}</span>

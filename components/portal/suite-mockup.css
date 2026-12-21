@@ -11,41 +11,49 @@
    the floating .main/.inbox-card panel itself instead. Everything else
    below is the mockups' own values, unchanged. */
 .suite-mock {
-  --bg: #0a0a0a;
-  --surface: #181818;
-  --surface-hi: #1f1f1f;
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #f4f4f4;
-  --text-dim: #a3a3a3;
-  --text-faint: #707070;
-  --copper: #c66d35;
-  --copper-hi: #f18c41;
-  --orange: #fb923c;
-  --cyan: #22d3ee;
-  --green: #34d399;
-  --red: #f87171;
-  --grad-brand: linear-gradient(120deg, #8c2c0c 0%, #c66d35 52%, #f18c41 100%);
-  --grad-brand-soft: linear-gradient(
+  --sm-bg: #0a0a0a;
+  --sm-surface: #181818;
+  --sm-surface-hi: #1f1f1f;
+  --sm-border: rgba(255, 255, 255, 0.09);
+  --sm-border-strong: rgba(255, 255, 255, 0.16);
+  --sm-text: #f4f4f4;
+  --sm-text-dim: #a3a3a3;
+  --sm-text-faint: #707070;
+  --sm-copper: #c66d35;
+  --sm-copper-hi: #f18c41;
+  --sm-orange: #fb923c;
+  --sm-cyan: #22d3ee;
+  --sm-green: #34d399;
+  --sm-red: #f87171;
+  --sm-grad-brand: linear-gradient(120deg, #8c2c0c 0%, #c66d35 52%, #f18c41 100%);
+  --sm-grad-brand-soft: linear-gradient(
     120deg,
     rgba(140, 44, 12, 0.16) 0%,
     rgba(198, 109, 53, 0.16) 52%,
     rgba(241, 140, 65, 0.16) 100%
   );
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-condensed: "Barlow Condensed", system-ui, sans-serif;
-  /* The flip: flat page, haze on the card instead (see note above). */
-  --page-haze: none;
-  --card-haze: radial-gradient(900px 500px at 85% -10%, rgba(198, 109, 53, 0.22), transparent 60%),
+  --sm-radius-sm: 10px;
+  --sm-radius-md: 16px;
+  --sm-radius-lg: 22px;
+  --sm-font-display: "Space Grotesk", system-ui, sans-serif;
+  --sm-font-body: "Inter", system-ui, sans-serif;
+  --sm-font-condensed: "Barlow Condensed", system-ui, sans-serif;
+  /* The flip: flat page, haze on the card instead (see note above). This
+     class is applied to a wrapper div that sits INSIDE AppShell's own
+     overlay card (already painted with the flipped haze via its
+     isSuiteMockRoute override — see AppShell.tsx), not to the page's own
+     background the way the mockup's .page was. It must stay visually
+     transparent itself — giving it an opaque background here paints
+     straight over that card and hides it completely (a real bug this
+     file had: see the removed `background: var(--sm-page-haze), var(--sm-bg)`
+     declaration that used to sit here). --sm-bg/--sm-page-haze are kept as
+     tokens for anything that still wants them, just never painted here. */
+  --sm-page-haze: none;
+  --sm-card-haze: radial-gradient(900px 500px at 85% -10%, rgba(198, 109, 53, 0.22), transparent 60%),
     radial-gradient(700px 480px at 100% 30%, rgba(241, 140, 65, 0.13), transparent 60%);
 
-  background: var(--page-haze), var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
+  color: var(--sm-text);
+  font-family: var(--sm-font-body);
 
   .sidebar {
     width: 248px;
@@ -71,8 +79,8 @@
     display: flex;
     gap: 2px;
     border-radius: 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-hi);
+    border: 1px solid var(--sm-border-strong);
+    background: var(--sm-surface-hi);
     padding: 2px;
     margin-bottom: 14px;
   }
@@ -86,8 +94,8 @@
     padding: 7px 4px;
     font-size: 10.5px;
     font-weight: 600;
-    font-family: var(--font-body);
-    color: var(--copper-hi);
+    font-family: var(--sm-font-body);
+    color: var(--sm-copper-hi);
     background: none;
     border: 0;
     cursor: pointer;
@@ -96,21 +104,21 @@
     color: #fff;
   }
   .suite-toggle-btn.active {
-    background: var(--grad-brand-soft);
+    background: var(--sm-grad-brand-soft);
     color: #fff;
   }
   .brand-mark {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: var(--grad-brand);
+    background: var(--sm-grad-brand);
     display: flex;
     align-items: center;
     justify-content: center;
     flex: none;
   }
   .brand-name {
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-weight: 700;
     font-size: 16px;
     letter-spacing: -0.01em;
@@ -118,7 +126,7 @@
   }
   .brand-sub {
     font-size: 10.5px;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -128,11 +136,11 @@
     gap: 2px;
   }
   .nav-label {
-    font-family: var(--font-condensed);
+    font-family: var(--sm-font-condensed);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     text-transform: uppercase;
     padding: 0 12px;
     margin-bottom: 6px;
@@ -142,22 +150,22 @@
     align-items: center;
     gap: 10px;
     padding: 9px 12px;
-    border-radius: var(--radius-sm);
-    color: var(--text-dim);
+    border-radius: var(--sm-radius-sm);
+    color: var(--sm-text-dim);
     text-decoration: none;
-    font-family: var(--font-condensed);
+    font-family: var(--sm-font-condensed);
     font-size: 13.5px;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
   .nav-item:hover {
-    background: var(--surface-hi);
-    color: var(--text);
+    background: var(--sm-surface-hi);
+    color: var(--sm-text);
   }
   .nav-item.active {
-    background: var(--grad-brand-soft);
-    color: var(--text);
+    background: var(--sm-grad-brand-soft);
+    color: var(--sm-text);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
   .nav-item svg {
@@ -165,12 +173,12 @@
     opacity: 0.9;
   }
   .nav-item.locked {
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     cursor: default;
   }
   .nav-item.locked:hover {
     background: none;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
   }
   .nav-item.locked svg {
     opacity: 0.5;
@@ -185,10 +193,10 @@
     align-items: center;
     gap: 10px;
     padding: 12px 13px;
-    border-radius: var(--radius-md);
-    background: var(--surface-hi);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
+    border-radius: var(--sm-radius-md);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
+    color: var(--sm-text);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -197,7 +205,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--green);
+    background: var(--sm-green);
     box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
     flex: none;
   }
@@ -207,11 +215,11 @@
     min-height: calc(100vh - 24px);
     margin: 12px 12px 12px 0;
     padding: 30px 44px 70px;
-    background: var(--card-haze), rgba(24, 24, 24, 0.82);
+    background: var(--sm-card-haze), rgba(24, 24, 24, 0.82);
     backdrop-filter: blur(28px);
     -webkit-backdrop-filter: blur(28px);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-lg);
     box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
   }
   @media (max-width: 1023px) {
@@ -228,16 +236,16 @@
     flex-wrap: wrap;
   }
   .eyebrow {
-    font-family: var(--font-body);
+    font-family: var(--sm-font-body);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     margin: 0 0 6px;
   }
   .h1 {
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-size: 30px;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -245,7 +253,7 @@
     line-height: 1.15;
   }
   .h2 {
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-size: 17px;
     font-weight: 700;
     letter-spacing: -0.005em;
@@ -259,15 +267,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-weight: 700;
     font-size: 13px;
     flex: none;
   }
   .card {
-    background: var(--surface-hi);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-lg);
     padding: 20px 22px;
   }
   .card-head {
@@ -311,18 +319,18 @@
      (not theme.css), ported here verbatim since it's still the mockup's
      own design, just declared closer to its one usage there. */
   .camp-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: var(--sm-surface);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-lg);
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
   .stat-card {
-    background: var(--surface-hi);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-md);
     padding: 18px 18px 16px;
     display: flex;
     flex-direction: column;
@@ -343,14 +351,14 @@
     flex: none;
   }
   .stat-value {
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
   .stat-label {
     font-size: 12px;
-    color: var(--text-dim);
+    color: var(--sm-text-dim);
   }
   .delta {
     font-size: 11.5px;
@@ -374,7 +382,7 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    font-family: var(--font-body);
+    font-family: var(--sm-font-body);
     font-weight: 600;
     font-size: 12.5px;
     padding: 9px 15px;
@@ -388,18 +396,18 @@
     cursor: not-allowed;
   }
   .btn-primary {
-    background: var(--grad-brand);
+    background: var(--sm-grad-brand);
     color: #0b0b0b;
   }
   .btn-ghost {
-    background: var(--surface-hi);
-    color: var(--text);
-    border-color: var(--border-strong);
+    background: var(--sm-surface-hi);
+    color: var(--sm-text);
+    border-color: var(--sm-border-strong);
   }
   .btn-outline {
     background: transparent;
-    color: var(--text-dim);
-    border-color: var(--border-strong);
+    color: var(--sm-text-dim);
+    border-color: var(--sm-border-strong);
   }
   .btn-sm {
     padding: 6px 11px;
@@ -414,14 +422,14 @@
     font-weight: 600;
     padding: 5px 10px;
     border-radius: 999px;
-    background: var(--surface-hi);
-    border: 1px solid var(--border-strong);
-    color: var(--text-dim);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
+    color: var(--sm-text-dim);
     cursor: pointer;
   }
   .pill.active {
     background: rgba(255, 255, 255, 0.1);
-    color: var(--text);
+    color: var(--sm-text);
     border-color: rgba(255, 255, 255, 0.3);
   }
   .plat {
@@ -436,7 +444,7 @@
   }
   .hr {
     height: 1px;
-    background: var(--border);
+    background: var(--sm-border);
     border: 0;
     margin: 16px 0;
   }
@@ -447,12 +455,12 @@
     padding: 11px 2px;
   }
   .list-row + .list-row {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--sm-border);
   }
   .clip-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    background: var(--sm-surface);
+    border: 1px solid var(--sm-border);
+    border-radius: var(--sm-radius-md);
     overflow: clip;
     display: flex;
     flex-direction: column;
@@ -466,7 +474,7 @@
     padding: 12px;
   }
   .clip-caption {
-    font-family: var(--font-display);
+    font-family: var(--sm-font-display);
     font-weight: 700;
     font-size: 15px;
     line-height: 1.2;
@@ -495,14 +503,14 @@
     padding: 4px 7px;
     border-radius: 7px;
     background: rgba(10, 10, 15, 0.7);
-    color: var(--text-dim);
+    color: var(--sm-text-dim);
   }
   .t {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     overflow: clip;
-    border-radius: var(--radius-md);
+    border-radius: var(--sm-radius-md);
     font-size: 12.5px;
   }
   .t th {
@@ -511,15 +519,15 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     padding: 10px 14px;
-    background: var(--surface-hi);
-    border-bottom: 1px solid var(--border);
+    background: var(--sm-surface-hi);
+    border-bottom: 1px solid var(--sm-border);
   }
   .t td {
     padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
+    border-bottom: 1px solid var(--sm-border);
+    color: var(--sm-text);
     vertical-align: middle;
   }
   .t tbody tr:last-child td {
@@ -537,20 +545,20 @@
     background: linear-gradient(180deg, #f18c41, #c66d35);
   }
   .bar.alt {
-    background: var(--surface-hi);
+    background: var(--sm-surface-hi);
   }
   .field-sm {
     height: 34px;
     padding: 0 11px;
     border-radius: 9px;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
-    font-family: var(--font-body);
+    background: var(--sm-surface);
+    border: 1px solid var(--sm-border-strong);
+    color: var(--sm-text);
+    font-family: var(--sm-font-body);
     font-size: 12.5px;
   }
   .field-sm::placeholder {
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
   }
 
   /* Outbound Suite's Inbox two-pane layout. In the standalone mockup this
@@ -572,7 +580,7 @@
   .thread-list {
     width: 320px;
     flex: none;
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--sm-border);
     display: flex;
     flex-direction: column;
   }
@@ -583,34 +591,34 @@
     gap: 8px;
     padding: 9px 12px;
     border-radius: 11px;
-    background: var(--surface-hi);
-    border: 1px solid var(--border-strong);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
   }
   .thread-search input {
     flex: 1;
     background: transparent;
     border: 0;
     outline: 0;
-    color: var(--text);
-    font-family: var(--font-body);
+    color: var(--sm-text);
+    font-family: var(--sm-font-body);
     font-size: 13px;
   }
   .thread-search input::placeholder {
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
   }
   .thread-tabs {
     display: flex;
     gap: 4px;
     flex-wrap: wrap;
     padding: 0 20px 14px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--sm-border);
   }
   .thread-row {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 12px 20px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--sm-border);
     cursor: pointer;
     width: 100%;
     text-align: left;
@@ -620,16 +628,16 @@
     border-top: 0;
   }
   .thread-row.active {
-    background: var(--grad-brand-soft);
+    background: var(--sm-grad-brand-soft);
   }
   .thread-row:hover {
-    background: var(--surface-hi);
+    background: var(--sm-surface-hi);
   }
   .unread-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--copper);
+    background: var(--sm-copper);
     flex: none;
   }
   .lead-badge {
@@ -654,13 +662,13 @@
     justify-content: space-between;
     gap: 12px;
     padding: 20px 26px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--sm-border);
   }
   .ai-summary {
     margin: 18px 26px 0;
     padding: 13px 15px;
     border-radius: 14px;
-    background: var(--grad-brand-soft);
+    background: var(--sm-grad-brand-soft);
     border: 1px solid rgba(255, 255, 255, 0.1);
     font-size: 12.5px;
     line-height: 1.55;
@@ -694,18 +702,18 @@
     line-height: 1.5;
   }
   .msg-row.out .msg-bubble {
-    background: var(--grad-brand);
+    background: var(--sm-grad-brand);
     color: #0b0b0b;
     border-bottom-right-radius: 4px;
   }
   .msg-row.in .msg-bubble {
-    background: var(--surface-hi);
-    border: 1px solid var(--border-strong);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
     border-bottom-left-radius: 4px;
   }
   .msg-meta {
     font-size: 10.5px;
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
     margin-top: 4px;
     padding: 0 2px;
   }
@@ -713,8 +721,8 @@
     margin: 0 26px 22px;
     padding: 12px 14px;
     border-radius: 16px;
-    background: var(--surface-hi);
-    border: 1px solid var(--border-strong);
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
     display: flex;
     align-items: flex-end;
     gap: 10px;
@@ -725,14 +733,14 @@
     border: 0;
     outline: 0;
     resize: none;
-    color: var(--text);
-    font-family: var(--font-body);
+    color: var(--sm-text);
+    font-family: var(--sm-font-body);
     font-size: 13px;
     min-height: 20px;
     max-height: 80px;
   }
   .reply-bar textarea::placeholder {
-    color: var(--text-faint);
+    color: var(--sm-text-faint);
   }
 }
 

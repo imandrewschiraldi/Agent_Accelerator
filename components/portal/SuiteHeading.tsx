@@ -23,7 +23,7 @@ export function SuiteHeading({
       <div>
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="h1">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px]" style={{ color: "var(--text-dim)" }}>{subtitle}</p>}
+        {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px]" style={{ color: "var(--sm-text-dim)" }}>{subtitle}</p>}
       </div>
       {action}
     </div>

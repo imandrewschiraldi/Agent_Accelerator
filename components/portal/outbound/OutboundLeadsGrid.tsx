@@ -32,7 +32,7 @@ function sentimentPillStyle(sentiment: string): React.CSSProperties | undefined 
   if (sentiment === "INTERESTED" || sentiment === "POSITIVE") {
     return { color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" };
   }
-  if (sentiment === "BOOKED") return { color: "var(--copper)", borderColor: "rgba(198,109,53,0.4)" };
+  if (sentiment === "BOOKED") return { color: "var(--sm-copper)", borderColor: "rgba(198,109,53,0.4)" };
   if (sentiment === "NEGATIVE") return { color: "#f5a3a3", borderColor: "rgba(248,113,113,0.4)" };
   return undefined;
 }
@@ -114,7 +114,7 @@ export function OutboundLeadsGrid() {
         style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}
       >
         <div className="thread-search" style={{ margin: 0, flex: 1, minWidth: 220, maxWidth: 340 }}>
-          <Search width={14} height={14} color="var(--text-faint)" />
+          <Search width={14} height={14} color="var(--sm-text-faint)" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or phone..." />
         </div>
         <span
@@ -194,7 +194,7 @@ export function OutboundLeadsGrid() {
             ))}
             {contacts.length === 0 && (
               <tr>
-                <td colSpan={7} style={{ textAlign: "center", padding: "32px 0", color: "var(--text-dim)" }}>
+                <td colSpan={7} style={{ textAlign: "center", padding: "32px 0", color: "var(--sm-text-dim)" }}>
                   No contacts yet.
                 </td>
               </tr>
@@ -204,7 +204,7 @@ export function OutboundLeadsGrid() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}>
-        <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
+        <span style={{ fontSize: 12, color: "var(--sm-text-faint)" }}>
           Showing {rangeStart}–{rangeEnd} of {total.toLocaleString()}
         </span>
         <div style={{ display: "flex", gap: 8 }}>

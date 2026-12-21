@@ -61,7 +61,7 @@ export function OutboundOverview({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
-  if (!data) return <p style={{ color: "var(--text-dim)", fontSize: 14 }}>Loading…</p>;
+  if (!data) return <p style={{ color: "var(--sm-text-dim)", fontSize: 14 }}>Loading…</p>;
 
   return (
     <div>
@@ -79,7 +79,7 @@ export function OutboundOverview({ isAdmin }: { isAdmin: boolean }) {
           <h2 className="h2">Running Campaigns</h2>
           {isAdmin && (
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {syncMessage && <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{syncMessage}</span>}
+              {syncMessage && <span style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>{syncMessage}</span>}
               <button type="button" className="btn btn-ghost btn-sm" onClick={syncNow} disabled={syncing}>
                 {syncing ? "Syncing…" : "Sync Sheet Now"}
               </button>
@@ -87,13 +87,13 @@ export function OutboundOverview({ isAdmin }: { isAdmin: boolean }) {
           )}
         </div>
         {data.campaigns.length === 0 ? (
-          <p style={{ fontSize: 13, color: "var(--text-dim)" }}>No campaigns running yet.</p>
+          <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>No campaigns running yet.</p>
         ) : (
           <div>
             {data.campaigns.map((c) => (
               <div key={c.id} className="list-row">
                 <span style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{c.name}</span>
-                <span style={{ fontSize: 11.5, color: "var(--text-faint)" }}>
+                <span style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>
                   {c.sourceType === "LIVE_SHEET" ? "Live Sheet" : "List"} · {c._count.enrollments} enrolled
                 </span>
               </div>
