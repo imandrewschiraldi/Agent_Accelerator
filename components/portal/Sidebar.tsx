@@ -352,6 +352,7 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
     icon: Home,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Overview",
   },
   {
     href: "/outbound/inbox",
@@ -359,13 +360,15 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
     icon: Inbox,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Work",
   },
   {
     href: "/outbound/leads",
-    label: "Outbound Leads",
+    label: "Leads",
     icon: Users,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Work",
   },
   {
     href: "/outbound/campaigns",
@@ -373,13 +376,15 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
     icon: Megaphone,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Campaigns",
   },
   {
     href: "/outbound/ai-agent",
-    label: "AI Agents",
+    label: "AI Agent",
     icon: Bot,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Campaigns",
   },
   {
     href: "/outbound/manage",
@@ -387,6 +392,7 @@ export const OUTBOUND_NAV_ITEMS: NavItem[] = [
     icon: Settings,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "outbound",
+    groupLabel: "Settings",
   },
 ];
 
@@ -542,6 +548,7 @@ function NavLeaf({
   showDot,
   badgeCount,
   locked,
+  suiteMock,
   onNavigate,
 }: {
   href: string;
@@ -563,9 +570,59 @@ function NavLeaf({
   // this keeps a non-admin from being dropped onto its "coming soon"
   // fallback by clicking what looks like a normal nav item.
   locked?: boolean;
+  // Outbound/Social Suite's own look — the mockup's plain `.nav-item`
+  // (not uppercase/condensed/metal-highlighted like the rest of the app)
+  // — same real href/active/locked/badge behavior underneath, just the
+  // mockup's own classes instead of this file's usual Tailwind ones.
+  suiteMock?: boolean;
   onNavigate?: () => void;
 }) {
   const hasBadge = Boolean(badgeCount && badgeCount > 0);
+
+  if (suiteMock) {
+    const mockContent = (
+      <>
+        <Icon width={16} height={16} />
+        {!collapsed && <span className="truncate">{label}</span>}
+        {hasBadge && !collapsed && (
+          <span
+            className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white"
+            style={{ fontFamily: "var(--font-body)" }}
+          >
+            {badgeCount}
+          </span>
+        )}
+        {!hasBadge && showDot && !collapsed && (
+          <span className="metal-copper-surface ml-auto h-2 w-2 shrink-0 rounded-full" />
+        )}
+        {locked && !collapsed && <Lock className="lock-icon" width={12} height={12} />}
+      </>
+    );
+    if (locked) {
+      return (
+        <span
+          aria-disabled="true"
+          title={collapsed ? `${label} (admin only)` : "Admin only"}
+          className="nav-item locked"
+          style={collapsed ? { justifyContent: "center", padding: "9px 0" } : undefined}
+        >
+          {mockContent}
+        </span>
+      );
+    }
+    return (
+      <Link
+        href={href}
+        title={collapsed ? label : undefined}
+        onClick={onNavigate}
+        className={cn("nav-item", active && "active")}
+        style={collapsed ? { justifyContent: "center", padding: "9px 0" } : undefined}
+      >
+        {mockContent}
+      </Link>
+    );
+  }
+
   const content = (
     <>
       <span className="relative shrink-0">
@@ -939,6 +996,7 @@ function SuiteToggle({
   collapsed,
   outboundLocked,
   socialsLocked,
+  suiteMock,
   onNavigate,
 }: {
   active: SuiteMode;
@@ -953,6 +1011,8 @@ function SuiteToggle({
   // never locked either way.
   outboundLocked: boolean;
   socialsLocked: boolean;
+  // Outbound/Social Suite's own look — see NavLeaf.
+  suiteMock?: boolean;
   onNavigate?: () => void;
 }) {
   const router = useRouter();
@@ -1015,6 +1075,38 @@ function SuiteToggle({
           {socialsLocked ? <Lock className="h-3.5 w-3.5" /> : <Share2 className="h-4 w-4" />}
         </button>
         <div className="mx-1 mt-1 w-full border-t border-sidebar-divider" />
+      </div>
+    );
+  }
+
+  if (suiteMock) {
+    return (
+      <div data-testid="suite-toggle" className="suite-toggle">
+        <button type="button" className={cn("suite-toggle-btn", active === "home" && "active")} onClick={() => go("home")}>
+          Home
+        </button>
+        <button
+          type="button"
+          title={outboundLocked ? "Admin only" : undefined}
+          aria-disabled={outboundLocked}
+          onClick={() => go("outbound")}
+          className={cn("suite-toggle-btn", active === "outbound" && "active")}
+          style={outboundLocked ? { cursor: "not-allowed", opacity: 0.5 } : undefined}
+        >
+          {outboundLocked ? <Lock width={11} height={11} /> : <Megaphone width={11} height={11} />}
+          Outbound Suite
+        </button>
+        <button
+          type="button"
+          title={socialsLocked ? "Admin only" : undefined}
+          aria-disabled={socialsLocked}
+          onClick={() => go("socials")}
+          className={cn("suite-toggle-btn", active === "socials" && "active")}
+          style={socialsLocked ? { cursor: "not-allowed", opacity: 0.5 } : undefined}
+        >
+          {socialsLocked ? <Lock width={11} height={11} /> : <Share2 width={11} height={11} />}
+          Socials
+        </button>
       </div>
     );
   }
@@ -1093,6 +1185,7 @@ function NavLinks({
   onNavigate,
   chatUnread,
   outboundInboxUnreadCount,
+  suiteMock,
 }: {
   items: NavItem[];
   pathname: string;
@@ -1103,16 +1196,56 @@ function NavLinks({
   onNavigate?: () => void;
   chatUnread?: boolean;
   outboundInboxUnreadCount?: number;
+  // Outbound/Social Suite's own look — see NavLeaf. Also changes how
+  // items group: the mockup wraps each groupLabel's items in their own
+  // `.nav-group` (label + items together), rather than this file's usual
+  // flat list with an occasional divider/header floated above it.
+  suiteMock?: boolean;
 }) {
+  function leafFor(item: NavItem) {
+    const active = isItemActive(pathname, item.href);
+    const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
+    const badgeCount = item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
+    const locked = item.section === "outbound" && item.href !== "/outbound/overview" && role !== "ADMIN";
+    return (
+      <NavLeaf
+        key={item.href}
+        href={item.href}
+        label={item.label}
+        icon={item.icon}
+        collapsed={collapsed}
+        active={active}
+        showDot={showDot}
+        badgeCount={badgeCount}
+        locked={locked}
+        suiteMock={suiteMock}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  if (suiteMock) {
+    const groups: { label: string | undefined; items: NavItem[] }[] = [];
+    for (const item of items) {
+      const last = groups[groups.length - 1];
+      if (last && last.label === item.groupLabel) last.items.push(item);
+      else groups.push({ label: item.groupLabel, items: [item] });
+    }
+    return (
+      <>
+        {groups.map((group, i) => (
+          <div className="nav-group" key={i}>
+            {group.label && !collapsed && <div className="nav-label">{group.label}</div>}
+            {group.items.map(leafFor)}
+          </div>
+        ))}
+      </>
+    );
+  }
+
   return (
     <>
       {items.map((item, index) => {
-        const active = isItemActive(pathname, item.href);
-        const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
-        const badgeCount =
-          item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
-        const locked =
-          item.section === "outbound" && item.href !== "/outbound/overview" && role !== "ADMIN";
         const prevItem = index > 0 ? items[index - 1] : undefined;
         const groupChanged = item.groupLabel !== prevItem?.groupLabel;
         // An item with its own groupLabel gets an uppercase header instead
@@ -1131,17 +1264,7 @@ function NavLinks({
                 {item.groupLabel}
               </div>
             )}
-            <NavLeaf
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              collapsed={collapsed}
-              active={active}
-              showDot={showDot}
-              badgeCount={badgeCount}
-              locked={locked}
-              onNavigate={onNavigate}
-            />
+            {leafFor(item)}
           </div>
         );
       })}
@@ -1292,6 +1415,16 @@ export function Sidebar({
     : pathname.startsWith("/socials")
       ? "socials"
       : "home";
+  // Outbound/Social Suite's own look (see NavLeaf/NavLinks/SuiteToggle) —
+  // real Home keeps the rest of this file's usual Tailwind-styled nav
+  // completely untouched.
+  const suiteMock = suiteActive !== "home";
+  const suiteLogoSrc =
+    suiteActive === "outbound"
+      ? "/suite-logos/outbound-suite-logo.png"
+      : suiteActive === "socials"
+        ? "/suite-logos/social-suite-logo.png"
+        : null;
   const activeNavItems =
     suiteActive === "outbound" ? OUTBOUND_NAV_ITEMS : suiteActive === "socials" ? SOCIALS_NAV_ITEMS : NAV_ITEMS;
 
@@ -1336,7 +1469,9 @@ export function Sidebar({
             className="block shrink-0"
             onClick={onCloseMobile}
           >
-            {customLogoUrl ? (
+            {suiteLogoSrc ? (
+              <Image src={suiteLogoSrc} alt="Tier 1 Financial" width={411} height={147} className="h-14 w-auto" priority />
+            ) : customLogoUrl ? (
               // A manager's branded logo is an arbitrary uploaded image, not
               // a fixed-aspect-ratio asset like the stock mark below — a
               // plain <img> (same pattern as TrainingPanel's uploads) lets
@@ -1369,7 +1504,7 @@ export function Sidebar({
           </button>
         </div>
         <div className="metal-copper-line h-0.5 shrink-0" />
-        <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
+        <nav className={cn("flex flex-1 flex-col overflow-y-auto px-2.5 py-4", suiteMock && "suite-mock")}>
           <SidebarSearch
             value={search}
             onChange={setSearch}
@@ -1377,8 +1512,15 @@ export function Sidebar({
             onAskAi={(q) => atlasRefMobile.current?.ask(q)}
           />
           <AtlasAssistant ref={atlasRefMobile} firstName={firstName} timeZone={profile?.timeZone} />
-          <SuiteToggle active={suiteActive} collapsed={false} outboundLocked={false} socialsLocked={false} onNavigate={onCloseMobile} />
-          <div className="flex flex-col gap-1">
+          <SuiteToggle
+            active={suiteActive}
+            collapsed={false}
+            outboundLocked={false}
+            socialsLocked={false}
+            suiteMock={suiteMock}
+            onNavigate={onCloseMobile}
+          />
+          <div className={cn("flex flex-col gap-1", suiteMock && "gap-5")}>
             <NavLinks
               items={visibleItems}
               pathname={pathname}
@@ -1387,6 +1529,7 @@ export function Sidebar({
               onNavigate={onCloseMobile}
               chatUnread={chatUnread}
               outboundInboxUnreadCount={outboundInboxUnreadCount}
+              suiteMock={suiteMock}
             />
           </div>
         </nav>
@@ -1422,7 +1565,9 @@ export function Sidebar({
           style={{ height: HEADER_HEIGHT }}
         >
           <Link href="/overview" className="block shrink-0">
-            {customLogoUrl && collapsed ? (
+            {suiteLogoSrc && !collapsed ? (
+              <Image src={suiteLogoSrc} alt="Tier 1 Financial" width={411} height={147} className="h-14 w-auto" priority />
+            ) : customLogoUrl && collapsed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={customLogoUrl} alt="" className="h-auto max-h-10 w-10 object-contain" />
             ) : customLogoUrl ? (
@@ -1497,7 +1642,7 @@ export function Sidebar({
           </button>
         )}
 
-        <nav className="flex flex-1 flex-col overflow-y-auto px-2.5 py-4">
+        <nav className={cn("flex flex-1 flex-col overflow-y-auto px-2.5 py-4", suiteMock && "suite-mock")}>
           {!collapsed && (
             <>
               <SidebarSearch
@@ -1509,8 +1654,14 @@ export function Sidebar({
               <AtlasAssistant ref={atlasRefDesktop} firstName={firstName} timeZone={profile?.timeZone} />
             </>
           )}
-          <SuiteToggle active={suiteActive} collapsed={collapsed} outboundLocked={false} socialsLocked={false} />
-          <div className="flex flex-col gap-1">
+          <SuiteToggle
+            active={suiteActive}
+            collapsed={collapsed}
+            outboundLocked={false}
+            socialsLocked={false}
+            suiteMock={suiteMock}
+          />
+          <div className={cn("flex flex-col gap-1", suiteMock && !collapsed && "gap-5")}>
             <NavLinks
               items={collapsed ? items : visibleItems}
               pathname={pathname}
@@ -1518,6 +1669,7 @@ export function Sidebar({
               role={role}
               chatUnread={chatUnread}
               outboundInboxUnreadCount={outboundInboxUnreadCount}
+              suiteMock={suiteMock}
             />
           </div>
         </nav>

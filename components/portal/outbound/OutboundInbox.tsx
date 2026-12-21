@@ -206,7 +206,7 @@ export function OutboundInbox() {
     <div className="inbox-card">
       <div className="thread-list">
         <div className="thread-search">
-          <Search width={14} height={14} color="var(--text-faint)" strokeWidth={2} />
+          <Search width={14} height={14} color="var(--sm-text-faint)" strokeWidth={2} />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -221,7 +221,7 @@ export function OutboundInbox() {
               <span
                 key={t.key}
                 className={`pill${active ? " active" : ""}`}
-                style={isNeedsYou ? { color: "var(--orange)", borderColor: "rgba(251,146,60,0.4)" } : undefined}
+                style={isNeedsYou ? { color: "var(--sm-orange)", borderColor: "rgba(251,146,60,0.4)" } : undefined}
                 onClick={() => setTab(t.key)}
               >
                 {t.label}
@@ -233,7 +233,7 @@ export function OutboundInbox() {
 
         <div style={{ flex: 1, overflowY: "auto" }}>
           {filteredThreads.length === 0 && (
-            <p style={{ padding: 16, fontSize: 13, color: "var(--text-dim)" }}>No conversations yet.</p>
+            <p style={{ padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>No conversations yet.</p>
           )}
           {filteredThreads.map((t) => (
             <div
@@ -254,7 +254,7 @@ export function OutboundInbox() {
                 <div
                   style={{
                     fontSize: 12,
-                    color: "var(--text-dim)",
+                    color: "var(--sm-text-dim)",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -265,7 +265,7 @@ export function OutboundInbox() {
               </div>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
                 {t.lastMessage && (
-                  <span style={{ fontSize: 10.5, color: "var(--text-faint)" }}>
+                  <span style={{ fontSize: 10.5, color: "var(--sm-text-faint)" }}>
                     {formatRelative(t.lastMessage.createdAt)}
                   </span>
                 )}
@@ -278,7 +278,7 @@ export function OutboundInbox() {
 
       <div className="conv-pane">
         {!detail ? (
-          <p style={{ padding: 24, fontSize: 13, color: "var(--text-dim)" }}>Select a conversation.</p>
+          <p style={{ padding: 24, fontSize: 13, color: "var(--sm-text-dim)" }}>Select a conversation.</p>
         ) : (
           <>
             <div className="conv-head">
@@ -295,7 +295,7 @@ export function OutboundInbox() {
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
+                  <div style={{ fontSize: 11.5, color: "var(--sm-text-dim)" }}>
                     {detail.state ?? ""}
                     {detail.leadId && (
                       <>
@@ -335,7 +335,7 @@ export function OutboundInbox() {
                     e.preventDefault();
                     optOut();
                   }}
-                  style={{ fontSize: 11.5, color: "var(--text-faint)", textDecoration: "underline" }}
+                  style={{ fontSize: 11.5, color: "var(--sm-text-faint)", textDecoration: "underline" }}
                 >
                   Opt them out
                 </a>
@@ -358,7 +358,7 @@ export function OutboundInbox() {
                 return (
                   <div key={c.id}>
                     {showDateSep && (
-                      <p style={{ margin: "12px 0", textAlign: "center", fontSize: 11, fontWeight: 600, color: "var(--text-faint)" }}>
+                      <p style={{ margin: "12px 0", textAlign: "center", fontSize: 11, fontWeight: 600, color: "var(--sm-text-faint)" }}>
                         {formatDay(c.createdAt)}
                       </p>
                     )}
