@@ -754,7 +754,7 @@ function SidebarSearch({
       data-tour="sidebar-search"
       className="relative mb-3 px-0.5"
     >
-      <span className="pointer-events-none absolute top-1/2 left-3.5 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-green shadow-[0_0_6px_1.5px_rgba(39,174,96,0.45)]" />
+      <span className="pointer-events-none absolute top-1/2 left-3.5 h-2 w-2 -translate-y-1/2 animate-pulse rounded-full bg-green shadow-[0_0_6px_1.5px_rgba(39,174,96,0.45)]" />
       <input
         ref={inputRef}
         type="text"
