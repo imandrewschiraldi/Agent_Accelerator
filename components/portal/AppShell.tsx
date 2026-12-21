@@ -16,6 +16,8 @@ import { CardLayoutProvider } from "@/lib/cardLayoutContext";
 import { isFullBleedRoute } from "@/lib/fullBleedRoutes";
 import { isF90Route } from "@/lib/f90Routes";
 import { cn } from "@/lib/cn";
+import { brandingColorsToCssVars } from "@/lib/brandingColor";
+import type { EffectiveBranding } from "@/lib/branding";
 
 type Role = "ADMIN" | "MANAGER" | "AGENT";
 
@@ -27,6 +29,7 @@ export function AppShell({
   role,
   name,
   initialSidebarProfile,
+  branding = null,
   children,
 }: {
   role: Role;
@@ -35,6 +38,15 @@ export function AppShell({
   // through to Sidebar — see its own prop doc for why this needs to come
   // from the server instead of Sidebar's own client-side fetch alone.
   initialSidebarProfile?: SidebarProfile | null;
+  // Fetched server-side in each of the three portal layouts (see
+  // lib/branding.ts's getEffectiveBranding) — null for the vast majority of
+  // users, whose view must stay pixel-identical to today. When present,
+  // `colors` is applied as inline CSS custom properties on this shell's own
+  // root element below, re-coloring every --copper*-driven button/badge/
+  // border/glow inside it at once without touching any individual
+  // component, and `logoUrl` is threaded down to Sidebar/PageHeader to swap
+  // just the logo image.
+  branding?: EffectiveBranding | null;
   children: React.ReactNode;
 }) {
   // Lives here (not inside Sidebar) because PageHeader's mobile menu button
@@ -72,7 +84,7 @@ export function AppShell({
 
   const mainContent = (
     <>
-      <PageHeader onOpenMenu={() => setMobileOpen(true)} />
+      <PageHeader onOpenMenu={() => setMobileOpen(true)} logoUrl={branding?.logoUrl ?? null} />
       <TopBarActions
         role={role}
         name={name}
@@ -92,7 +104,10 @@ export function AppShell({
   );
 
   const shell = (
-    <div className="flex min-h-screen flex-col bg-background lg:flex-row">
+    <div
+      className="flex min-h-screen flex-col bg-background lg:flex-row"
+      style={branding?.colors ? (brandingColorsToCssVars(branding.colors) as React.CSSProperties) : undefined}
+    >
       <NotificationToaster />
       <SoundEffects />
       <CommandPalette role={role} initialProfile={initialSidebarProfile} />
@@ -102,6 +117,7 @@ export function AppShell({
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         initialProfile={initialSidebarProfile}
+        logoUrl={branding?.logoUrl ?? null}
       />
       <main
         className={cn(

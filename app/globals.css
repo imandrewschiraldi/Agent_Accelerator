@@ -124,6 +124,14 @@
   --copper-dim-metal-hi: #ad8f78;
   --copper-dim-metal-dk: #432915;
 
+  /* .metal-copper-line's own gradient stops, broken out into variables
+     (same hex values as before — nothing changes here by default) solely so
+     a branded manager's accent color (see lib/branding.ts,
+     brandingColorsToCssVars) can override this line too, the same way it
+     already overrides every other --copper* token above. */
+  --copper-line-1: #3d1600;
+  --copper-line-2: #d9a478;
+  --copper-line-3: #a85a28;
 }
 
 /* Light mode — flips the same 7 base tokens every `bg-background`/
@@ -659,11 +667,11 @@ body {
 .metal-copper-line {
   background-image: linear-gradient(
     90deg,
-    #3d1600 0%,
-    #d9a478 25%,
-    #a85a28 50%,
-    #d9a478 75%,
-    #3d1600 100%
+    var(--copper-line-1) 0%,
+    var(--copper-line-2) 25%,
+    var(--copper-line-3) 50%,
+    var(--copper-line-2) 75%,
+    var(--copper-line-1) 100%
   );
 }
 
