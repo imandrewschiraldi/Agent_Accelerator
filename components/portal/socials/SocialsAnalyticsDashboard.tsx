@@ -4,8 +4,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Search, CalendarDays, Image as ImageIcon } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { cn } from "@/lib/cn";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { getSocialsAnalytics, getSocialsAnalyticsAll, type SocialsAnalytics, type SocialsPost } from "@/components/portal/socials/socialsMockData";
 
@@ -44,18 +42,9 @@ function PillButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
-        active
-          ? "border-white/30 bg-white/10 text-foreground"
-          : "border-border bg-surface2 text-muted hover:text-foreground",
-      )}
-    >
+    <span className={active ? "pill active" : "pill"} onClick={onClick} style={{ cursor: "pointer" }}>
       {children}
-    </button>
+    </span>
   );
 }
 
@@ -73,15 +62,11 @@ function StatCard({
   showDelta: boolean;
 }) {
   return (
-    <Card>
-      <p className="font-condensed text-[11px] font-bold tracking-[0.08em] text-muted uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold text-white">{value}</p>
-      {showDelta && (
-        <p className={cn("mt-1 text-xs font-semibold", deltaUp ? "text-emerald-400" : "text-red-400")}>
-          {deltaUp ? "↑" : "↓"} {deltaLabel}
-        </p>
-      )}
-    </Card>
+    <div className="stat-card">
+      <span className="stat-label">{label}</span>
+      <div className="stat-value">{value}</div>
+      {showDelta && <span className={deltaUp ? "delta up" : "delta down"}>{deltaUp ? "↑" : "↓"} {deltaLabel}</span>}
+    </div>
   );
 }
 
@@ -99,75 +84,95 @@ function StatTable({
   footnote: string;
 }) {
   return (
-    <Card>
-      <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">{title}</h3>
-      <p className="mb-3 text-xs text-muted">{subtitle}</p>
-      <table className="w-full text-sm">
+    <div className="card">
+      <h3 className="h2" style={{ fontSize: 15 }}>{title}</h3>
+      <p style={{ marginBottom: 12, fontSize: 12, color: "var(--sm-text-dim)" }}>{subtitle}</p>
+      <table className="t">
         <thead>
-          <tr className="text-left text-[11px] font-bold tracking-wide text-muted uppercase">
-            <th className="pb-2 font-bold">{columnLabel}</th>
-            <th className="pb-2 text-right font-bold">Views</th>
-            <th className="pb-2 text-right font-bold">Reach</th>
+          <tr>
+            <th scope="col">{columnLabel}</th>
+            <th scope="col" style={{ textAlign: "right" }}>Views</th>
+            <th scope="col" style={{ textAlign: "right" }}>Reach</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.label} className="border-t border-border">
-              <td className="py-2 font-semibold text-white">{row.label}</td>
-              <td className="py-2 text-right text-muted">{formatCompact(row.views)}</td>
-              <td className="py-2 text-right text-muted">{formatCompact(row.reach)}</td>
+            <tr key={row.label}>
+              <td style={{ fontWeight: 600 }}>{row.label}</td>
+              <td style={{ textAlign: "right", color: "var(--sm-text-dim)" }}>{formatCompact(row.views)}</td>
+              <td style={{ textAlign: "right", color: "var(--sm-text-dim)" }}>{formatCompact(row.reach)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-xs text-muted">{footnote}</p>
-    </Card>
+      <p style={{ marginTop: 12, fontSize: 12, color: "var(--sm-text-dim)" }}>{footnote}</p>
+    </div>
   );
 }
 
 function PostThumb({ brandColor }: { brandColor: string }) {
   return (
     <div
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white/70"
-      style={{ background: `linear-gradient(135deg, ${brandColor}55, ${brandColor}15)` }}
+      style={{
+        display: "flex",
+        height: 44,
+        width: 44,
+        flex: "none",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 8,
+        color: "rgba(255,255,255,0.7)",
+        background: `linear-gradient(135deg, ${brandColor}55, ${brandColor}15)`,
+      }}
     >
-      <ImageIcon className="h-4 w-4" />
+      <ImageIcon width={16} height={16} />
     </div>
   );
 }
 
 function PostList({ title, posts, brandColor }: { title: string; posts: SocialsPost[]; brandColor: string }) {
   return (
-    <Card>
-      <h3 className="font-condensed mb-3 text-sm font-extrabold uppercase tracking-wide text-white">{title}</h3>
+    <div className="card">
+      <h3 className="h2" style={{ fontSize: 15, marginBottom: 12 }}>{title}</h3>
       {posts.length === 0 ? (
-        <p className="text-sm text-muted">No posts match your search.</p>
+        <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>No posts match your search.</p>
       ) : (
-        <ul className="space-y-3">
+        <div>
           {posts.map((post) => (
-            <li key={post.id} className="flex items-start gap-3">
+            <div key={post.id} className="list-row" style={{ alignItems: "flex-start" }}>
               <PostThumb brandColor={brandColor} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                  <CalendarDays className="h-3 w-3" />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--sm-text-dim)" }}>
+                  <CalendarDays width={11} height={11} />
                   <span>
                     {post.publishedDate} · {post.publishedAgo}
                   </span>
                   {post.isTrial && (
-                    <span className="rounded bg-copper-gradient-12 px-1.5 py-0.5 text-[10px] font-bold text-white">Trial</span>
+                    <span className="pill" style={{ fontSize: 10, color: "var(--sm-copper)" }}>
+                      Trial
+                    </span>
                   )}
                 </div>
-                <p className="truncate text-sm text-white">{post.caption}</p>
-                <p className="text-xs text-muted">
+                <p
+                  style={{
+                    fontSize: 13,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {post.caption}
+                </p>
+                <p style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>
                   {formatCompact(post.views)} views
                   {post.engagementPct !== undefined ? ` · ${post.engagementPct}% eng.` : " · provisional"}
                 </p>
               </div>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -190,22 +195,22 @@ function TopPostsTable({
   platform: "all" | SocialsPlatformKey;
 }) {
   return (
-    <Card className="!p-0">
-      <table className="w-full text-sm">
+    <div className="card" style={{ padding: 0 }}>
+      <table className="t">
         <thead>
-          <tr className="divide-x divide-border border-b border-border bg-surface2 text-left text-[11px] font-bold tracking-[0.06em] text-muted uppercase">
-            <th className="px-4 py-2.5">Post</th>
-            <th className="px-4 py-2.5">Platform</th>
-            <th className="px-4 py-2.5">Posted</th>
-            <th className="px-4 py-2.5 text-right">Reach</th>
-            <th className="px-4 py-2.5 text-right">Likes</th>
-            <th className="px-4 py-2.5 text-right">Comments</th>
+          <tr>
+            <th scope="col" style={{ width: "40%" }}>Post</th>
+            <th scope="col" style={{ width: "12%" }}>Platform</th>
+            <th scope="col" style={{ width: "12%" }}>Posted</th>
+            <th scope="col" style={{ width: "12%", textAlign: "right" }}>Reach</th>
+            <th scope="col" style={{ width: "12%", textAlign: "right" }}>Likes</th>
+            <th scope="col" style={{ width: "12%", textAlign: "right" }}>Comments</th>
           </tr>
         </thead>
         <tbody>
           {posts.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-4 py-6 text-center text-sm text-muted">
+              <td colSpan={6} style={{ textAlign: "center", padding: "24px 0", color: "var(--sm-text-dim)" }}>
                 No posts match your search.
               </td>
             </tr>
@@ -216,31 +221,28 @@ function TopPostsTable({
               const Icon = meta?.icon;
               const { reach, likes, comments } = derivePostMetrics(post);
               return (
-                <tr key={post.id} className="divide-x divide-border border-b border-border last:border-b-0">
-                  <td className="max-w-0 px-4 py-2.5">
-                    <p className="truncate text-foreground">&ldquo;{post.caption}&rdquo;</p>
+                <tr key={post.id}>
+                  <td style={{ maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    &ldquo;{post.caption}&rdquo;
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td>
                     {Icon && meta && (
-                      <span
-                        className="flex h-5 w-5 items-center justify-center rounded-[6px] text-white"
-                        style={{ background: meta.brandColor }}
-                      >
-                        <Icon className="h-2.5 w-2.5" />
+                      <span className="plat-icon" style={{ background: meta.brandColor }}>
+                        <Icon width={11} height={11} />
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-muted">{post.publishedDate}</td>
-                  <td className="px-4 py-2.5 text-right text-muted">{formatCompact(reach)}</td>
-                  <td className="px-4 py-2.5 text-right text-muted">{likes.toLocaleString()}</td>
-                  <td className="px-4 py-2.5 text-right text-muted">{comments.toLocaleString()}</td>
+                  <td>{post.publishedDate}</td>
+                  <td style={{ textAlign: "right", color: "var(--sm-text-dim)" }}>{formatCompact(reach)}</td>
+                  <td style={{ textAlign: "right", color: "var(--sm-text-dim)" }}>{likes.toLocaleString()}</td>
+                  <td style={{ textAlign: "right", color: "var(--sm-text-dim)" }}>{comments.toLocaleString()}</td>
                 </tr>
               );
             })
           )}
         </tbody>
       </table>
-    </Card>
+    </div>
   );
 }
 
@@ -298,9 +300,9 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
   const topPost = data.topPosts[0];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <PillButton active={platform === "all"} onClick={() => router.push("/socials/platforms/all")}>
             All platforms
           </PillButton>
@@ -309,18 +311,15 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
             const Icon = meta.icon;
             return (
               <PillButton key={key} active={platform === key} onClick={() => router.push(`/socials/platforms/${key}`)}>
-                <span
-                  className="flex h-4 w-4 items-center justify-center rounded-[5px] text-white"
-                  style={{ background: meta.brandColor }}
-                >
-                  <Icon className="h-2.5 w-2.5" />
+                <span className="plat-icon" style={{ width: 16, height: 16, background: meta.brandColor, display: "inline-flex" }}>
+                  <Icon width={10} height={10} />
                 </span>
                 {meta.label}
               </PillButton>
             );
           })}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {RANGES.map((r) => (
             <PillButton key={r} active={range === r} onClick={() => setRange(r)}>
               {r.toUpperCase()}
@@ -329,30 +328,24 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex w-64 shrink-0 items-center gap-2 rounded-lg border border-border bg-input-bg px-3 py-1.5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search posts, captions, pages..."
-            className="w-full min-w-0 bg-transparent text-xs text-white outline-none placeholder:text-muted"
-          />
-          <kbd className="shrink-0 rounded border border-border px-1 py-0.5 text-[10px] text-muted">⌘K</kbd>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 18 }}>
+        <div className="thread-search" style={{ margin: 0, width: 260, flex: "none" }}>
+          <Search width={14} height={14} color="var(--sm-text-faint)" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts, captions, pages..." />
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-            <input type="checkbox" checked={vsPrevious} onChange={(e) => setVsPrevious(e.target.checked)} className="accent-copper" />
+        <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--sm-text-dim)" }}>
+            <input type="checkbox" checked={vsPrevious} onChange={(e) => setVsPrevious(e.target.checked)} />
             vs previous
           </label>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--green)]" />
+          <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--sm-text-dim)" }}>
+            <span style={{ height: 6, width: 6, borderRadius: 999, background: "var(--sm-green)", display: "inline-block" }} />
             Synced {data.syncedMinutesAgo}m ago · mock data
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid-4" style={{ marginBottom: 18 }}>
         <StatCard
           label="Reach"
           value={formatCompact(totalReach)}
@@ -383,21 +376,21 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         />
       </div>
 
-      <Card>
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">Reach over time</h3>
-          <div className="flex items-center gap-3.5 text-[11px] text-muted">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-[2px]" style={{ background: brandColor }} />
+      <div className="card" style={{ marginBottom: 18 }}>
+        <div className="card-head">
+          <h2 className="h2">Reach over time</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 11, color: "var(--sm-text-dim)" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 2, background: brandColor, display: "inline-block" }} />
               This period
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-[2px] bg-surface2" />
+            <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 2, background: "var(--sm-surface-hi)", display: "inline-block" }} />
               Prior period
             </span>
           </div>
         </div>
-        <div className="h-40">
+        <div style={{ height: 160 }}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <defs>
@@ -406,24 +399,18 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
                   <stop offset="100%" stopColor={brandColor} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="2 4" stroke="var(--color-border)" vertical={false} />
-              <XAxis dataKey="week" stroke="var(--color-muted)" fontSize={10} tickLine={false} axisLine={false} />
-              <YAxis stroke="var(--color-muted)" fontSize={10} tickLine={false} axisLine={false} width={40} tickFormatter={formatCompact} />
+              <CartesianGrid strokeDasharray="2 4" stroke="var(--sm-border)" vertical={false} />
+              <XAxis dataKey="week" stroke="var(--sm-text-faint)" fontSize={10} tickLine={false} axisLine={false} />
+              <YAxis stroke="var(--sm-text-faint)" fontSize={10} tickLine={false} axisLine={false} width={40} tickFormatter={formatCompact} />
               <Tooltip
                 cursor={{ stroke: brandColor, strokeWidth: 1 }}
-                contentStyle={{ background: "var(--color-surface2)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
+                contentStyle={{ background: "var(--sm-surface-hi)", border: "1px solid var(--sm-border)", borderRadius: 8, fontSize: 12 }}
                 formatter={(value: unknown, name: unknown): [string, string] => [
                   formatCompact(Number(value)),
                   name === "priorViews" ? "Prior period" : "This period",
                 ]}
               />
-              <Area
-                type="monotone"
-                dataKey="priorViews"
-                stroke="none"
-                fill="var(--color-surface2)"
-                fillOpacity={1}
-              />
+              <Area type="monotone" dataKey="priorViews" stroke="none" fill="var(--sm-surface-hi)" fillOpacity={1} />
               <Area
                 type="monotone"
                 dataKey="views"
@@ -436,18 +423,20 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-2 text-xs text-muted">
+        <p style={{ marginTop: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
           Each post&apos;s latest lifetime views, grouped by publish week. Recent weeks are still accumulating.
         </p>
-      </Card>
-
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-condensed text-lg font-bold text-white">Top posts</h2>
-        <span className="text-xs text-muted">Last {rangeDays} days</span>
       </div>
-      <TopPostsTable posts={filteredTop} platform={platform} />
 
-      <div className={cn("grid gap-5", data.byFormat.length > 0 && "md:grid-cols-2")}>
+      <div className="card-head">
+        <h2 className="h2">Top posts</h2>
+        <span style={{ fontSize: 12, color: "var(--sm-text-faint)" }}>Last {rangeDays} days</span>
+      </div>
+      <div style={{ marginTop: 14, marginBottom: 18 }}>
+        <TopPostsTable posts={filteredTop} platform={platform} />
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: 18 }}>
         <StatTable
           title="Views and reach by audience"
           subtitle={`${platformLabel} account totals for ${rangeStart} → ${rangeEnd}`}
@@ -466,46 +455,40 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
         )}
       </div>
 
-      <PostList title="Most recent" posts={filteredRecent} brandColor={brandColor} />
+      <div style={{ marginBottom: 18 }}>
+        <PostList title="Most recent" posts={filteredRecent} brandColor={brandColor} />
+      </div>
 
       {topPost && (
-        <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">
+        <div className="card">
+          <div className="card-head">
+            <h2 className="h2" style={{ fontSize: 15 }}>
               Comments — &ldquo;{topPost.caption}&rdquo;
-            </h3>
+            </h2>
             {(() => {
               const key = topPost.platform ?? (platform !== "all" ? platform : undefined);
               const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
               const Icon = meta?.icon;
               return Icon && meta ? (
-                <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] text-white"
-                  style={{ background: meta.brandColor }}
-                >
-                  <Icon className="h-2.5 w-2.5" />
+                <span className="plat-icon" style={{ background: meta.brandColor }}>
+                  <Icon width={11} height={11} />
                 </span>
               ) : null;
             })()}
           </div>
-          <ul className="space-y-3">
-            {MOCK_COMMENTS.map((c) => (
-              <li key={c.username} className="flex items-center gap-3">
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
-                  style={{ background: c.gradient }}
-                >
-                  {c.initials}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-white">{c.username}</p>
-                  <p className="truncate text-[12.5px] text-muted">{c.body}</p>
-                </div>
-                <span className="shrink-0 text-[11px] text-muted">{c.ago}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+          {MOCK_COMMENTS.map((c) => (
+            <div key={c.username} className="list-row">
+              <div className="avatar" style={{ width: 30, height: 30, fontSize: 11, background: c.gradient }}>
+                {c.initials}
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600 }}>{c.username}</div>
+                <div style={{ fontSize: 12.5, color: "var(--sm-text-dim)" }}>{c.body}</div>
+              </div>
+              <span style={{ fontSize: 11, color: "var(--sm-text-faint)" }}>{c.ago}</span>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

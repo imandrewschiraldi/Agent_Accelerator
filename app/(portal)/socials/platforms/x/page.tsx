@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsXPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Platforms" title="X (Twitter)" />
+      <SuiteHeading eyebrow="Grow" title="X (Twitter)" />
       <SocialsAnalyticsDashboard platform="x" />
     </div>
   );

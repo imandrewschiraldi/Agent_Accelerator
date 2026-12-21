@@ -420,14 +420,37 @@ export const SOCIALS_PLATFORM_META: Record<SocialsPlatformKey, { label: string; 
   tiktok: { label: "TikTok", icon: SiTiktok, brandColor: "#FE2C55" },
 };
 
+// Grouped as "Overview" / "Create" / "Grow", per the reference mockup's
+// own sidebar (Main.dc.html et al) — not this app's earlier "Content"/
+// "Platforms" grouping. The per-platform pages still exist (the mockup's
+// own Analytics page switches platform via in-page pills, already real
+// links to /socials/platforms/<key> — see SocialsAnalyticsDashboard),
+// they just aren't each their own sidebar entry any more; one "Analytics"
+// link covers all of them, same as the mockup's single "Analytics" item.
 export const SOCIALS_NAV_ITEMS: NavItem[] = [
+  {
+    href: "/socials",
+    label: "Dashboard",
+    icon: Home,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Overview",
+  },
+  {
+    href: "/socials/clips",
+    label: "AI Clips Studio",
+    icon: Scissors,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Create",
+  },
   {
     href: "/socials/composer",
     label: "Composer",
     icon: CalendarClock,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
-    groupLabel: "Content",
+    groupLabel: "Create",
   },
   {
     href: "/socials/calendar",
@@ -435,15 +458,7 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     icon: CalendarDays,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
-    groupLabel: "Content",
-  },
-  {
-    href: "/socials/clips",
-    label: "Clips",
-    icon: Scissors,
-    roles: ["ADMIN", "MANAGER", "AGENT"],
-    section: "socials",
-    groupLabel: "Content",
+    groupLabel: "Create",
   },
   {
     href: "/socials/quote-bank",
@@ -451,32 +466,23 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     icon: BookText,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
-    groupLabel: "Content",
+    groupLabel: "Create",
   },
   {
     href: "/socials/platforms/all",
-    label: "All Platforms",
+    label: "Analytics",
     icon: Layers,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
-    groupLabel: "Platforms",
+    groupLabel: "Grow",
   },
-  ...SOCIALS_PLATFORM_KEYS.map(
-    (key): NavItem => ({
-      href: `/socials/platforms/${key}`,
-      label: SOCIALS_PLATFORM_META[key].label,
-      icon: SOCIALS_PLATFORM_META[key].icon,
-      roles: ["ADMIN", "MANAGER", "AGENT"],
-      section: "socials",
-      groupLabel: "Platforms",
-    }),
-  ),
   {
     href: "/socials/connections",
-    label: "Connections",
+    label: "Accounts",
     icon: Link2,
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
+    groupLabel: "Grow",
   },
 ];
 
@@ -982,7 +988,7 @@ type SuiteMode = "home" | "outbound" | "socials";
 const SUITE_ROUTES: Record<SuiteMode, string> = {
   home: "/overview",
   outbound: "/outbound/overview",
-  socials: "/socials/platforms/all",
+  socials: "/socials",
 };
 
 // Swaps the entire nav list below it between the normal app, the Outbound

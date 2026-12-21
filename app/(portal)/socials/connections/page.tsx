@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function SocialsConnectionsPage() {
   return (
     <div>
-      <SuiteHeading eyebrow="Socials" title="Connections" />
+      <SuiteHeading eyebrow="Grow" title="Accounts" />
       <Suspense>
         <SocialsConnections />
       </Suspense>
