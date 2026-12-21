@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Trash2, Upload } from "lucide-react";
+import { Loader2, Play, Trash2, Upload } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 import { uploadTrainingVideo } from "@/lib/clientVideoUpload";
 
 type ClipRow = {
@@ -23,6 +24,12 @@ const STATUS_LABEL: Record<string, string> = {
   COMPLETED: "Ready",
   FAILED: "Failed",
 };
+
+function statusBadgeClass(status: string) {
+  if (status === "COMPLETED") return "border-emerald-500/40 text-emerald-300";
+  if (status === "FAILED") return "border-red-500/40 text-red-300";
+  return "border-border text-muted";
+}
 
 export function SocialsClips() {
   const [clips, setClips] = useState<ClipRow[] | null>(null);
@@ -118,9 +125,22 @@ export function SocialsClips() {
           <ul className="space-y-3">
             {clips.map((clip) => (
               <li key={clip.id} className="flex items-center gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <div
+                  className="flex aspect-video w-24 shrink-0 items-center justify-center rounded-[10px] border border-border"
+                  style={{ background: "linear-gradient(160deg, #282828, #151515)" }}
+                >
+                  <Play className="h-4 w-4 text-muted" />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-white">{clip.title}</p>
-                  <p className="text-xs text-muted">{STATUS_LABEL[clip.status] ?? clip.status}</p>
+                  <span
+                    className={cn(
+                      "mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
+                      statusBadgeClass(clip.status),
+                    )}
+                  >
+                    {STATUS_LABEL[clip.status] ?? clip.status}
+                  </span>
                 </div>
                 <Button variant="ghost" onClick={() => removeClip(clip.id)} className="shrink-0">
                   <Trash2 className="h-3.5 w-3.5" />

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input, Select } from "@/components/ui/Input";
+import { cn } from "@/lib/cn";
 
 const TEXTAREA_CLASS =
   "w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none";
@@ -34,6 +34,12 @@ type ContactList = { id: string; name: string; _count: { contacts: number } };
 
 function emptyStep(): Step {
   return { dayOffset: 0, phonePriority: 1, messageTemplate: "", variants: [], useAi: false };
+}
+
+function statusBadgeClass(status: Campaign["status"]) {
+  if (status === "RUNNING") return "border-emerald-500/40 text-emerald-300";
+  if (status === "DRAFT") return "border-copper-dim-gradient text-copper";
+  return "border-border text-muted";
 }
 
 function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
@@ -363,37 +369,54 @@ export function OutboundCampaigns() {
         <Button onClick={() => setBuilderOpen(true)}>New Campaign</Button>
       </div>
 
-      <div className="space-y-3">
-        {campaigns.length === 0 && <p className="text-sm text-muted">No campaigns yet.</p>}
+      {campaigns.length === 0 && <p className="text-sm text-muted">No campaigns yet.</p>}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {campaigns.map((c) => (
-          <Card key={c.id}>
-            <CardHeader>
-              <CardTitle>
-                {c.name}
-                {c.isMain && (
-                  <span className="ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold text-muted">MAIN</span>
-                )}
-              </CardTitle>
-              <span className="text-xs font-bold tracking-[0.06em] text-muted uppercase">{c.status}</span>
-            </CardHeader>
-            <div className="flex items-center justify-between text-sm text-muted">
-              <span>
-                {c.sourceType === "LIVE_SHEET" ? "Live Sheet" : (c.list?.name ?? "List")} · {c._count.enrollments}{" "}
-                enrolled · {c.steps.length} step{c.steps.length === 1 ? "" : "s"}
-              </span>
-              <div className="flex gap-2">
-                {c.status !== "RUNNING" ? (
-                  <Button variant="secondary" onClick={() => setStartTarget(c)}>
-                    Start
-                  </Button>
-                ) : (
-                  <Button variant="ghost" onClick={() => pause(c.id)}>
-                    Pause
-                  </Button>
-                )}
-              </div>
+          <div key={c.id} className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface2 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[14.5px] font-bold text-white">{c.name}</span>
+              {c.isMain && (
+                <span className="shrink-0 rounded-full border border-white/30 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-foreground">
+                  MAIN
+                </span>
+              )}
             </div>
-          </Card>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted">
+                {c.sourceType === "LIVE_SHEET" ? "Live Sheet" : `List · ${c.list?.name ?? "List"}`}
+              </span>
+              <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusBadgeClass(c.status))}>
+                {c.status}
+              </span>
+            </div>
+            <div className="flex gap-4 text-xs text-muted">
+              <span>
+                <strong className="font-semibold text-foreground">
+                  {c._count.enrollments > 0 ? c._count.enrollments.toLocaleString() : "—"}
+                </strong>{" "}
+                enrolled
+              </span>
+              <span>
+                <strong className="font-semibold text-foreground">{c.steps.length}</strong> step
+                {c.steps.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <div>
+              {c.status === "RUNNING" ? (
+                <Button variant="ghost" onClick={() => pause(c.id)}>
+                  Pause
+                </Button>
+              ) : c.status === "DONE" ? (
+                <Button variant="ghost" disabled>
+                  Completed
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={() => setStartTarget(c)}>
+                  Start
+                </Button>
+              )}
+            </div>
+          </div>
         ))}
       </div>
 

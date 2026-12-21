@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Input, Select } from "@/components/ui/Input";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { cn } from "@/lib/cn";
 
 type ContactPhone = { id: string; phoneE164: string; priority: number; status: string };
 type Contact = {
@@ -26,6 +28,15 @@ type Contact = {
 };
 
 const SENTIMENTS = ["NEW", "POSITIVE", "INTERESTED", "NEUTRAL", "NEGATIVE", "BOOKED"];
+
+function sentimentBadgeClass(sentiment: string) {
+  if (sentiment === "INTERESTED" || sentiment === "POSITIVE") {
+    return "border-emerald-500/40 text-emerald-300";
+  }
+  if (sentiment === "BOOKED") return "border-copper-dim-gradient text-copper";
+  if (sentiment === "NEGATIVE") return "border-red-500/40 text-red-300";
+  return "border-border text-muted";
+}
 const EDITABLE_FIELDS: (keyof Contact)[] = [
   "firstName",
   "lastName",
@@ -93,30 +104,54 @@ export function OutboundLeadsGrid() {
   const pageSize = 50;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = Math.min(page * pageSize, total);
+
   return (
     <div>
-      <form onSubmit={onSearch} className="mb-4 flex flex-wrap items-center gap-3">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search name, email, or phone…"
-          className="max-w-xs"
-        />
-        <Select
-          value={sentiment}
-          onChange={(e) => {
-            setSentiment(e.target.value);
+      <form onSubmit={onSearch} className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="flex max-w-xs min-w-[220px] flex-1 items-center gap-2 rounded-[11px] border border-border bg-surface2 px-3 py-2">
+          <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name or phone..."
+            className="w-full bg-transparent text-[13px] text-foreground placeholder:text-muted focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setSentiment("");
             setPage(1);
           }}
-          className="max-w-[160px]"
+          className={cn(
+            "rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+            sentiment === ""
+              ? "border-white/30 bg-white/10 text-foreground"
+              : "border-border bg-surface2 text-muted hover:text-foreground",
+          )}
         >
-          <option value="">All sentiments</option>
-          {SENTIMENTS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
+          All sentiment
+        </button>
+        {SENTIMENTS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => {
+              setSentiment(s);
+              setPage(1);
+            }}
+            className={cn(
+              "rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+              sentiment === s
+                ? cn(sentimentBadgeClass(s), "bg-white/5")
+                : "border-border bg-surface2 text-muted hover:text-foreground",
+            )}
+          >
+            {s.charAt(0) + s.slice(1).toLowerCase()}
+          </button>
+        ))}
         <Button type="submit" variant="secondary">
           Search
         </Button>
@@ -125,7 +160,7 @@ export function OutboundLeadsGrid() {
       <div className="overflow-x-auto rounded-[10px] border-[1.5px] border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border bg-surface2 text-left text-[11px] font-bold tracking-[0.06em] text-muted uppercase">
+            <tr className="divide-x divide-border border-b border-border bg-surface2 text-left text-[11px] font-bold tracking-[0.06em] text-muted uppercase">
               <th className="px-4 py-2.5">Name</th>
               <th className="px-4 py-2.5">Phone</th>
               <th className="px-4 py-2.5">State</th>
@@ -140,14 +175,23 @@ export function OutboundLeadsGrid() {
               <tr
                 key={c.id}
                 onClick={() => setEditing(c)}
-                className="cursor-pointer border-b border-border bg-surface transition-colors hover:bg-surface2"
+                className="cursor-pointer divide-x divide-border border-b border-border bg-surface transition-colors hover:bg-surface2"
               >
                 <td className="px-4 py-2.5 font-semibold text-white">
                   {c.firstName} {c.lastName}
                 </td>
                 <td className="px-4 py-2.5 text-muted">{c.phones[0]?.phoneE164 ?? "—"}</td>
                 <td className="px-4 py-2.5 text-muted">{c.state ?? "—"}</td>
-                <td className="px-4 py-2.5 text-muted">{c.sentimentTag}</td>
+                <td className="px-4 py-2.5">
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
+                      sentimentBadgeClass(c.sentimentTag),
+                    )}
+                  >
+                    {c.sentimentTag}
+                  </span>
+                </td>
                 <td className="px-4 py-2.5 text-muted">{c.textingStatus}</td>
                 <td className="px-4 py-2.5 text-muted">{c.list?.name ?? "Live Sheet"}</td>
                 <td className="px-4 py-2.5 text-muted">{new Date(c.createdAt).toLocaleDateString()}</td>
@@ -164,15 +208,14 @@ export function OutboundLeadsGrid() {
         </table>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-muted">
-        <span>{total} total</span>
+      <div className="mt-3.5 flex items-center justify-between">
+        <span className="text-xs text-muted">
+          Showing {rangeStart}–{rangeEnd} of {total.toLocaleString()}
+        </span>
         <div className="flex items-center gap-2">
           <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Prev
+            Previous
           </Button>
-          <span>
-            Page {page} / {totalPages}
-          </span>
           <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
             Next
           </Button>
