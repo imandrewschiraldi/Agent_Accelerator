@@ -98,7 +98,20 @@ export type BrandingColors = {
   copperLine1: string;
   copperLine2: string;
   copperLine3: string;
+  // Degrees to rotate the ORIGINAL copper-gradient heading PNGs
+  // (public/headings/*.png) by, via CSS `filter: hue-rotate()`, so a
+  // branded manager's page-title wordmarks shift to their accent hue
+  // without replacing the images themselves — same hand-picked PNGs,
+  // same bevel/shading baked into their pixels, just hue-shifted. 0 for
+  // the unbranded case (see BASE_COPPER_HEX below), so an unbranded
+  // viewer's images are untouched pixel-for-pixel.
+  headingHueRotate: number;
 };
+
+// The exact hex the heading PNGs were originally sampled from (see
+// PageHeading.tsx) — the zero point every hue-rotate below is measured
+// against, so passing this hex back in yields headingHueRotate: 0.
+const BASE_COPPER_HEX = "#c66d35";
 
 /** Derives the full copper/metal/gradient-line token palette (see
  *  globals.css's --copper* variables) from a single admin-picked accent
@@ -107,6 +120,8 @@ export function deriveBrandingColors(accentHex: string): BrandingColors | null {
   const rgb = hexToRgb(accentHex);
   if (!rgb) return null;
   const hsl = rgbToHsl(rgb);
+  const baseRgb = hexToRgb(BASE_COPPER_HEX)!;
+  const baseHsl = rgbToHsl(baseRgb);
 
   return {
     copper: rgbToHex(rgb),
@@ -120,6 +135,7 @@ export function deriveBrandingColors(accentHex: string): BrandingColors | null {
     copperLine1: rgbToHex(shift(hsl, OFFSETS.line1)),
     copperLine2: rgbToHex(shift(hsl, OFFSETS.line2)),
     copperLine3: rgbToHex(shift(hsl, OFFSETS.line3)),
+    headingHueRotate: hsl.h - baseHsl.h,
   };
 }
 
@@ -141,6 +157,7 @@ export function brandingColorsToCssVars(colors: BrandingColors): Record<string, 
     "--copper-line-1": colors.copperLine1,
     "--copper-line-2": colors.copperLine2,
     "--copper-line-3": colors.copperLine3,
+    "--heading-hue-rotate": `${colors.headingHueRotate}deg`,
   };
 }
 

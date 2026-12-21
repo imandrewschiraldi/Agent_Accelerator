@@ -30,6 +30,16 @@
      lighter step on top of it. A dedicated token (not --background itself)
      since green/light mode want their own jump here, not this value. */
   --overlay-card-surface: #0a0a0a;
+  /* Translucent twin of the overlay card above, paired with a backdrop blur
+     (AppShell.tsx) so the page-glow radial gradients below read through the
+     card instead of being hidden behind a flat fill. Light/green themes
+     keep the solid --overlay-card-surface (no glow behind them to show). */
+  --overlay-card-surface-glass: rgba(10, 10, 10, 0.82);
+  /* The copper haze behind the overlay card — radial glows in the same
+     --copper family as the brand accent, not a new color. Light/green set
+     this to `none` below: it was tuned against near-black. */
+  --page-glow: radial-gradient(900px 500px at 85% -10%, rgba(198, 109, 53, 0.14), transparent 60%),
+    radial-gradient(700px 480px at 100% 30%, rgba(198, 109, 53, 0.08), transparent 60%);
   /* Bumped from 0.08 — at that strength, card outlines and dividers barely
      registered against the near-black background and the whole page read
      as flat rather than separated into distinct panels. */
@@ -168,6 +178,8 @@
      already a visible step down from pure white, so the beta overlay
      card reuses it as-is. */
   --overlay-card-surface: #e3e3e1;
+  --overlay-card-surface-glass: var(--overlay-card-surface);
+  --page-glow: none;
 }
 
 /* Green mode — a third, dark-family theme: same structure as the default
@@ -201,6 +213,8 @@
      one card — same ~30-point per-channel lift dark mode's --surface
      already gets over its own pure-black --background. */
   --overlay-card-surface: #3d5c4a;
+  --overlay-card-surface-glass: var(--overlay-card-surface);
+  --page-glow: none;
 }
 
 /* The F90 S.O.P. page's "New Page Layout" beta overlay card always reads
