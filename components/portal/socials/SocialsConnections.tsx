@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Loader2, X } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 
 type SocialAccountRow = {
@@ -57,74 +54,101 @@ export function SocialsConnections() {
   }
 
   return (
-    <div className="space-y-5">
+    <div>
       {connectedSlug && !errorMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--green)]/40 bg-[var(--green)]/10 px-4 py-2.5 text-sm text-[var(--green)]">
-          <Check className="h-4 w-4 shrink-0" />
+        <div
+          className="pill"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            color: "#8ef0c8",
+            borderColor: "rgba(52,211,153,0.4)",
+            marginBottom: 18,
+            width: "fit-content",
+          }}
+        >
+          <Check width={14} height={14} />
           Connected successfully.
         </div>
       )}
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-600/40 bg-red-600/10 px-4 py-2.5 text-sm text-red-400">
-          <X className="h-4 w-4 shrink-0" />
+        <div
+          className="pill"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            color: "#f5a3a3",
+            borderColor: "rgba(248,113,113,0.4)",
+            marginBottom: 18,
+            width: "fit-content",
+          }}
+        >
+          <X width={14} height={14} />
           {errorMessage}
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid-2">
         {SOCIALS_PLATFORM_KEYS.map((key) => {
           const meta = SOCIALS_PLATFORM_META[key];
           const Icon = meta.icon;
           const account = accounts?.find((a) => a.platform === PLATFORM_ENUM[key]);
 
           return (
-            <Card key={key} className="flex items-center gap-4">
+            <div key={key} className="card" style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white"
-                style={{ background: `linear-gradient(135deg, ${meta.brandColor}55, ${meta.brandColor}15)` }}
+                style={{
+                  display: "flex",
+                  height: 40,
+                  width: 40,
+                  flex: "none",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: 10,
+                  color: "#fff",
+                  background: `linear-gradient(135deg, ${meta.brandColor}55, ${meta.brandColor}15)`,
+                }}
               >
-                <Icon className="h-5 w-5" />
+                <Icon width={18} height={18} />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-condensed text-sm font-extrabold uppercase tracking-wide text-white">{meta.label}</p>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <p style={{ fontWeight: 700, fontSize: 13.5 }}>{meta.label}</p>
                 {accounts === null ? (
-                  <p className="flex items-center gap-1.5 text-xs text-muted">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Checking connection…
+                  <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--sm-text-dim)" }}>
+                    <Loader2 width={12} height={12} className="animate-spin" /> Checking connection…
                   </p>
                 ) : account ? (
-                  <p className="truncate text-xs text-muted">
-                    Connected as <span className="text-white">{account.displayName}</span>
+                  <p style={{ fontSize: 12, color: "var(--sm-text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    Connected as <span style={{ color: "var(--sm-text)" }}>{account.displayName}</span>
                     {account.status === "NEEDS_REAUTH" && (
-                      <span className="ml-1.5 rounded bg-copper-gradient-12 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="pill" style={{ marginLeft: 6, fontSize: 10, color: "var(--sm-orange)" }}>
                         Needs re-auth
                       </span>
                     )}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted">Not connected</p>
+                  <p style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>Not connected</p>
                 )}
               </div>
               {accounts !== null &&
                 (account ? (
-                  <Button
-                    variant="ghost"
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
                     onClick={() => disconnect(account.id)}
                     disabled={disconnecting === account.id}
-                    className="shrink-0"
+                    style={{ flex: "none" }}
                   >
-                    {disconnecting === account.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Disconnect"}
-                  </Button>
+                    {disconnecting === account.id ? <Loader2 width={14} height={14} className="animate-spin" /> : "Disconnect"}
+                  </button>
                 ) : (
-                  <a
-                    href={`/api/socials/oauth/${key}/start`}
-                    className={cn(
-                      "font-condensed btn-metal-copper inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-4 py-2 text-[13px] font-bold tracking-[0.08em] uppercase transition-colors",
-                    )}
-                  >
+                  <a href={`/api/socials/oauth/${key}/start`} className="btn btn-primary btn-sm" style={{ flex: "none" }}>
                     Connect
                   </a>
                 ))}
-            </Card>
+            </div>
           );
         })}
       </div>

@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/Input";
 import { MAPPABLE_FIELDS, type MappableField } from "@/lib/outbound/contactIngest";
-
-const TEXTAREA_CLASS =
-  "w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none";
 
 type Settings = {
   sendblueNumber: string | null;
@@ -30,6 +24,21 @@ function defaultSettings(): Settings {
     sheetTab: null,
     columnMap: {},
   };
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <label style={{ display: "block", fontSize: 12.5, color: "var(--sm-text-dim)" }}>
+      {label}
+      <div style={{ marginTop: 6 }}>{children}</div>
+    </label>
+  );
 }
 
 function SendblueSection() {
@@ -68,41 +77,44 @@ function SendblueSection() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sendblue</CardTitle>
-        {configured && <span className="text-xs font-bold text-green">Configured ✓</span>}
-      </CardHeader>
-      <div className="space-y-3">
-        <label className="block text-xs text-muted">
-          Your Sendblue number (E.164, e.g. +15551234567)
-          <Input className="mt-1" value={number} onChange={(e) => setNumber(e.target.value)} />
-        </label>
-        <label className="block text-xs text-muted">
-          API Key
-          <Input
-            className="mt-1"
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">Sendblue</h2>
+        {configured && (
+          <span className="pill" style={{ color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" }}>
+            Configured
+          </span>
+        )}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <Field label="Your Sendblue number (E.164, e.g. +15551234567)">
+          <input className="field-sm" style={{ width: "100%" }} value={number} onChange={(e) => setNumber(e.target.value)} />
+        </Field>
+        <Field label="API Key">
+          <input
+            className="field-sm"
+            style={{ width: "100%" }}
             type="password"
             placeholder={configured ? "••••••••" : ""}
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
           />
-        </label>
-        <label className="block text-xs text-muted">
-          API Secret
-          <Input
-            className="mt-1"
+        </Field>
+        <Field label="API Secret">
+          <input
+            className="field-sm"
+            style={{ width: "100%" }}
             type="password"
             placeholder={configured ? "••••••••" : ""}
             value={apiSecret}
             onChange={(e) => setApiSecret(e.target.value)}
           />
-        </label>
-        <Button onClick={save} disabled={saving}>
+        </Field>
+        <button type="button" className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save"}
-        </Button>
+        </button>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -125,17 +137,18 @@ function WebhookUrlSection() {
   }, []);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Inbound Webhook</CardTitle>
-      </CardHeader>
-      <p className="mb-3 text-sm text-muted">
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">Inbound Webhook</h2>
+      </div>
+      <p style={{ marginBottom: 12, fontSize: 13, color: "var(--sm-text-dim)" }}>
         Paste this URL into Sendblue&apos;s webhook settings so replies and delivery updates reach this app.
       </p>
-      <div className="flex gap-2">
-        <Input readOnly value={url} className="font-mono text-xs" />
-        <Button
-          variant="secondary"
+      <div style={{ display: "flex", gap: 8 }}>
+        <input readOnly value={url} className="field-sm" style={{ flex: 1, fontFamily: "monospace", fontSize: 12 }} />
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
           onClick={() => {
             navigator.clipboard.writeText(url);
             setCopied(true);
@@ -143,9 +156,9 @@ function WebhookUrlSection() {
           }}
         >
           {copied ? "Copied" : "Copy"}
-        </Button>
+        </button>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -155,31 +168,29 @@ function SendingLimitsSection({ settings, onSave }: { settings: Settings; onSave
   const [maxSec, setMaxSec] = useState(settings.sendIntervalMaxSec);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sending Limits</CardTitle>
-      </CardHeader>
-      <div className="grid grid-cols-3 gap-3">
-        <label className="block text-xs text-muted">
-          Daily send cap
-          <Input className="mt-1" type="number" value={cap} onChange={(e) => setCap(Number(e.target.value))} />
-        </label>
-        <label className="block text-xs text-muted">
-          Min seconds between sends
-          <Input className="mt-1" type="number" value={minSec} onChange={(e) => setMinSec(Number(e.target.value))} />
-        </label>
-        <label className="block text-xs text-muted">
-          Max seconds between sends
-          <Input className="mt-1" type="number" value={maxSec} onChange={(e) => setMaxSec(Number(e.target.value))} />
-        </label>
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">Sending Limits</h2>
       </div>
-      <Button
-        className="mt-3"
+      <div className="grid-3" style={{ marginBottom: 14 }}>
+        <Field label="Daily send cap">
+          <input className="field-sm" style={{ width: "100%" }} type="number" value={cap} onChange={(e) => setCap(Number(e.target.value))} />
+        </Field>
+        <Field label="Min seconds between sends">
+          <input className="field-sm" style={{ width: "100%" }} type="number" value={minSec} onChange={(e) => setMinSec(Number(e.target.value))} />
+        </Field>
+        <Field label="Max seconds between sends">
+          <input className="field-sm" style={{ width: "100%" }} type="number" value={maxSec} onChange={(e) => setMaxSec(Number(e.target.value))} />
+        </Field>
+      </div>
+      <button
+        type="button"
+        className="btn btn-primary"
         onClick={() => onSave({ dailySendCap: cap, sendIntervalMinSec: minSec, sendIntervalMaxSec: maxSec })}
       >
         Save
-      </Button>
-    </Card>
+      </button>
+    </div>
   );
 }
 
@@ -231,35 +242,36 @@ function GoogleSheetSection({ settings, onSave }: { settings: Settings; onSave: 
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Google Sheet (Live)</CardTitle>
-      </CardHeader>
-      <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs text-muted">
-            Sheet ID
-            <Input className="mt-1" value={sheetId} onChange={(e) => setSheetId(e.target.value)} />
-          </label>
-          <label className="block text-xs text-muted">
-            Tab name
-            <Input className="mt-1" value={sheetTab} onChange={(e) => setSheetTab(e.target.value)} />
-          </label>
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">Google Sheet (Live)</h2>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="grid-2">
+          <Field label="Sheet ID">
+            <input className="field-sm" style={{ width: "100%" }} value={sheetId} onChange={(e) => setSheetId(e.target.value)} />
+          </Field>
+          <Field label="Tab name">
+            <input className="field-sm" style={{ width: "100%" }} value={sheetTab} onChange={(e) => setSheetTab(e.target.value)} />
+          </Field>
         </div>
-        <Button variant="secondary" onClick={preview} disabled={busy || !sheetId || !sheetTab}>
+        <button type="button" className="btn btn-outline btn-sm" style={{ alignSelf: "flex-start" }} onClick={preview} disabled={busy || !sheetId || !sheetTab}>
           Preview Columns
-        </Button>
-        {error && <p className="text-sm text-red-light">{error}</p>}
+        </button>
+        {error && <p style={{ fontSize: 13, color: "var(--sm-red)" }}>{error}</p>}
 
         {headers && (
-          <div className="rounded-lg border border-border p-3">
-            <p className="mb-2 text-xs font-bold tracking-[0.06em] text-muted uppercase">Map each column</p>
-            <div className="grid grid-cols-2 gap-2">
+          <div style={{ border: "1px solid var(--sm-border)", borderRadius: 12, padding: 14 }}>
+            <p style={{ marginBottom: 10, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--sm-text-faint)", textTransform: "uppercase" }}>
+              Map each column
+            </p>
+            <div className="grid-2" style={{ gap: 8 }}>
               {headers.map((h) => (
-                <label key={h} className="flex items-center justify-between gap-2 text-xs text-muted">
-                  <span className="truncate">{h}</span>
-                  <Select
-                    className="w-40 py-1"
+                <label key={h} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h}</span>
+                  <select
+                    className="field-sm"
+                    style={{ width: 160, height: 30 }}
                     value={columnMap[h] ?? ""}
                     onChange={(e) => setColumnMap({ ...columnMap, [h]: e.target.value })}
                   >
@@ -269,21 +281,21 @@ function GoogleSheetSection({ settings, onSave }: { settings: Settings; onSave: 
                         {f}
                       </option>
                     ))}
-                  </Select>
+                  </select>
                 </label>
               ))}
             </div>
           </div>
         )}
 
-        <div className="flex items-center gap-3">
-          <Button onClick={saveAndSync} disabled={busy}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button type="button" className="btn btn-primary" onClick={saveAndSync} disabled={busy}>
             Save &amp; Sync Now
-          </Button>
-          {syncMessage && <span className="text-xs text-muted">{syncMessage}</span>}
+          </button>
+          {syncMessage && <span style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>{syncMessage}</span>}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -304,25 +316,39 @@ function GoogleServiceAccountSection() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Google Service Account (Admin)</CardTitle>
-        {saved && <span className="text-xs font-bold text-green">Saved ✓</span>}
-      </CardHeader>
-      <p className="mb-2 text-sm text-muted">
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">Google Service Account (Admin)</h2>
+        {saved && (
+          <span className="pill" style={{ color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" }}>
+            Saved
+          </span>
+        )}
+      </div>
+      <p style={{ marginBottom: 10, fontSize: 13, color: "var(--sm-text-dim)" }}>
         Shared across every agent&apos;s Google Sheet — paste the service account&apos;s JSON key here once.
       </p>
       <textarea
         rows={4}
-        className={TEXTAREA_CLASS}
         placeholder='{"client_email": "...", "private_key": "..."}'
         value={json}
         onChange={(e) => setJson(e.target.value)}
+        style={{
+          width: "100%",
+          background: "var(--sm-surface-hi)",
+          border: "1px solid var(--sm-border)",
+          borderRadius: 10,
+          padding: "8px 11px",
+          color: "var(--sm-text)",
+          fontFamily: "var(--sm-font-body)",
+          fontSize: 13,
+          resize: "vertical",
+        }}
       />
-      <Button className="mt-3" onClick={save} disabled={saving || !json.trim()}>
+      <button type="button" className="btn btn-primary" style={{ marginTop: 10 }} onClick={save} disabled={saving || !json.trim()}>
         Save
-      </Button>
-    </Card>
+      </button>
+    </div>
   );
 }
 
@@ -386,23 +412,26 @@ function ImportSection() {
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>Upload a CSV</CardTitle>
-        </CardHeader>
-        <div className="space-y-3">
-          <Input placeholder="List name" value={listName} onChange={(e) => setListName(e.target.value)} />
-          <input type="file" accept=".csv" onChange={onCsvFile} className="text-sm text-muted" />
+    <div className="grid-2">
+      <div className="card">
+        <div className="card-head">
+          <h2 className="h2">Upload a CSV</h2>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <input className="field-sm" style={{ width: "100%" }} placeholder="List name" value={listName} onChange={(e) => setListName(e.target.value)} />
+          <input type="file" accept=".csv" onChange={onCsvFile} style={{ fontSize: 13, color: "var(--sm-text-dim)" }} />
           {csvHeaders.length > 0 && (
-            <div className="rounded-lg border border-border p-3">
-              <p className="mb-2 text-xs font-bold tracking-[0.06em] text-muted uppercase">Map each column</p>
-              <div className="space-y-1.5">
+            <div style={{ border: "1px solid var(--sm-border)", borderRadius: 12, padding: 14 }}>
+              <p style={{ marginBottom: 10, fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--sm-text-faint)", textTransform: "uppercase" }}>
+                Map each column
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {csvHeaders.map((h) => (
-                  <label key={h} className="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span className="truncate">{h}</span>
-                    <Select
-                      className="w-40 py-1"
+                  <label key={h} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h}</span>
+                    <select
+                      className="field-sm"
+                      style={{ width: 160, height: 30 }}
                       value={csvColumnMap[h] ?? ""}
                       onChange={(e) => setCsvColumnMap({ ...csvColumnMap, [h]: e.target.value })}
                     >
@@ -412,62 +441,68 @@ function ImportSection() {
                           {f}
                         </option>
                       ))}
-                    </Select>
+                    </select>
                   </label>
                 ))}
               </div>
             </div>
           )}
-          <Button onClick={createCsvList} disabled={!csvText || !listName.trim()}>
+          <button type="button" className="btn btn-primary" style={{ alignSelf: "flex-start" }} onClick={createCsvList} disabled={!csvText || !listName.trim()}>
             Create List
-          </Button>
-          {csvResult && <p className="text-xs text-muted">{csvResult}</p>}
+          </button>
+          {csvResult && <p style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>{csvResult}</p>}
         </div>
-      </Card>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Import Existing CRM Leads</CardTitle>
-        </CardHeader>
-        <div className="space-y-3">
-          <div className="flex gap-2">
-            <Input
+      <div className="card">
+        <div className="card-head">
+          <h2 className="h2">Import Existing CRM Leads</h2>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              className="field-sm"
+              style={{ flex: 1 }}
               placeholder="Search leads by name or phone…"
               value={leadQuery}
               onChange={(e) => setLeadQuery(e.target.value)}
             />
-            <Button variant="secondary" onClick={searchLeads}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={searchLeads}>
               Search
-            </Button>
+            </button>
           </div>
           {leads.length > 0 && (
-            <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+            <div style={{ maxHeight: 190, overflowY: "auto", border: "1px solid var(--sm-border)", borderRadius: 10, padding: 10 }}>
               {leads.map((l) => (
-                <li key={l.id}>
-                  <label className="flex items-center gap-2 text-sm text-foreground">
-                    <input
-                      type="checkbox"
-                      checked={selectedLeadIds.has(l.id)}
-                      onChange={(e) => {
-                        const next = new Set(selectedLeadIds);
-                        if (e.target.checked) next.add(l.id);
-                        else next.delete(l.id);
-                        setSelectedLeadIds(next);
-                      }}
-                    />
-                    {l.firstName} {l.lastName} — {l.phone}
-                  </label>
-                </li>
+                <label key={l.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, padding: "4px 0" }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedLeadIds.has(l.id)}
+                    onChange={(e) => {
+                      const next = new Set(selectedLeadIds);
+                      if (e.target.checked) next.add(l.id);
+                      else next.delete(l.id);
+                      setSelectedLeadIds(next);
+                    }}
+                  />
+                  {l.firstName} {l.lastName} — {l.phone}
+                </label>
               ))}
-            </ul>
+            </div>
           )}
-          <Input placeholder="List name" value={leadListName} onChange={(e) => setLeadListName(e.target.value)} />
-          <Button onClick={createLeadList} disabled={selectedLeadIds.size === 0 || !leadListName.trim()}>
+          <input className="field-sm" style={{ width: "100%" }} placeholder="List name" value={leadListName} onChange={(e) => setLeadListName(e.target.value)} />
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ alignSelf: "flex-start" }}
+            onClick={createLeadList}
+            disabled={selectedLeadIds.size === 0 || !leadListName.trim()}
+          >
             Add {selectedLeadIds.size || ""} to List
-          </Button>
-          {leadResult && <p className="text-xs text-muted">{leadResult}</p>}
+          </button>
+          {leadResult && <p style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>{leadResult}</p>}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -491,10 +526,10 @@ export function OutboundManage() {
     });
   }
 
-  if (!settings) return <p className="text-sm text-muted">Loading…</p>;
+  if (!settings) return <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>;
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div style={{ maxWidth: 820, display: "flex", flexDirection: "column", gap: 18 }}>
       <SendblueSection />
       <WebhookUrlSection />
       <GoogleSheetSection settings={settings} onSave={saveSettings} />

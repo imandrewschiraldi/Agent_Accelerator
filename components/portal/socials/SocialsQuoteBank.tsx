@@ -2,9 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, PenLine, Search } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 
 type QuoteRow = {
   id: string;
@@ -81,48 +78,46 @@ export function SocialsQuoteBank() {
   const totalPages = data ? Math.max(1, Math.ceil(data.matching / data.pageSize)) : 1;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Card className="text-center">
-          <div className="text-2xl font-semibold text-foreground">{data?.total ?? "—"}</div>
-          <div className="text-xs text-muted">Total quotes</div>
-        </Card>
-        <Card className="text-center">
-          <div className="text-2xl font-semibold text-foreground">{data?.available ?? "—"}</div>
-          <div className="text-xs text-muted">Available</div>
-        </Card>
-        <Card className="text-center">
-          <div className="text-2xl font-semibold text-foreground">{data?.used ?? "—"}</div>
-          <div className="text-xs text-muted">Posted</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center gap-2 text-center">
-          <div className="text-xs text-muted">Daily auto-posting</div>
+    <div>
+      <div className="grid-4" style={{ marginBottom: 18 }}>
+        <div className="stat-card" style={{ textAlign: "center" }}>
+          <div className="stat-value">{data?.total ?? "—"}</div>
+          <span className="stat-label">Total quotes</span>
+        </div>
+        <div className="stat-card" style={{ textAlign: "center" }}>
+          <div className="stat-value">{data?.available ?? "—"}</div>
+          <span className="stat-label">Available</span>
+        </div>
+        <div className="stat-card" style={{ textAlign: "center" }}>
+          <div className="stat-value">{data?.used ?? "—"}</div>
+          <span className="stat-label">Posted</span>
+        </div>
+        <div className="stat-card" style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <span className="stat-label">Daily auto-posting</span>
           {isAdmin ? (
-            <Button
-              variant={autoPostEnabled ? "success" : "ghost"}
+            <button
+              type="button"
+              className={autoPostEnabled ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"}
               onClick={toggleAutoPost}
               disabled={autoPostEnabled === null || togglingAutoPost}
-              className="px-4 py-1 text-xs"
             >
               {autoPostEnabled ? "On" : "Off"}
-            </Button>
+            </button>
           ) : (
-            <div className="text-sm font-semibold text-foreground">
-              {autoPostEnabled === null ? "—" : autoPostEnabled ? "On" : "Off"}
-            </div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{autoPostEnabled === null ? "—" : autoPostEnabled ? "On" : "Off"}</div>
           )}
-        </Card>
+        </div>
       </div>
 
-      <p className="text-xs text-muted">
+      <p style={{ fontSize: 12, color: "var(--sm-text-dim)", marginBottom: 18 }}>
         1-3 of these post automatically each day, at random times, to a random mix of your connected Threads and X
         accounts — as plain text, no approval needed. Use Copy or Use in Composer below to post one yourself instead
         of waiting on the schedule.
       </p>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+        <div className="thread-search" style={{ margin: 0, flex: 1, minWidth: 220 }}>
+          <Search width={14} height={14} color="var(--sm-text-faint)" />
           <input
             value={search}
             onChange={(e) => {
@@ -130,71 +125,61 @@ export function SocialsQuoteBank() {
               setPage(1);
             }}
             placeholder="Search quotes…"
-            className="w-full rounded-[10px] border-[1.5px] border-border bg-surface py-2 pl-9 pr-3 text-sm text-foreground outline-none focus:border-copper-dim-gradient"
           />
         </div>
-        <div className="flex gap-2">
+        <div style={{ display: "flex", gap: 8 }}>
           {(["all", "available", "used"] as const).map((key) => (
-            <button
+            <span
               key={key}
+              className={status === key ? "pill active" : "pill"}
+              style={{ cursor: "pointer", textTransform: "capitalize" }}
               onClick={() => {
                 setStatus(key);
                 setPage(1);
               }}
-              className={cn(
-                "rounded-[8px] border-[1.5px] px-3 py-1.5 text-xs capitalize",
-                status === key ? "border-copper-dim-gradient text-foreground" : "border-border text-muted",
-              )}
             >
               {key}
-            </button>
+            </span>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {data?.items.map((quote) => (
-          <Card key={quote.id} className="flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-xs text-muted">#{quote.sequence}</span>
-              <span className={cn("text-xs", quote.usedAt ? "text-muted" : "text-foreground")}>
+          <div key={quote.id} className="card">
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+              <span style={{ fontSize: 12, color: "var(--sm-text-faint)" }}>#{quote.sequence}</span>
+              <span style={{ fontSize: 12, color: quote.usedAt ? "var(--sm-text-faint)" : "var(--sm-text)" }}>
                 {quote.usedAt ? `Posted ${new Date(quote.usedAt).toLocaleDateString()}` : "Available"}
               </span>
             </div>
-            <p className="whitespace-pre-line text-sm text-foreground">{quote.text}</p>
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => handleCopy(quote)} className="gap-1.5 px-3 py-1.5 text-xs">
-                {copiedId === quote.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            <p style={{ whiteSpace: "pre-line", fontSize: 13.5, marginBottom: 12 }}>{quote.text}</p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleCopy(quote)}>
+                {copiedId === quote.id ? <Check width={14} height={14} /> : <Copy width={14} height={14} />}
                 {copiedId === quote.id ? "Copied" : "Copy"}
-              </Button>
-              <a href={`/socials/composer?prefill=${encodeURIComponent(quote.text)}`}>
-                <Button variant="ghost" className="gap-1.5 px-3 py-1.5 text-xs">
-                  <PenLine className="h-3.5 w-3.5" />
-                  Use in Composer
-                </Button>
+              </button>
+              <a href={`/socials/composer?prefill=${encodeURIComponent(quote.text)}`} className="btn btn-ghost btn-sm">
+                <PenLine width={14} height={14} />
+                Use in Composer
               </a>
             </div>
-          </Card>
+          </div>
         ))}
-        {data && data.items.length === 0 && <p className="text-sm text-muted">No quotes match this search.</p>}
+        {data && data.items.length === 0 && <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>No quotes match this search.</p>}
       </div>
 
       {data && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-3 py-1.5 text-xs">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 18 }}>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Previous
-          </Button>
-          <span className="text-xs text-muted">
+          </button>
+          <span style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>
             Page {page} of {totalPages}
           </span>
-          <Button
-            variant="ghost"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="px-3 py-1.5 text-xs"
-          >
+          <button type="button" className="btn btn-ghost btn-sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
             Next
-          </Button>
+          </button>
         </div>
       )}
     </div>

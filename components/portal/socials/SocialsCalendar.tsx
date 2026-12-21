@@ -2,9 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 
 type PostRow = {
@@ -26,13 +23,13 @@ function platformKeyFromEnum(value: string): SocialsPlatformKey | undefined {
   return (Object.entries(PLATFORM_ENUM).find(([, v]) => v === value)?.[0] as SocialsPlatformKey) ?? undefined;
 }
 
-const STATUS_DOT: Record<string, string> = {
-  DRAFT: "bg-muted",
-  PENDING_APPROVAL: "bg-yellow-500",
-  SCHEDULED: "bg-[var(--copper-metal)]",
-  PUBLISHING: "bg-[var(--copper-metal)]",
-  PUBLISHED: "bg-[var(--green)]",
-  FAILED: "bg-red-500",
+const STATUS_DOT_COLOR: Record<string, string> = {
+  DRAFT: "var(--sm-text-faint)",
+  PENDING_APPROVAL: "var(--sm-orange)",
+  SCHEDULED: "var(--sm-copper)",
+  PUBLISHING: "var(--sm-copper)",
+  PUBLISHED: "var(--sm-green)",
+  FAILED: "var(--sm-red)",
 };
 
 function dateKey(d: Date): string {
@@ -73,32 +70,52 @@ export function SocialsCalendar() {
   while (cells.length % 7 !== 0) cells.push(null);
 
   return (
-    <Card>
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-condensed text-base font-extrabold uppercase tracking-wide text-white">
-          {firstOfMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        </h3>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" onClick={() => setCursor(new Date(year, month - 1, 1))}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" onClick={() => setCursor(new Date())}>
+    <div className="card">
+      <div className="card-head">
+        <h2 className="h2">{firstOfMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCursor(new Date(year, month - 1, 1))}>
+            <ChevronLeft width={14} height={14} />
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCursor(new Date())}>
             Today
-          </Button>
-          <Button variant="ghost" onClick={() => setCursor(new Date(year, month + 1, 1))}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCursor(new Date(year, month + 1, 1))}>
+            <ChevronRight width={14} height={14} />
+          </button>
         </div>
       </div>
 
       {posts === null ? (
-        <p className="flex items-center gap-1.5 text-sm text-muted">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
+        <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)" }}>
+          <Loader2 width={14} height={14} className="animate-spin" /> Loading…
         </p>
       ) : (
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+            gap: 1,
+            overflow: "hidden",
+            borderRadius: 10,
+            border: "1px solid var(--sm-border)",
+            background: "var(--sm-border)",
+          }}
+        >
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-            <div key={d} className="bg-surface2 px-2 py-1.5 text-center text-[11px] font-bold tracking-wide text-muted uppercase">
+            <div
+              key={d}
+              style={{
+                background: "var(--sm-surface-hi)",
+                padding: "6px 8px",
+                textAlign: "center",
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.04em",
+                color: "var(--sm-text-faint)",
+                textTransform: "uppercase",
+              }}
+            >
               {d}
             </div>
           ))}
@@ -107,30 +124,60 @@ export function SocialsCalendar() {
             const dayPosts = date ? (postsByDay.get(dateKey(date)) ?? []) : [];
             const isToday = date && dateKey(date) === todayKey;
             return (
-              <div key={key} className={cn("min-h-[92px] bg-surface p-1.5", !date && "bg-surface/40")}>
+              <div
+                key={key}
+                style={{
+                  minHeight: 92,
+                  background: date ? "var(--sm-surface)" : "rgba(24,24,24,0.4)",
+                  padding: 6,
+                }}
+              >
                 {date && (
                   <>
-                    <p className={cn("mb-1 text-xs font-semibold", isToday ? "text-copper" : "text-muted")}>{date.getDate()}</p>
-                    <div className="space-y-1">
+                    <p style={{ marginBottom: 4, fontSize: 12, fontWeight: 600, color: isToday ? "var(--sm-copper)" : "var(--sm-text-dim)" }}>
+                      {date.getDate()}
+                    </p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       {dayPosts.slice(0, 3).map((post) => {
                         const platforms = Array.from(new Set(post.targets.map((t) => t.account.platform)));
                         return (
                           <div
                             key={post.id}
                             title={post.content}
-                            className="flex items-center gap-1 truncate rounded bg-surface2 px-1.5 py-0.5 text-[10px] text-white"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                              borderRadius: 6,
+                              background: "var(--sm-surface-hi)",
+                              padding: "2px 6px",
+                              fontSize: 10,
+                            }}
                           >
-                            <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT[post.status] ?? "bg-muted")} />
+                            <span
+                              style={{
+                                height: 6,
+                                width: 6,
+                                flex: "none",
+                                borderRadius: 999,
+                                background: STATUS_DOT_COLOR[post.status] ?? "var(--sm-text-faint)",
+                              }}
+                            />
                             {platforms.slice(0, 3).map((p) => {
                               const key2 = platformKeyFromEnum(p);
                               const Icon = key2 ? SOCIALS_PLATFORM_META[key2].icon : null;
-                              return Icon ? <Icon key={p} className="h-2.5 w-2.5 shrink-0" /> : null;
+                              return Icon ? <Icon key={p} width={10} height={10} style={{ flex: "none" }} /> : null;
                             })}
-                            <span className="truncate">{post.content}</span>
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{post.content}</span>
                           </div>
                         );
                       })}
-                      {dayPosts.length > 3 && <p className="text-[10px] text-muted">+{dayPosts.length - 3} more</p>}
+                      {dayPosts.length > 3 && (
+                        <p style={{ fontSize: 10, color: "var(--sm-text-faint)" }}>+{dayPosts.length - 3} more</p>
+                      )}
                     </div>
                   </>
                 )}
@@ -139,6 +186,6 @@ export function SocialsCalendar() {
           })}
         </div>
       )}
-    </Card>
+    </div>
   );
 }
