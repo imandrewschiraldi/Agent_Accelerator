@@ -307,6 +307,18 @@
       grid-template-columns: 1fr;
     }
   }
+  /* Campaigns page's card — a page-local style in the mockup's own HTML
+     (not theme.css), ported here verbatim since it's still the mockup's
+     own design, just declared closer to its one usage there. */
+  .camp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   .stat-card {
     background: var(--surface-hi);
     border: 1px solid var(--border);

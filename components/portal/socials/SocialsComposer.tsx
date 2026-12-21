@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 
 type AccountRow = {
@@ -142,166 +139,174 @@ export function SocialsComposer() {
   ).length;
 
   return (
-    <div className="space-y-5">
-      <Card>
-        <h3 className="font-condensed mb-3 text-sm font-extrabold uppercase tracking-wide text-white">Write a post</h3>
-
+    <div>
+      <div className="card" style={{ marginBottom: 18 }}>
         {activeAccounts.length === 0 && accounts !== null ? (
-          <p className="text-sm text-muted">
+          <p style={{ fontSize: 13, color: "var(--text-dim)" }}>
             Connect at least one platform first — see{" "}
-            <a href="/socials/connections" className="text-copper underline">
+            <a href="/socials/connections" style={{ color: "var(--copper)", textDecoration: "underline" }}>
               Connections
             </a>
             .
           </p>
         ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
+          <>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
               {activeAccounts.map((account) => {
                 const key = platformKeyFromEnum(account.platform);
                 const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
                 const Icon = meta?.icon;
                 const selected = selectedAccountIds.includes(account.id);
                 return (
-                  <button
+                  <span
                     key={account.id}
-                    type="button"
+                    className={selected ? "pill active" : "pill"}
+                    style={{ cursor: "pointer" }}
                     onClick={() => toggleAccount(account.id)}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
-                      selected
-                        ? "border-white/30 bg-white/10 text-foreground"
-                        : "border-border text-muted hover:text-foreground",
-                    )}
                   >
                     {Icon && (
-                      <span
-                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] text-white"
-                        style={{ background: meta?.brandColor }}
-                      >
-                        <Icon className="h-3 w-3" />
+                      <span className="plat-icon" style={{ background: meta?.brandColor }}>
+                        <Icon width={12} height={12} />
                       </span>
                     )}
                     {account.displayName}
-                  </button>
+                  </span>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 }}>
               <input
                 value={captionTopic}
                 onChange={(e) => setCaptionTopic(e.target.value)}
                 placeholder="Topic or notes for an AI-drafted caption…"
-                className="min-w-[220px] flex-1 rounded-full border border-border bg-input-bg px-3.5 py-1.5 text-sm text-white outline-none placeholder:text-muted"
+                className="field-sm"
+                style={{ flex: 1, minWidth: 220 }}
               />
-              <Button
+              <button
                 type="button"
-                variant="ghost"
+                className="btn btn-ghost btn-sm"
                 onClick={generate}
                 disabled={generating || !captionTopic.trim() || selectedAccountIds.length === 0}
               >
-                {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {generating ? <Loader2 width={14} height={14} className="animate-spin" /> : <Sparkles width={14} height={14} />}
                 Generate caption
-              </Button>
+              </button>
             </div>
 
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="What's on your mind?"
+              placeholder="What's on your mind? Try '/ai' for a caption, hashtags, or a hook rewrite."
               rows={5}
-              className="w-full rounded-2xl border border-border bg-surface2 px-4 py-3.5 text-sm text-white outline-none placeholder:text-muted"
+              style={{
+                width: "100%",
+                minHeight: 110,
+                background: "var(--surface-hi)",
+                border: "1px solid var(--border)",
+                borderRadius: 14,
+                padding: 14,
+                color: "var(--text)",
+                fontFamily: "var(--font-body)",
+                fontSize: 14,
+                resize: "vertical",
+              }}
             />
 
-            <div className="h-px bg-border" />
+            <div className="hr" />
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex items-center gap-2 text-xs font-semibold text-muted">
-                Schedule for
-                <input
-                  type="datetime-local"
-                  value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  className="rounded-full border border-border bg-input-bg px-3 py-1 text-xs text-white outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-                <input
-                  type="checkbox"
-                  checked={requiresApproval}
-                  onChange={(e) => setRequiresApproval(e.target.checked)}
-                  className="accent-copper"
-                />
-                Needs manager approval before posting
-              </label>
-              <div className="ml-auto flex gap-2">
-                <Button type="button" variant="ghost" onClick={() => setContent("")} disabled={!content.trim()}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text-dim)" }}>
+                  Schedule for
+                  <input
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="field-sm"
+                  />
+                </label>
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-dim)" }}>
+                  <input
+                    type="checkbox"
+                    checked={requiresApproval}
+                    onChange={(e) => setRequiresApproval(e.target.checked)}
+                  />
+                  Needs manager approval before posting
+                </label>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setContent("")} disabled={!content.trim()}>
                   Clear draft
-                </Button>
-                <Button type="button" onClick={submit} disabled={submitting}>
-                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                </button>
+                <button type="button" className="btn btn-primary" onClick={submit} disabled={submitting}>
+                  {submitting && <Loader2 width={14} height={14} className="animate-spin" />}
                   {scheduledAt ? "Schedule post" : "Queue post"}
-                </Button>
+                </button>
               </div>
             </div>
 
-            {error && <p className="text-sm text-red-400">{error}</p>}
-          </div>
+            {error && <p style={{ fontSize: 13, color: "var(--red)" }}>{error}</p>}
+          </>
         )}
-      </Card>
-
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-condensed text-lg font-bold text-white">Upcoming queue</h2>
-        <span className="text-xs text-muted">{queuedCount} posts scheduled</span>
       </div>
-      <Card className="!p-0">
+
+      <div className="card-head">
+        <h2 className="h2">Upcoming queue</h2>
+        <span style={{ fontSize: 12, color: "var(--text-faint)" }}>{queuedCount} posts scheduled</span>
+      </div>
+      <div className="card" style={{ padding: 0, marginTop: 14 }}>
         {posts === null ? (
-          <p className="flex items-center gap-1.5 p-4 text-sm text-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
+          <p style={{ display: "flex", alignItems: "center", gap: 6, padding: 16, fontSize: 13, color: "var(--text-dim)" }}>
+            <Loader2 width={14} height={14} className="animate-spin" /> Loading…
           </p>
         ) : posts.length === 0 ? (
-          <p className="p-4 text-sm text-muted">Nothing queued yet.</p>
+          <p style={{ padding: 16, fontSize: 13, color: "var(--text-dim)" }}>Nothing queued yet.</p>
         ) : (
-          <ul>
-            {posts.map((post) => (
-              <li
-                key={post.id}
-                className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
-              >
-                <div className="flex shrink-0 -space-x-1">
-                  {post.targets.slice(0, 3).map((t, i) => {
-                    const key = platformKeyFromEnum(t.account.platform);
-                    const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
-                    const Icon = meta?.icon;
-                    return (
-                      <span
-                        key={i}
-                        className="flex h-5 w-5 items-center justify-center rounded-[6px] border border-surface text-white"
-                        style={{ background: meta?.brandColor ?? "var(--surface2)" }}
-                      >
-                        {Icon && <Icon className="h-2.5 w-2.5" />}
-                      </span>
-                    );
-                  })}
-                </div>
-                <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{post.content}</p>
-                <span className="w-32 shrink-0 text-right text-[11.5px] text-muted">
-                  {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString() : "Not scheduled"}
+          posts.map((post) => (
+            <div key={post.id} className="list-row">
+              <div style={{ display: "flex", gap: 4 }}>
+                {post.targets.slice(0, 3).map((t, i) => {
+                  const key = platformKeyFromEnum(t.account.platform);
+                  const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
+                  const Icon = meta?.icon;
+                  return (
+                    <span key={i} className="plat-icon" style={{ background: meta?.brandColor ?? "var(--surface-hi)" }}>
+                      {Icon && <Icon width={11} height={11} />}
+                    </span>
+                  );
+                })}
+              </div>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
+                <span
+                  style={{
+                    display: "block",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {post.content}
                 </span>
-                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted">
-                  {STATUS_LABEL[post.status] ?? post.status}
-                </span>
-                {(post.status === "DRAFT" || post.status === "SCHEDULED" || post.status === "PENDING_APPROVAL") && (
-                  <Button variant="ghost" onClick={() => removePost(post.id)} className="shrink-0 !px-1.5">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+              </div>
+              <div style={{ fontSize: 11.5, color: "var(--text-faint)", width: 150 }}>
+                {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString() : "Not scheduled"}
+              </div>
+              <span className="pill">{STATUS_LABEL[post.status] ?? post.status}</span>
+              {(post.status === "DRAFT" || post.status === "SCHEDULED" || post.status === "PENDING_APPROVAL") && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => removePost(post.id)}
+                  style={{ padding: "4px 6px" }}
+                >
+                  <Trash2 width={14} height={14} />
+                </button>
+              )}
+            </div>
+          ))
         )}
-      </Card>
+      </div>
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { cn } from "@/lib/cn";
 
 type ContactPhone = { id: string; phoneE164: string; priority: number; status: string };
 type Contact = {
@@ -29,14 +28,15 @@ type Contact = {
 
 const SENTIMENTS = ["NEW", "POSITIVE", "INTERESTED", "NEUTRAL", "NEGATIVE", "BOOKED"];
 
-function sentimentBadgeClass(sentiment: string) {
+function sentimentPillStyle(sentiment: string): React.CSSProperties | undefined {
   if (sentiment === "INTERESTED" || sentiment === "POSITIVE") {
-    return "border-emerald-500/40 text-emerald-300";
+    return { color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" };
   }
-  if (sentiment === "BOOKED") return "border-copper-dim-gradient text-copper";
-  if (sentiment === "NEGATIVE") return "border-red-500/40 text-red-300";
-  return "border-border text-muted";
+  if (sentiment === "BOOKED") return { color: "var(--copper)", borderColor: "rgba(198,109,53,0.4)" };
+  if (sentiment === "NEGATIVE") return { color: "#f5a3a3", borderColor: "rgba(248,113,113,0.4)" };
+  return undefined;
 }
+
 const EDITABLE_FIELDS: (keyof Contact)[] = [
   "firstName",
   "lastName",
@@ -109,97 +109,92 @@ export function OutboundLeadsGrid() {
 
   return (
     <div>
-      <form onSubmit={onSearch} className="mb-4 flex flex-wrap items-center gap-2.5">
-        <div className="flex max-w-xs min-w-[220px] flex-1 items-center gap-2 rounded-[11px] border border-border bg-surface2 px-3 py-2">
-          <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by name or phone..."
-            className="w-full bg-transparent text-[13px] text-foreground placeholder:text-muted focus:outline-none"
-          />
+      <form
+        onSubmit={onSearch}
+        style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}
+      >
+        <div className="thread-search" style={{ margin: 0, flex: 1, minWidth: 220, maxWidth: 340 }}>
+          <Search width={14} height={14} color="var(--text-faint)" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or phone..." />
         </div>
-        <button
-          type="button"
+        <span
+          className={sentiment === "" ? "pill active" : "pill"}
+          style={{ cursor: "pointer" }}
           onClick={() => {
             setSentiment("");
             setPage(1);
           }}
-          className={cn(
-            "rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
-            sentiment === ""
-              ? "border-white/30 bg-white/10 text-foreground"
-              : "border-border bg-surface2 text-muted hover:text-foreground",
-          )}
         >
           All sentiment
-        </button>
+        </span>
         {SENTIMENTS.map((s) => (
-          <button
+          <span
             key={s}
-            type="button"
+            className={sentiment === s ? "pill active" : "pill"}
+            style={{ cursor: "pointer" }}
             onClick={() => {
               setSentiment(s);
               setPage(1);
             }}
-            className={cn(
-              "rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
-              sentiment === s
-                ? cn(sentimentBadgeClass(s), "bg-white/5")
-                : "border-border bg-surface2 text-muted hover:text-foreground",
-            )}
           >
             {s.charAt(0) + s.slice(1).toLowerCase()}
-          </button>
+          </span>
         ))}
-        <Button type="submit" variant="secondary">
+        <button type="submit" className="btn btn-outline btn-sm">
           Search
-        </Button>
+        </button>
       </form>
 
-      <div className="overflow-x-auto rounded-[10px] border-[1.5px] border-border">
-        <table className="w-full text-sm">
+      <div className="card" style={{ padding: 0 }}>
+        <table className="t">
           <thead>
-            <tr className="divide-x divide-border border-b border-border bg-surface2 text-left text-[11px] font-bold tracking-[0.06em] text-muted uppercase">
-              <th className="px-4 py-2.5">Name</th>
-              <th className="px-4 py-2.5">Phone</th>
-              <th className="px-4 py-2.5">State</th>
-              <th className="px-4 py-2.5">Sentiment</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5">Source</th>
-              <th className="px-4 py-2.5">Added</th>
+            <tr>
+              <th scope="col" style={{ width: "18%" }}>
+                Name
+              </th>
+              <th scope="col" style={{ width: "14%" }}>
+                Phone
+              </th>
+              <th scope="col" style={{ width: "8%" }}>
+                State
+              </th>
+              <th scope="col" style={{ width: "13%" }}>
+                Sentiment
+              </th>
+              <th scope="col" style={{ width: "13%" }}>
+                Status
+              </th>
+              <th scope="col" style={{ width: "20%" }}>
+                Source
+              </th>
+              <th scope="col" style={{ width: "14%" }}>
+                Added
+              </th>
             </tr>
           </thead>
           <tbody>
             {contacts.map((c) => (
-              <tr
-                key={c.id}
-                onClick={() => setEditing(c)}
-                className="cursor-pointer divide-x divide-border border-b border-border bg-surface transition-colors hover:bg-surface2"
-              >
-                <td className="px-4 py-2.5 font-semibold text-white">
-                  {c.firstName} {c.lastName}
+              <tr key={c.id} onClick={() => setEditing(c)} style={{ cursor: "pointer" }}>
+                <td>
+                  <strong>
+                    {c.firstName} {c.lastName}
+                  </strong>
                 </td>
-                <td className="px-4 py-2.5 text-muted">{c.phones[0]?.phoneE164 ?? "—"}</td>
-                <td className="px-4 py-2.5 text-muted">{c.state ?? "—"}</td>
-                <td className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
-                      sentimentBadgeClass(c.sentimentTag),
-                    )}
-                  >
+                <td>{c.phones[0]?.phoneE164 ?? "—"}</td>
+                <td>{c.state ?? "—"}</td>
+                <td>
+                  <span className="pill" style={sentimentPillStyle(c.sentimentTag)}>
                     {c.sentimentTag}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 text-muted">{c.textingStatus}</td>
-                <td className="px-4 py-2.5 text-muted">{c.list?.name ?? "Live Sheet"}</td>
-                <td className="px-4 py-2.5 text-muted">{new Date(c.createdAt).toLocaleDateString()}</td>
+                <td>{c.textingStatus}</td>
+                <td>{c.list?.name ?? "Live Sheet"}</td>
+                <td>{new Date(c.createdAt).toLocaleDateString()}</td>
               </tr>
             ))}
             {contacts.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted">
+                <td colSpan={7} style={{ textAlign: "center", padding: "32px 0", color: "var(--text-dim)" }}>
                   No contacts yet.
                 </td>
               </tr>
@@ -208,17 +203,22 @@ export function OutboundLeadsGrid() {
         </table>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between">
-        <span className="text-xs text-muted">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}>
+        <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
           Showing {rangeStart}–{rangeEnd} of {total.toLocaleString()}
         </span>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn-ghost btn-sm" type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             Previous
-          </Button>
-          <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
             Next
-          </Button>
+          </button>
         </div>
       </div>
 

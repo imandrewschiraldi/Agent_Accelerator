@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input, Select } from "@/components/ui/Input";
-import { cn } from "@/lib/cn";
 
 const TEXTAREA_CLASS =
   "w-full rounded-lg border border-copper-focus-gradient bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none";
@@ -36,10 +36,11 @@ function emptyStep(): Step {
   return { dayOffset: 0, phonePriority: 1, messageTemplate: "", variants: [], useAi: false };
 }
 
-function statusBadgeClass(status: Campaign["status"]) {
-  if (status === "RUNNING") return "border-emerald-500/40 text-emerald-300";
-  if (status === "DRAFT") return "border-copper-dim-gradient text-copper";
-  return "border-border text-muted";
+function statusPillStyle(status: Campaign["status"]): React.CSSProperties | undefined {
+  if (status === "RUNNING") return { color: "#8ef0c8", borderColor: "rgba(52,211,153,0.4)" };
+  if (status === "DRAFT") return { color: "var(--copper)", borderColor: "rgba(198,109,53,0.4)" };
+  if (status === "PAUSED" || status === "DONE") return { color: "var(--text-dim)" };
+  return undefined;
 }
 
 function BuilderModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
@@ -365,55 +366,63 @@ export function OutboundCampaigns() {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <Button onClick={() => setBuilderOpen(true)}>New Campaign</Button>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 18 }}>
+        <button className="btn btn-primary" type="button" onClick={() => setBuilderOpen(true)}>
+          <Plus width={13} height={13} />
+          New campaign
+        </button>
       </div>
 
-      {campaigns.length === 0 && <p className="text-sm text-muted">No campaigns yet.</p>}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {campaigns.length === 0 && <p style={{ fontSize: 13, color: "var(--text-dim)" }}>No campaigns yet.</p>}
+      <div className="grid-3">
         {campaigns.map((c) => (
-          <div key={c.id} className="flex flex-col gap-3 rounded-[10px] border border-border bg-surface2 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[14.5px] font-bold text-white">{c.name}</span>
+          <div key={c.id} className="camp-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 14.5 }}>{c.name}</span>
               {c.isMain && (
-                <span className="shrink-0 rounded-full border border-white/30 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-foreground">
+                <span className="pill active" style={{ fontSize: 10 }}>
                   MAIN
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted">
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <span className="pill" style={{ fontSize: 11 }}>
                 {c.sourceType === "LIVE_SHEET" ? "Live Sheet" : `List · ${c.list?.name ?? "List"}`}
               </span>
-              <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusBadgeClass(c.status))}>
+              <span className="pill" style={statusPillStyle(c.status)}>
                 {c.status}
               </span>
             </div>
-            <div className="flex gap-4 text-xs text-muted">
+            <div style={{ display: "flex", gap: 18, fontSize: 12, color: "var(--text-dim)" }}>
               <span>
-                <strong className="font-semibold text-foreground">
+                <strong style={{ color: "var(--text)" }}>
                   {c._count.enrollments > 0 ? c._count.enrollments.toLocaleString() : "—"}
                 </strong>{" "}
                 enrolled
               </span>
               <span>
-                <strong className="font-semibold text-foreground">{c.steps.length}</strong> step
+                <strong style={{ color: "var(--text)" }}>{c.steps.length}</strong> step
                 {c.steps.length === 1 ? "" : "s"}
               </span>
             </div>
             <div>
               {c.status === "RUNNING" ? (
-                <Button variant="ghost" onClick={() => pause(c.id)}>
+                <button className="btn btn-ghost btn-sm" type="button" style={{ alignSelf: "flex-start" }} onClick={() => pause(c.id)}>
                   Pause
-                </Button>
+                </button>
               ) : c.status === "DONE" ? (
-                <Button variant="ghost" disabled>
+                <button className="btn btn-ghost btn-sm" type="button" style={{ alignSelf: "flex-start" }} disabled>
                   Completed
-                </Button>
+                </button>
               ) : (
-                <Button variant="secondary" onClick={() => setStartTarget(c)}>
+                <button
+                  className="btn btn-primary btn-sm"
+                  type="button"
+                  style={{ alignSelf: "flex-start" }}
+                  onClick={() => setStartTarget(c)}
+                >
                   Start
-                </Button>
+                </button>
               )}
             </div>
           </div>
