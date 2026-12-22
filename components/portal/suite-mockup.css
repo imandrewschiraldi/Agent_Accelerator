@@ -35,9 +35,13 @@
   --sm-radius-sm: 10px;
   --sm-radius-md: 16px;
   --sm-radius-lg: 22px;
-  --sm-font-display: "Space Grotesk", system-ui, sans-serif;
-  --sm-font-body: "Inter", system-ui, sans-serif;
-  --sm-font-condensed: "Barlow Condensed", system-ui, sans-serif;
+  /* These three must go through next/font's own generated variables, not
+     the plain Google font names — see app/layout.tsx's spaceGrotesk/
+     interFont/barlowCondensed consts for why the bare strings here never
+     actually rendered as those fonts. */
+  --sm-font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --sm-font-body: var(--font-inter), system-ui, sans-serif;
+  --sm-font-condensed: var(--font-barlow-condensed), system-ui, sans-serif;
   /* The flip: flat page, haze on the card instead (see note above). This
      class is applied to a wrapper div that sits INSIDE AppShell's own
      overlay card (already painted with the flipped haze via its
