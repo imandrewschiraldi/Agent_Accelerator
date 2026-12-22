@@ -20,7 +20,12 @@ export const tiktokAdapter: PlatformOAuthAdapter = {
   usesPkce: false,
   clientIdEnvVar: "TIKTOK_CLIENT_KEY",
   clientSecretEnvVar: "TIKTOK_CLIENT_SECRET",
-  scopes: ["user.info.basic", "video.publish", "video.upload"],
+  // video.list added for real per-video analytics (lib/socials/analytics.ts)
+  // — only takes effect for accounts that reconnect after this change;
+  // already-connected accounts keep whatever scopes they originally
+  // granted, so their video-level stats stay unavailable until they
+  // reconnect.
+  scopes: ["user.info.basic", "video.publish", "video.upload", "video.list"],
   buildAuthorizeUrl({ redirectUri, state }) {
     const url = new URL("https://www.tiktok.com/v2/auth/authorize/");
     url.searchParams.set("client_key", requireEnv("TIKTOK_CLIENT_KEY"));

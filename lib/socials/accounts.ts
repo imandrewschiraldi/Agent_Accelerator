@@ -22,7 +22,7 @@ export async function upsertSocialAccount({
   const tokenExpiresAt = tokens.expiresInSeconds ? new Date(Date.now() + tokens.expiresInSeconds * 1000) : null;
   const metadata = profile.metadata as Prisma.InputJsonValue | undefined;
 
-  await db.socialAccount.upsert({
+  return db.socialAccount.upsert({
     where: { userId_platform_externalId: { userId, platform, externalId: profile.externalId } },
     create: {
       userId,

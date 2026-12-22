@@ -59,6 +59,10 @@
     {
       "path": "/api/cron/socials-quote-schedule",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/socials-analytics-sync",
+      "schedule": "0 11 * * *"
     }
   ]
 }

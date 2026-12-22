@@ -1,15 +1,62 @@
-import { Users, MapPin, Clock, Smartphone } from "lucide-react";
+"use client";
 
-/** A real page layout with sample audience data — see PreviewPill. */
+import { useEffect, useState } from "react";
+import { Users, Smartphone, Loader2, Info } from "lucide-react";
+import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+
+type AnalyticsResponse = {
+  connected: boolean;
+  followers: number;
+  byPlatform: { label: string; views: number; reach: number }[];
+};
+
+/** Real data for the two things these platforms can actually tell this
+ * app — total audience size and which platform is doing the most. The
+ * mockup's own age/location/active-hours breakdown isn't something
+ * Instagram, Threads, X, or TikTok expose consistently (and some not at
+ * all) through their public APIs for a single-account connection, so it's
+ * left out rather than faked — see the note below instead of those
+ * sections. */
 export function SocialsAudienceIntelligence() {
-  // Illustrative hourly activity, 6am–10pm — highest bars at lunch and
-  // evening, the same "best time to post" windows Composer/Decision
-  // Center already reference.
-  const hourly = [12, 18, 24, 30, 46, 58, 40, 28, 22, 26, 34, 52, 68, 74, 60, 38, 20];
+  const [data, setData] = useState<AnalyticsResponse | null>(null);
+
+  useEffect(() => {
+    fetch("/api/socials/analytics?platform=all&range=30d")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: AnalyticsResponse | null) => setData(json));
+  }, []);
+
+  if (data === null) {
+    return (
+      <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)" }}>
+        <Loader2 width={14} height={14} className="animate-spin" /> Loading…
+      </p>
+    );
+  }
+
+  if (!data.connected) {
+    return (
+      <div className="card" style={{ maxWidth: 560 }}>
+        <h2 className="h2" style={{ fontSize: 16, marginBottom: 8 }}>
+          Connect a platform to see your real audience
+        </h2>
+        <p style={{ fontSize: 13, color: "var(--sm-text-dim)", margin: 0 }}>
+          Once an account is connected, this comes straight from that platform&apos;s own API — see{" "}
+          <a href="/socials/connections" style={{ color: "var(--sm-copper)", textDecoration: "underline" }}>
+            Connections
+          </a>
+          .
+        </p>
+      </div>
+    );
+  }
+
+  const topPlatform = [...data.byPlatform].sort((a, b) => b.reach - a.reach)[0];
+  const topMeta = topPlatform ? SOCIALS_PLATFORM_META[topPlatform.label.toLowerCase() as SocialsPlatformKey] : undefined;
 
   return (
     <div>
-      <div className="grid-4" style={{ marginBottom: 18 }}>
+      <div className="grid-2" style={{ marginBottom: 18 }}>
         <div className="stat-card">
           <div className="stat-top">
             <span className="stat-label">Total audience</span>
@@ -17,96 +64,51 @@ export function SocialsAudienceIntelligence() {
               <Users width={15} height={15} />
             </div>
           </div>
-          <div className="stat-value">48.2K</div>
-          <span className="delta up">Across 5 platforms</span>
+          <div className="stat-value">{data.followers.toLocaleString()}</div>
+          <span className="delta up">Across connected platforms</span>
         </div>
         <div className="stat-card">
           <div className="stat-top">
-            <span className="stat-label">Top age group</span>
+            <span className="stat-label">Most active platform (by reach)</span>
             <div className="stat-icon" style={{ background: "rgba(34,211,238,0.16)", color: "var(--sm-cyan)" }}>
-              <Users width={15} height={15} />
-            </div>
-          </div>
-          <div className="stat-value">45–64</div>
-          <span className="delta up">38% of your audience</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-top">
-            <span className="stat-label">Top location</span>
-            <div className="stat-icon" style={{ background: "rgba(52,211,153,0.16)", color: "var(--sm-green)" }}>
-              <MapPin width={15} height={15} />
-            </div>
-          </div>
-          <div className="stat-value">Texas</div>
-          <span className="delta up">14% of followers</span>
-        </div>
-        <div className="stat-card">
-          <div className="stat-top">
-            <span className="stat-label">Most active platform</span>
-            <div className="stat-icon" style={{ background: "rgba(251,146,60,0.16)", color: "var(--sm-orange)" }}>
               <Smartphone width={15} height={15} />
             </div>
           </div>
-          <div className="stat-value">Threads</div>
-          <span className="delta up">7.8% avg. engagement</span>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: 18 }}>
-        <div className="card-head">
-          <h2 className="h2" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Clock width={16} height={16} style={{ color: "var(--sm-copper-hi)" }} />
-            When your audience is online
-          </h2>
-          <span style={{ fontSize: 12, color: "var(--sm-text-faint)" }}>6 AM – 10 PM</span>
-        </div>
-        <div className="bars">
-          {hourly.map((value, i) => (
-            <div key={i} className={i === 13 ? "bar" : "bar alt"} style={{ height: `${value}%` }} />
-          ))}
+          <div className="stat-value">{topMeta?.label ?? "—"}</div>
+          <span className="delta up">{topPlatform ? `${topPlatform.reach.toLocaleString()} reach, last 30 days` : "Not enough data yet"}</span>
         </div>
       </div>
 
       <div className="card-head">
-        <h2 className="h2">Audience by location</h2>
+        <h2 className="h2">Audience by platform</h2>
       </div>
-      <div className="card" style={{ padding: 0, marginTop: 14 }}>
-        <table className="t">
-          <thead>
-            <tr>
-              <th scope="col">State</th>
-              <th scope="col">Followers</th>
-              <th scope="col">Share</th>
-              <th scope="col">Avg. engagement</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Texas</strong></td>
-              <td>6,748</td>
-              <td>14.0%</td>
-              <td>8.1%</td>
-            </tr>
-            <tr>
-              <td><strong>Florida</strong></td>
-              <td>5,214</td>
-              <td>10.8%</td>
-              <td>7.6%</td>
-            </tr>
-            <tr>
-              <td><strong>California</strong></td>
-              <td>4,391</td>
-              <td>9.1%</td>
-              <td>6.9%</td>
-            </tr>
-            <tr>
-              <td><strong>Georgia</strong></td>
-              <td>3,002</td>
-              <td>6.2%</td>
-              <td>7.3%</td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="card" style={{ padding: 0, marginTop: 14, marginBottom: 18 }}>
+        {data.byPlatform.length === 0 ? (
+          <p style={{ padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>No synced posts yet.</p>
+        ) : (
+          data.byPlatform.map((row) => {
+            const meta = SOCIALS_PLATFORM_META[row.label.toLowerCase() as SocialsPlatformKey];
+            return (
+              <div key={row.label} className="list-row" style={{ padding: "14px 16px" }}>
+                {meta && (
+                  <span className="plat-icon" style={{ background: meta.brandColor }}>
+                    <meta.icon width={11} height={11} />
+                  </span>
+                )}
+                <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600 }}>{meta?.label ?? row.label}</div>
+                <div style={{ fontSize: 12, color: "var(--sm-text-dim)" }}>{row.reach.toLocaleString()} reach</div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="card" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <Info width={15} height={15} style={{ color: "var(--sm-text-faint)", flex: "none", marginTop: 1 }} />
+        <p style={{ fontSize: 12.5, color: "var(--sm-text-faint)", margin: 0 }}>
+          Age, location, and active-hours breakdowns aren&apos;t shown here — Instagram, Threads, X, and TikTok don&apos;t
+          expose those consistently (or at all) through their public APIs for a single connected account.
+        </p>
       </div>
     </div>
   );
