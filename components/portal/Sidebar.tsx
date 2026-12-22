@@ -46,6 +46,13 @@ import {
   Layers,
   BookText,
   LucideIcon,
+  Newspaper,
+  Compass,
+  TrendingUp,
+  Swords,
+  Clapperboard,
+  Video,
+  FlaskConical,
 } from "lucide-react";
 import type { IconType } from "react-icons";
 import { SiInstagram, SiX, SiThreads, SiTiktok } from "react-icons/si";
@@ -483,6 +490,99 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     roles: ["ADMIN", "MANAGER", "AGENT"],
     section: "socials",
     groupLabel: "Grow",
+  },
+  // The 8 sections below are nav-only placeholders for now — added per the
+  // user's own reference screenshot of a more full-featured competitor
+  // product's sidebar (not one of the original canvas mockups), landing
+  // on the same "coming soon" card as the Outbound Suite's own locked
+  // tabs (see socialsComingSoonContent.tsx) until each is built for real.
+  {
+    href: "/socials/daily-briefing",
+    label: "Daily Briefing",
+    icon: Newspaper,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Overview",
+  },
+  {
+    href: "/socials/decision-center",
+    label: "Decision Center",
+    icon: Compass,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Overview",
+  },
+  {
+    href: "/socials/intelligence/audience",
+    label: "Audience Intelligence",
+    icon: Users,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Intelligence",
+  },
+  {
+    href: "/socials/intelligence/growth",
+    label: "Growth Intelligence",
+    icon: TrendingUp,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Intelligence",
+  },
+  {
+    href: "/socials/intelligence/competitors",
+    label: "Competitors",
+    icon: Radar,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Intelligence",
+  },
+  {
+    href: "/socials/scripts",
+    label: "Script Library",
+    icon: FileText,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Creative",
+  },
+  {
+    href: "/socials/brand-knowledge",
+    label: "Brand Knowledge",
+    icon: BookOpen,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Creative",
+  },
+  {
+    href: "/socials/ai-war-room",
+    label: "AI War Room",
+    icon: Swords,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Creative",
+  },
+  {
+    href: "/socials/production",
+    label: "Production Command Center",
+    icon: Clapperboard,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Production",
+  },
+  {
+    href: "/socials/recording-studio",
+    label: "Recording Studio",
+    icon: Video,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Production",
+  },
+  {
+    href: "/socials/trial-reels",
+    label: "Trial Reel Laboratory",
+    icon: FlaskConical,
+    roles: ["ADMIN", "MANAGER", "AGENT"],
+    section: "socials",
+    groupLabel: "Distribution",
   },
 ];
 
