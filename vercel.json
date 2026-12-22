@@ -63,6 +63,10 @@
     {
       "path": "/api/cron/socials-analytics-sync",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/socials-opus-poll",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

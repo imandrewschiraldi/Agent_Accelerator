@@ -1,14 +1,8 @@
-import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { PreviewPill } from "@/components/portal/socials/PreviewPill";
-import { SocialsCompetitors } from "@/components/portal/socials/SocialsCompetitors";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function CompetitorsPage() {
-  return (
-    <div>
-      <SuiteHeading title="Competitors" action={<PreviewPill />} />
-      <SocialsCompetitors />
-    </div>
-  );
+// Competitors folded into Analytics as its "Competitors" tab — kept as a
+// redirect, not a deletion, so an old bookmark or link still lands
+// somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/socials/platforms/all?tab=competitors");
 }

@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const caption = await generateCaption({ platform, topic: body.topic, tone: body.tone });
+    const caption = await generateCaption({ platform, topic: body.topic, tone: body.tone, userId: guard.session.user.id });
     return NextResponse.json({ caption });
   } catch {
     return NextResponse.json({ error: "Couldn't generate a caption right now — try again." }, { status: 500 });

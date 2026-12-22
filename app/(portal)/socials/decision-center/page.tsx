@@ -1,14 +1,8 @@
-import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { PreviewPill } from "@/components/portal/socials/PreviewPill";
-import { SocialsDecisionCenter } from "@/components/portal/socials/SocialsDecisionCenter";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function DecisionCenterPage() {
-  return (
-    <div>
-      <SuiteHeading title="Decision Center" action={<PreviewPill />} />
-      <SocialsDecisionCenter />
-    </div>
-  );
+// Decision Center folded into Daily Briefing as its "Suggestions" tab —
+// kept as a redirect, not a deletion, so an old bookmark or link still
+// lands somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/socials/daily-briefing?tab=suggestions");
 }

@@ -7,7 +7,8 @@ import { decryptSecret, encryptSecret } from "@/lib/outbound/encryption";
 export type OutboundSecretKey =
   | "sendblue_api_key"
   | "sendblue_api_secret"
-  | "google_service_account";
+  | "google_service_account"
+  | "opusclip_api_key";
 
 /** `agentUserId` null means the agency-wide secret (the Google service
  *  account) — see OutboundSecret's own doc comment on why that's not a

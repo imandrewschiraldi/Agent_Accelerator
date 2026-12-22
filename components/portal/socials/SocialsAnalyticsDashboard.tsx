@@ -1,13 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Loader2 } from "lucide-react";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+import { SocialsTabs } from "@/components/portal/socials/SocialsTabs";
+import { SocialsAudienceIntelligence } from "@/components/portal/socials/SocialsAudienceIntelligence";
+import { SocialsGrowthIntelligence } from "@/components/portal/socials/SocialsGrowthIntelligence";
+import { SocialsCompetitors } from "@/components/portal/socials/SocialsCompetitors";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
 
 const RANGES = ["7d", "30d", "90d"] as const;
 type Range = (typeof RANGES)[number];
+type Tab = "overview" | "audience" | "growth" | "competitors";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "audience", label: "Audience" },
+  { key: "growth", label: "Growth" },
+  { key: "competitors", label: "Competitors" },
+];
 
 type Post = {
   id: string;
@@ -106,6 +118,9 @@ function PostRow({ post }: { post: Post }) {
 
 export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | SocialsPlatformKey }) {
   const router = useRouter();
+  const tabParam = useSearchParams().get("tab");
+  const initialTab: Tab = tabParam === "audience" || tabParam === "growth" || tabParam === "competitors" ? tabParam : "overview";
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [range, setRange] = useState<Range>("30d");
   const [vsPrevious, setVsPrevious] = useState(true);
   const [data, setData] = useState<AnalyticsResponse | null>(null);
@@ -127,6 +142,21 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
 
   return (
     <div>
+      <SocialsTabs tabs={TABS} active={tab} onChange={setTab} />
+
+      {tab === "audience" ? (
+        <SocialsAudienceIntelligence />
+      ) : tab === "growth" ? (
+        <SocialsGrowthIntelligence />
+      ) : tab === "competitors" ? (
+        <>
+          <div style={{ marginBottom: 14 }}>
+            <PreviewPill />
+          </div>
+          <SocialsCompetitors />
+        </>
+      ) : (
+        <>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <PillButton active={platform === "all"} onClick={() => router.push("/socials/platforms/all")}>
@@ -317,6 +347,8 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
               data.mostRecent.map((post) => <PostRow key={post.id} post={post} />)
             )}
           </div>
+        </>
+      )}
         </>
       )}
     </div>
