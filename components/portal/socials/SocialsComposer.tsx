@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2, Sparkles, Trash2, Bot, Send } from "lucide-react";
+import { Loader2, Sparkles, Trash2, Bot, Send, Clapperboard } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 
 type AccountRow = {
@@ -83,6 +83,14 @@ export function SocialsComposer() {
   // via ?prefill=... — read once on mount, same as a normal typed draft
   // from then on.
   const [content, setContent] = useState(() => searchParams.get("prefill") ?? "");
+  // AI Clips Studio's own "Schedule" button hands off a real generated
+  // clip this same way (?clipSegmentId=&clipVideoUrl=&prefill=) — read
+  // once on mount, same as the plain-text prefill above.
+  const [attachedClip] = useState(() => {
+    const clipSegmentId = searchParams.get("clipSegmentId");
+    const videoUrl = searchParams.get("clipVideoUrl");
+    return clipSegmentId && videoUrl ? { clipSegmentId, videoUrl } : null;
+  });
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   // "now" always posts with scheduledAt cleared (createSocialPost's own
   // "no scheduledAt means ASAP" rule — see lib/socials/posts.ts), "schedule"
@@ -164,6 +172,8 @@ export function SocialsComposer() {
         accountIds: selectedAccountIds,
         scheduledAt: mode === "schedule" ? scheduledAt : null,
         requiresManagerApproval: requiresApproval,
+        clipSegmentId: attachedClip?.clipSegmentId,
+        mediaUrls: attachedClip ? [attachedClip.videoUrl] : [],
       }),
     });
     const data = (await res.json()) as { error?: string };
@@ -246,6 +256,25 @@ export function SocialsComposer() {
           </p>
         ) : (
           <>
+            {attachedClip && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  marginBottom: 14,
+                  padding: "8px 12px",
+                  borderRadius: 10,
+                  background: "var(--sm-grad-brand-soft)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                <Clapperboard width={14} height={14} />
+                Clip attached from AI Clips Studio — it posts along with this caption.
+              </div>
+            )}
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
               {activeAccounts.map((account) => {
                 const key = platformKeyFromEnum(account.platform);

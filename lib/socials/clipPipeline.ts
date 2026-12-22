@@ -1,28 +1,50 @@
-/** The AI clipping pipeline's real next step, after a source video has
- * finished uploading — and the one piece of this feature that genuinely
- * can't run yet, not just an unfinished code path:
+import { db } from "@/lib/db";
+import { getOutboundSecret } from "@/lib/outbound/secrets";
+import { submitClipToOpusClip, OpusClipApiError } from "@/lib/socials/opusClip";
+
+function baseUrl(): string {
+  return process.env.NEXTAUTH_URL ?? "http://localhost:3000";
+}
+
+/** The AI clipping pipeline's real next step, once a source video has
+ * finished uploading — OpusClip's own hosted API now does the two things
+ * this app can't run itself (transcription, and ffmpeg-based cutting +
+ * captioning outside a Vercel serverless function), so this submits the
+ * upload to the agent's own OpusClip account rather than running either
+ * step locally. See lib/socials/opusClip.ts for the actual API calls and
+ * the webhook/polling ingestion that turns OpusClip's output into real
+ * ClipSegment rows.
  *
- * 1. Transcribe the source video (word-level timestamps). This needs a
- *    speech-to-text service — there's no API key for one in this app yet
- *    (Claude itself has no audio-input capability this code can call).
- * 2. Cut the long-form video into short vertical clips and burn in
- *    captions. This needs ffmpeg running somewhere that isn't a Vercel
- *    serverless function — those don't ship ffmpeg and aren't built for
- *    long-running CPU-bound jobs, so this step needs a separate worker
- *    process (a small VPS or a container host) that this app calls out
- *    to, not something that runs inside Next.js itself.
- *
- * Once a transcript exists, lib/socials/compliance.ts's
- * checkMarketingCompliance() and a Claude call modeled on it already
- * cover the "pick highlight-worthy moments + flag risky claims" half of
- * this — that part doesn't need new infrastructure, only a transcript to
- * run against.
- *
- * This function exists so the rest of the app (the upload flow, the Clip
- * model, the Clips page) has a real integration point to call once either
- * piece above is wired up, instead of that work being undiscoverable. */
-export async function transcribeSourceVideo(_sourceVideoUrl: string): Promise<never> {
-  throw new Error(
-    "Transcription isn't set up yet — this needs a speech-to-text API key (e.g. a Whisper-compatible provider) and a place to run video processing outside Vercel's serverless functions.",
-  );
+ * Every agent brings their own OpusClip account — if this one hasn't
+ * saved an API key yet, the Clip is left at QUEUED with an honest
+ * errorMessage instead of silently never progressing. */
+export async function submitClipForProcessing(clipId: string, userId: string): Promise<void> {
+  const clip = await db.clip.findUnique({ where: { id: clipId } });
+  if (!clip) return;
+
+  const apiKey = await getOutboundSecret("opusclip_api_key", userId);
+  if (!apiKey) {
+    await db.clip.update({
+      where: { id: clip.id },
+      data: { errorMessage: "Add your OpusClip API key in AI Clips Studio to start generating clips from this upload." },
+    });
+    return;
+  }
+
+  try {
+    const projectId = await submitClipToOpusClip(
+      apiKey,
+      { title: clip.title, sourceVideoUrl: clip.sourceVideoUrl },
+      `${baseUrl()}/api/socials/clips/opus-webhook`,
+    );
+    await db.clip.update({ where: { id: clip.id }, data: { status: "CLIPPING", opusProjectId: projectId, errorMessage: null } });
+  } catch (err) {
+    await db.clip.update({
+      where: { id: clip.id },
+      data: {
+        status: "FAILED",
+        errorMessage: err instanceof OpusClipApiError ? err.message : "Couldn't submit this video to OpusClip — try again.",
+      },
+    });
+  }
 }
