@@ -16,6 +16,7 @@ type TreeNode = {
   compLevel: string | null;
   active: boolean;
   residentState: string | null;
+  npn: string | null;
   phone: string | null;
   createdAt: string;
   metrics: { submittedAP: number; submittedCount: number; issuedAP: number; issuedCount: number };
@@ -158,6 +159,10 @@ export function HierarchyPanel() {
             <div className="text-sm">
               <p className="text-white">{node.residentState ?? "—"}</p>
               <p className="text-[11px] text-muted uppercase">State</p>
+            </div>
+            <div className="text-sm">
+              <p className="text-white">{node.npn ?? "—"}</p>
+              <p className="text-[11px] text-muted uppercase">NPN</p>
             </div>
             <div className="text-sm">
               <p className="text-white">{node.phone ?? "—"}</p>
