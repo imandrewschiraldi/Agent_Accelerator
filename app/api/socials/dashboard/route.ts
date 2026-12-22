@@ -46,6 +46,7 @@ export async function GET() {
     ]);
 
   return NextResponse.json({
+    userName: guard.session.user.name ?? null,
     platformsConnected,
     postsThisWeek,
     clipSegments,

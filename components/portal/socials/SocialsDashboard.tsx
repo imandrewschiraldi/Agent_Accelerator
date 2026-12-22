@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, Calendar, Heart, Scissors, Quote, Send, Loader2 } from "lucide-react";
+import { Users, Calendar, Heart, Scissors, Quote, Send, Loader2, Sparkles } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
-import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
 type QueueItem = {
   id: string;
@@ -23,6 +22,7 @@ type RecentClip = {
 };
 
 type DashboardData = {
+  userName: string | null;
   platformsConnected: number;
   postsThisWeek: number;
   clipSegments: number;
@@ -44,6 +44,21 @@ function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+// Two-letter initials (first + last), same convention as
+// LeaderboardPanel's own avatar badge.
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+// Noon-cutoff "Good morning"/"Good afternoon", same spec as
+// AtlasAssistant's buildWakeGreeting, but read in the viewer's browser
+// (this page has no profile time zone fetched) rather than a server clock.
+function partOfDay(): string {
+  return new Date().getHours() < 12 ? "Good morning" : "Good afternoon";
 }
 
 export function SocialsDashboard() {
@@ -81,18 +96,30 @@ export function SocialsDashboard() {
     }
   }
 
+  const firstName = data?.userName?.split(" ")[0] || data?.userName || "";
+
   return (
     <div style={{ paddingTop: 6 }}>
-      <SuiteHeading
-        title="Dashboard"
-        action={
-          data && (
-            <span className="pill active" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <div className="topbar">
+        <div>
+          <p className="eyebrow">
+            {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+          </p>
+          <h1 className="h1">
+            {partOfDay()}
+            {firstName ? `, ${firstName}` : ""} — let&apos;s grow your personal brand
+          </h1>
+        </div>
+        {data && (
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <span className="ai-chip">
+              <Sparkles width={11} height={11} />
               {data.platformsConnected} platform{data.platformsConnected === 1 ? "" : "s"} connected
             </span>
-          )
-        }
-      />
+            {data.userName && <div className="avatar">{initials(data.userName)}</div>}
+          </div>
+        )}
+      </div>
 
       {!data ? (
         <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>
