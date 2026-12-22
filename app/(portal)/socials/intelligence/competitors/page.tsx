@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { COMPETITORS_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsCompetitors } from "@/components/portal/socials/SocialsCompetitors";
 
 export const dynamic = "force-dynamic";
 
 export default function CompetitorsPage() {
   return (
     <div>
-      <SuiteHeading title="Competitors" />
-      <SocialsComingSoon {...COMPETITORS_COMING_SOON} />
+      <SuiteHeading title="Competitors" action={<PreviewPill />} />
+      <SocialsCompetitors />
     </div>
   );
 }
