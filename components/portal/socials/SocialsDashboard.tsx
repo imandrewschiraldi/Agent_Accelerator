@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, Calendar, Heart, Scissors, Quote } from "lucide-react";
+import { Users, Calendar, Heart, Scissors, Quote, Send, Loader2 } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
 
@@ -14,6 +14,14 @@ type QueueItem = {
   platforms: string[];
 };
 
+type RecentClip = {
+  id: string;
+  caption: string;
+  hookScore: number | null;
+  durationSeconds: number;
+  platforms: string[];
+};
+
 type DashboardData = {
   platformsConnected: number;
   postsThisWeek: number;
@@ -21,6 +29,7 @@ type DashboardData = {
   sourceVideos: number;
   quoteQueueRemaining: number;
   queue: QueueItem[];
+  recentClips: RecentClip[];
 };
 
 const PLATFORM_ENUM_TO_KEY: Record<string, SocialsPlatformKey> = {
@@ -31,17 +40,49 @@ const PLATFORM_ENUM_TO_KEY: Record<string, SocialsPlatformKey> = {
   TIKTOK: "tiktok",
 };
 
+function formatDuration(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function SocialsDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [askInput, setAskInput] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askReply, setAskReply] = useState<string | null>(null);
 
-  useEffect(() => {
+  function loadDashboard() {
     fetch("/api/socials/dashboard")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => json && setData(json));
+  }
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
+  async function submitAsk() {
+    const message = askInput.trim();
+    if (!message || asking) return;
+    setAsking(true);
+    setAskReply(null);
+    const res = await fetch("/api/socials/ask", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message }),
+    });
+    const result = (await res.json()) as { reply?: string; error?: string; scheduledCount?: number };
+    setAsking(false);
+    setAskReply(result.reply ?? result.error ?? "Something went wrong.");
+    if (result.scheduledCount) {
+      setAskInput("");
+      loadDashboard();
+    }
+  }
+
   return (
-    <div>
+    <div style={{ paddingTop: 6 }}>
       <SuiteHeading
         title="Dashboard"
         action={
@@ -57,6 +98,32 @@ export function SocialsDashboard() {
         <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>
       ) : (
         <>
+          <div className="ask-bar">
+            <Quote width={16} height={16} style={{ color: "var(--sm-copper)", flex: "none" }} />
+            <input
+              type="text"
+              value={askInput}
+              onChange={(e) => setAskInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submitAsk();
+                }
+              }}
+              placeholder='Try: "Schedule the next 100 quotes, 3x a day for the next month, to X and Threads"'
+              disabled={asking}
+            />
+            <button className="send" type="button" onClick={submitAsk} disabled={asking || !askInput.trim()}>
+              {asking ? <Loader2 width={13} height={13} className="animate-spin" /> : <Send width={13} height={13} />}
+              {asking ? "" : "Ask"}
+            </button>
+          </div>
+          {askReply && (
+            <div className="card" style={{ marginBottom: 18, fontSize: 13, color: "var(--sm-text-dim)" }}>
+              {askReply}
+            </div>
+          )}
+
           <div className="grid-4" style={{ marginBottom: 18 }}>
             <div className="stat-card">
               <div className="stat-top">
@@ -188,6 +255,47 @@ export function SocialsDashboard() {
                 <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Nothing new to suggest right now.</p>
               )}
             </div>
+          </div>
+
+          <div className="card" style={{ marginTop: 18 }}>
+            <div className="card-head">
+              <h2 className="h2">Recent clips</h2>
+              <Link href="/socials/clips" className="btn btn-outline btn-sm">
+                Open Clips Studio
+              </Link>
+            </div>
+            {data.recentClips.length === 0 ? (
+              <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>No clips generated yet.</p>
+            ) : (
+              <div className="grid-4">
+                {data.recentClips.map((clip) => (
+                  <div key={clip.id} className="clip-card">
+                    <div className="clip-thumb">
+                      {clip.hookScore !== null && <span className="score-badge">{clip.hookScore} hook</span>}
+                      <span className="dur-badge">{formatDuration(clip.durationSeconds)}</span>
+                      <div className="clip-caption">{clip.caption}</div>
+                    </div>
+                    <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        {clip.platforms.map((p, i) => {
+                          const key = PLATFORM_ENUM_TO_KEY[p];
+                          const meta = key ? SOCIALS_PLATFORM_META[key] : undefined;
+                          const Icon = meta?.icon;
+                          return (
+                            <span key={i} className="plat-icon" style={{ background: meta?.brandColor ?? "var(--sm-surface-hi)" }}>
+                              {Icon && <Icon width={11} height={11} />}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <Link href="/socials/clips" className="btn btn-ghost btn-sm">
+                        Schedule
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}
