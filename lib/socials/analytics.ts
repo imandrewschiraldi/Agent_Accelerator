@@ -14,19 +14,21 @@ function num(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-// --- Instagram (Instagram API with Instagram Login) -----------------------
-// Insights metric names are the ones documented for this product as of
-// late 2026; a metric this account's media type doesn't support just
-// comes back missing from the response rather than failing the whole
-// call, so these read with ?? 0 rather than throwing on a gap.
+// --- Instagram (Instagram API with Unified Login) --------------------------
+// graph.facebook.com, not graph.instagram.com — a Unified Login token
+// (see lib/socials/oauth/meta.ts) only works against the former. Insights
+// metric names are the ones documented for this product as of late 2026;
+// a metric this account's media type doesn't support just comes back
+// missing from the response rather than failing the whole call, so these
+// read with ?? 0 rather than throwing on a gap.
 async function instagramAccountInsights(accessToken: string, externalId: string): Promise<AccountInsights> {
-  const profileUrl = new URL(`https://graph.instagram.com/v21.0/${externalId}`);
+  const profileUrl = new URL(`https://graph.facebook.com/v21.0/${externalId}`);
   profileUrl.searchParams.set("fields", "followers_count");
   profileUrl.searchParams.set("access_token", accessToken);
   const profileRes = await fetch(profileUrl);
   const profile = await safeJson(profileRes);
 
-  const insightsUrl = new URL(`https://graph.instagram.com/v21.0/${externalId}/insights`);
+  const insightsUrl = new URL(`https://graph.facebook.com/v21.0/${externalId}/insights`);
   insightsUrl.searchParams.set("metric", "profile_views");
   insightsUrl.searchParams.set("period", "day");
   insightsUrl.searchParams.set("access_token", accessToken);
@@ -40,13 +42,13 @@ async function instagramAccountInsights(accessToken: string, externalId: string)
 }
 
 async function instagramPostInsights(accessToken: string, mediaId: string): Promise<PostInsights> {
-  const mediaUrl = new URL(`https://graph.instagram.com/v21.0/${mediaId}`);
+  const mediaUrl = new URL(`https://graph.facebook.com/v21.0/${mediaId}`);
   mediaUrl.searchParams.set("fields", "like_count,comments_count");
   mediaUrl.searchParams.set("access_token", accessToken);
   const mediaRes = await fetch(mediaUrl);
   const media = await safeJson(mediaRes);
 
-  const insightsUrl = new URL(`https://graph.instagram.com/v21.0/${mediaId}/insights`);
+  const insightsUrl = new URL(`https://graph.facebook.com/v21.0/${mediaId}/insights`);
   insightsUrl.searchParams.set("metric", "reach");
   insightsUrl.searchParams.set("access_token", accessToken);
   const insightsRes = await fetch(insightsUrl);
