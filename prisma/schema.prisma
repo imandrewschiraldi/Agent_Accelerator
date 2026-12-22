@@ -275,6 +275,7 @@ model User {
   socialPosts         SocialPost[]
   socialPostsApproved SocialPost[]    @relation("SocialPostApprovedBy")
   clips               Clip[]
+  socialBrandProfile  SocialBrandProfile?
 
   /// Present only for a manager an admin has given custom branding to — see
   /// ManagerBranding's own doc comment. Null for everyone else, including
@@ -3114,6 +3115,25 @@ model SocialAccountSnapshot {
 
   @@index([accountId, takenAt])
   @@map("social_account_snapshots")
+}
+
+/// One agent's own saved voice/tone + compliance guardrails for AI-
+/// generated social content — see app/api/socials/brand-knowledge and
+/// lib/socials/captions.ts (generateCaption reads this, when saved, to
+/// steer every caption instead of a generic one-size-fits-all voice).
+/// One row per user, not per-account — a personal brand voice doesn't
+/// vary by which platform a post goes out to.
+model SocialBrandProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tone            String?  @db.Text
+  goToPhrases     String[] @default([])
+  avoidPhrases    String[] @default([])
+  complianceNotes String?  @db.Text
+  updatedAt       DateTime @updatedAt
+
+  @@map("social_brand_profiles")
 }
 
 /// One pre-written, evergreen quote in the shared content bank — ported
