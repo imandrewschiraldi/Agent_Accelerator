@@ -645,6 +645,10 @@
     border-radius: 14px;
     background: var(--sm-surface-hi);
     border: 1px solid var(--sm-border-strong);
+    /* Matches the reference mockup's own .ask-bar spec exactly — this app's
+       adapted copy had dropped it, leaving the ask-bar sitting flush
+       against whatever card grid follows it with no visual separation. */
+    margin-bottom: 26px;
   }
   .ask-bar input {
     flex: 1;
