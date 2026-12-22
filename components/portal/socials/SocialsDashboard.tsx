@@ -50,13 +50,6 @@ function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-// Noon-cutoff "Good morning"/"Good afternoon", same spec as
-// AtlasAssistant's buildWakeGreeting, but read in the viewer's browser
-// (this page has no profile time zone fetched) rather than a server clock.
-function partOfDay(): string {
-  return new Date().getHours() < 12 ? "Good morning" : "Good afternoon";
-}
-
 export function SocialsDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [askInput, setAskInput] = useState("");
@@ -106,7 +99,7 @@ export function SocialsDashboard() {
   }
 
   const firstName = data?.userName?.split(" ")[0] || data?.userName || "";
-  const greeting = `${partOfDay()}${firstName ? `, ${firstName}` : ""} — let's grow your personal brand`;
+  const greeting = `${firstName ? `${firstName} — ` : ""}let's grow your personal brand`;
 
   return (
     <div style={{ paddingTop: 6 }}>
