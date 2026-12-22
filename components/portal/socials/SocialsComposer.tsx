@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2, Sparkles, Trash2 } from "lucide-react";
+import { Loader2, Sparkles, Trash2, Bot, Send } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 
 type AccountRow = {
@@ -42,6 +42,39 @@ const STATUS_LABEL: Record<string, string> = {
   FAILED: "Failed",
 };
 
+/** The next time today/tomorrow hits this hour:minute — "9:15 AM" always
+ * means the next upcoming 9:15, not today's if it already passed. */
+function nextOccurrence(hour: number, minute: number): Date {
+  const now = new Date();
+  const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0, 0);
+  if (candidate.getTime() <= now.getTime()) candidate.setDate(candidate.getDate() + 1);
+  return candidate;
+}
+
+function toDatetimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatSuggestedTime(date: Date): string {
+  const isToday = date.toDateString() === new Date().toDateString();
+  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return isToday ? time : `Tomorrow, ${time}`;
+}
+
+// Static suggestion set, same three slots the reference mockup shows (an
+// evening "best time" plus a morning and midday option) — there's no real
+// engagement-time model behind "best time" yet, just reasonable defaults a
+// final-expense audience tends to be active, same honest spirit as the
+// rest of this suite's not-yet-real features.
+const SUGGESTED_TIMES = [
+  { hour: 19, minute: 40, hot: true },
+  { hour: 9, minute: 15, hot: false },
+  { hour: 12, minute: 30, hot: false },
+];
+
+type ChatMessage = { role: "user" | "ai"; text: string };
+
 export function SocialsComposer() {
   const searchParams = useSearchParams();
   const [accounts, setAccounts] = useState<AccountRow[] | null>(null);
@@ -51,12 +84,25 @@ export function SocialsComposer() {
   // from then on.
   const [content, setContent] = useState(() => searchParams.get("prefill") ?? "");
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
+  // "now" always posts with scheduledAt cleared (createSocialPost's own
+  // "no scheduledAt means ASAP" rule — see lib/socials/posts.ts), "schedule"
+  // requires picking a time, either a suggested pill below or the manual
+  // field.
+  const [mode, setMode] = useState<"now" | "schedule">("now");
   const [scheduledAt, setScheduledAt] = useState("");
   const [requiresApproval, setRequiresApproval] = useState(false);
   const [captionTopic, setCaptionTopic] = useState("");
   const [generating, setGenerating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      role: "ai",
+      text: "Tell me what you'd like to post about and I'll draft a caption for you to review above — pick your platforms and timing, then schedule whenever you're ready.",
+    },
+  ]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatSending, setChatSending] = useState(false);
 
   function loadAccounts() {
     fetch("/api/socials/connections")
@@ -104,6 +150,10 @@ export function SocialsComposer() {
       setError("Write something and pick at least one connected account.");
       return;
     }
+    if (mode === "schedule" && !scheduledAt) {
+      setError("Pick a time above, or switch to \"Post now\".");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     const res = await fetch("/api/socials/posts", {
@@ -112,7 +162,7 @@ export function SocialsComposer() {
       body: JSON.stringify({
         content,
         accountIds: selectedAccountIds,
-        scheduledAt: scheduledAt || null,
+        scheduledAt: mode === "schedule" ? scheduledAt : null,
         requiresManagerApproval: requiresApproval,
       }),
     });
@@ -126,6 +176,7 @@ export function SocialsComposer() {
     setSelectedAccountIds([]);
     setScheduledAt("");
     setCaptionTopic("");
+    setMode("now");
     loadPosts();
   }
 
@@ -134,12 +185,56 @@ export function SocialsComposer() {
     loadPosts();
   }
 
+  async function sendChatMessage() {
+    const text = chatInput.trim();
+    if (!text || chatSending) return;
+    setChatMessages((prev) => [...prev, { role: "user", text }]);
+    setChatInput("");
+    setChatSending(true);
+    const firstPlatform =
+      activeAccounts.find((a) => selectedAccountIds.includes(a.id))?.platform ?? activeAccounts[0]?.platform ?? "INSTAGRAM";
+    const res = await fetch("/api/socials/captions/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ platform: firstPlatform, topic: text }),
+    });
+    const data = (await res.json()) as { caption?: string; error?: string };
+    setChatSending(false);
+    if (!res.ok || !data.caption) {
+      setChatMessages((prev) => [...prev, { role: "ai", text: data.error ?? "Couldn't draft that — try rephrasing." }]);
+      return;
+    }
+    setContent(data.caption);
+    setChatMessages((prev) => [
+      ...prev,
+      { role: "ai", text: "Drafted it above — review, pick your platforms, and schedule whenever you're ready." },
+    ]);
+  }
+
   const queuedCount = (posts ?? []).filter(
     (p) => p.status === "SCHEDULED" || p.status === "PENDING_APPROVAL",
   ).length;
 
   return (
-    <div>
+    <div className="composer-layout">
+      <div style={{ flex: "1 1 560px", minWidth: 0 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 14 }}>
+        <span
+          className={mode === "now" ? "pill active" : "pill"}
+          style={{ cursor: "pointer" }}
+          onClick={() => setMode("now")}
+        >
+          Post now
+        </span>
+        <span
+          className={mode === "schedule" ? "pill active" : "pill"}
+          style={{ cursor: "pointer" }}
+          onClick={() => setMode("schedule")}
+        >
+          Schedule
+        </span>
+      </div>
+
       <div className="card" style={{ marginBottom: 18 }}>
         {activeAccounts.length === 0 && accounts !== null ? (
           <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>
@@ -215,17 +310,38 @@ export function SocialsComposer() {
 
             <div className="hr" />
 
+            {mode === "schedule" && (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+                {SUGGESTED_TIMES.map(({ hour, minute, hot }) => {
+                  const when = nextOccurrence(hour, minute);
+                  const value = toDatetimeLocalValue(when);
+                  return (
+                    <span
+                      key={`${hour}:${minute}`}
+                      className={scheduledAt === value ? "pill active" : "pill"}
+                      style={{ cursor: "pointer" }}
+                      onClick={() => setScheduledAt(value)}
+                    >
+                      {hot ? `🔥 ${formatSuggestedTime(when)} · best time` : formatSuggestedTime(when)}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
-                  Schedule for
-                  <input
-                    type="datetime-local"
-                    value={scheduledAt}
-                    onChange={(e) => setScheduledAt(e.target.value)}
-                    className="field-sm"
-                  />
-                </label>
+                {mode === "schedule" && (
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--sm-text-dim)" }}>
+                    Schedule for
+                    <input
+                      type="datetime-local"
+                      value={scheduledAt}
+                      onChange={(e) => setScheduledAt(e.target.value)}
+                      className="field-sm"
+                    />
+                  </label>
+                )}
                 <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--sm-text-dim)" }}>
                   <input
                     type="checkbox"
@@ -241,7 +357,7 @@ export function SocialsComposer() {
                 </button>
                 <button type="button" className="btn btn-primary" onClick={submit} disabled={submitting}>
                   {submitting && <Loader2 width={14} height={14} className="animate-spin" />}
-                  {scheduledAt ? "Schedule post" : "Queue post"}
+                  {mode === "schedule" ? "Schedule post" : `Post now to ${selectedAccountIds.length || ""} platform${selectedAccountIds.length === 1 ? "" : "s"}`}
                 </button>
               </div>
             </div>
@@ -307,6 +423,48 @@ export function SocialsComposer() {
           ))
         )}
       </div>
+      </div>
+
+      <aside className="composer-chat">
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="stat-icon" style={{ background: "var(--sm-grad-brand-soft)", color: "var(--sm-copper-hi)" }}>
+            <Bot width={15} height={15} />
+          </div>
+          <div style={{ fontWeight: 700, fontSize: 13.5 }}>AI Scheduling Assistant</div>
+        </div>
+
+        <div className="composer-chat-messages">
+          {chatMessages.map((m, i) => (
+            <div key={i} className={`chat-bubble ${m.role === "user" ? "user" : "ai"}`}>
+              {m.text}
+            </div>
+          ))}
+          {chatSending && (
+            <div className="chat-bubble ai" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <Loader2 width={13} height={13} className="animate-spin" /> Drafting…
+            </div>
+          )}
+        </div>
+
+        <div className="ask-bar">
+          <input
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+              }
+            }}
+            placeholder="Tell the AI what to draft..."
+            disabled={chatSending}
+          />
+          <button className="send" type="button" onClick={sendChatMessage} disabled={chatSending || !chatInput.trim()}>
+            <Send width={13} height={13} />
+          </button>
+        </div>
+      </aside>
     </div>
   );
 }

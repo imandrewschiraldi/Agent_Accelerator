@@ -561,6 +561,100 @@
     color: var(--sm-text-faint);
   }
 
+  /* Composer's right-hand "AI Scheduling Assistant" rail — the mockup's own
+     .chat-panel/.chat-bubble/.ask-bar (Composer.dc.html), adapted to sit
+     inside the page's existing padded card as a second flex column instead
+     of a true third full-height .page sibling with its own min-height:100vh
+     and negative-margin border-left (AppShell's single overlay card has no
+     seam for that without a broader layout change out of scope here) — same
+     bubble/input look, just contained. */
+  .composer-layout {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .composer-chat {
+    width: 320px;
+    flex: 1 1 320px;
+    max-width: 320px;
+    border-left: 1px solid var(--sm-border);
+    padding-left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (max-width: 860px) {
+    .composer-chat {
+      max-width: 100%;
+      border-left: 0;
+      border-top: 1px solid var(--sm-border);
+      padding-left: 0;
+      padding-top: 20px;
+    }
+  }
+  .composer-chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chat-bubble {
+    border-radius: 16px;
+    padding: 10px 13px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    max-width: 92%;
+  }
+  .chat-bubble.user {
+    background: var(--sm-surface-hi);
+    align-self: flex-end;
+    border: 1px solid var(--sm-border-strong);
+  }
+  .chat-bubble.ai {
+    background: var(--sm-grad-brand-soft);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    align-self: flex-start;
+  }
+  .ask-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: var(--sm-surface-hi);
+    border: 1px solid var(--sm-border-strong);
+  }
+  .ask-bar input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--sm-text);
+    font-family: var(--sm-font-body);
+    font-size: 13px;
+  }
+  .ask-bar input::placeholder {
+    color: var(--sm-text-faint);
+  }
+  .ask-bar .send {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: var(--sm-grad-brand);
+    color: #0b0b0b;
+    border: 0;
+    cursor: pointer;
+  }
+  .ask-bar .send:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   /* Outbound Suite's Inbox two-pane layout. In the standalone mockup this
      class carried its own box chrome (margin/background/border/radius/
      shadow) and stood in for .main. In the real app that exact box — same
