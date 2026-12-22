@@ -2968,10 +2968,17 @@ model SocialAccount {
   /// linked Page's token, not a separate Instagram-only one).
   metadata Json?
 
+  /// The account's own latest follower count and when it was last pulled
+  /// — see lib/socials/analytics.ts's syncAccountAnalytics. Null until the
+  /// first sync ever runs for this account (e.g. right after connecting).
+  followerCount         Int?
+  followerCountSyncedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   postTargets SocialPostTarget[]
+  snapshots   SocialAccountSnapshot[]
 
   @@unique([userId, platform, externalId])
   @@map("social_accounts")
@@ -3089,6 +3096,24 @@ model SocialPostAnalytics {
   lastSyncedAt            DateTime         @default(now())
 
   @@map("social_post_analytics")
+}
+
+/// A daily point-in-time read of one connected account's own follower
+/// count/profile views — see lib/socials/analytics.ts's
+/// syncAccountAnalytics. Kept as a history (not just the single
+/// followerCount column on SocialAccount above) so the Analytics
+/// dashboard can show real growth over a date range instead of just a
+/// current snapshot.
+model SocialAccountSnapshot {
+  id            String        @id @default(cuid())
+  accountId     String
+  account       SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  followerCount Int
+  profileViews  Int           @default(0)
+  takenAt       DateTime      @default(now())
+
+  @@index([accountId, takenAt])
+  @@map("social_account_snapshots")
 }
 
 /// One pre-written, evergreen quote in the shared content bank — ported

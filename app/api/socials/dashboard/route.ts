@@ -6,10 +6,10 @@ export const dynamic = "force-dynamic";
 
 /** Powers the Social Suite's own Dashboard (see SocialsDashboard.tsx) —
  * every number here is real (connected accounts, actual posts/clips/quote
- * queue), not the mockup's illustrative sample data. Engagement-rate and
- * the AI-suggestions feed need per-platform analytics this app doesn't
- * pull yet (see socialsMockData.ts's own "mock data" label on the
- * Analytics page) — left out here rather than faked. */
+ * queue). Real per-platform engagement rate now exists too (see
+ * /api/socials/analytics and lib/socials/analytics.ts) but isn't
+ * surfaced on this particular page yet — left out here rather than
+ * faked. */
 export async function GET() {
   const guard = await requireAnyRole();
   if ("error" in guard) return guard.error;
