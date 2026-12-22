@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { DECISION_CENTER_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsDecisionCenter } from "@/components/portal/socials/SocialsDecisionCenter";
 
 export const dynamic = "force-dynamic";
 
 export default function DecisionCenterPage() {
   return (
     <div>
-      <SuiteHeading title="Decision Center" />
-      <SocialsComingSoon {...DECISION_CENTER_COMING_SOON} />
+      <SuiteHeading title="Decision Center" action={<PreviewPill />} />
+      <SocialsDecisionCenter />
     </div>
   );
 }

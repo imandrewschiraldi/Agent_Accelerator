@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { AUDIENCE_INTELLIGENCE_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsAudienceIntelligence } from "@/components/portal/socials/SocialsAudienceIntelligence";
 
 export const dynamic = "force-dynamic";
 
 export default function AudienceIntelligencePage() {
   return (
     <div>
-      <SuiteHeading title="Audience Intelligence" />
-      <SocialsComingSoon {...AUDIENCE_INTELLIGENCE_COMING_SOON} />
+      <SuiteHeading title="Audience Intelligence" action={<PreviewPill />} />
+      <SocialsAudienceIntelligence />
     </div>
   );
 }

@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { TRIAL_REEL_LABORATORY_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsTrialReelLaboratory } from "@/components/portal/socials/SocialsTrialReelLaboratory";
 
 export const dynamic = "force-dynamic";
 
 export default function TrialReelLaboratoryPage() {
   return (
     <div>
-      <SuiteHeading title="Trial Reel Laboratory" />
-      <SocialsComingSoon {...TRIAL_REEL_LABORATORY_COMING_SOON} />
+      <SuiteHeading title="Trial Reel Laboratory" action={<PreviewPill />} />
+      <SocialsTrialReelLaboratory />
     </div>
   );
 }

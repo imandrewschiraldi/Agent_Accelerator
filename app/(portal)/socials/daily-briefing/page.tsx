@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { DAILY_BRIEFING_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsDailyBriefing } from "@/components/portal/socials/SocialsDailyBriefing";
 
 export const dynamic = "force-dynamic";
 
 export default function DailyBriefingPage() {
   return (
     <div>
-      <SuiteHeading title="Daily Briefing" />
-      <SocialsComingSoon {...DAILY_BRIEFING_COMING_SOON} />
+      <SuiteHeading title="Daily Briefing" action={<PreviewPill />} />
+      <SocialsDailyBriefing />
     </div>
   );
 }

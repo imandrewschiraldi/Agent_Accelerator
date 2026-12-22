@@ -1,14 +1,14 @@
 import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { SocialsComingSoon } from "@/components/portal/socials/SocialsComingSoon";
-import { BRAND_KNOWLEDGE_COMING_SOON } from "@/components/portal/socials/socialsComingSoonContent";
+import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { SocialsBrandKnowledge } from "@/components/portal/socials/SocialsBrandKnowledge";
 
 export const dynamic = "force-dynamic";
 
 export default function BrandKnowledgePage() {
   return (
     <div>
-      <SuiteHeading title="Brand Knowledge" />
-      <SocialsComingSoon {...BRAND_KNOWLEDGE_COMING_SOON} />
+      <SuiteHeading title="Brand Knowledge" action={<PreviewPill />} />
+      <SocialsBrandKnowledge />
     </div>
   );
 }

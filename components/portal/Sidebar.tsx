@@ -491,11 +491,12 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
     section: "socials",
     groupLabel: "Grow",
   },
-  // The 8 sections below are nav-only placeholders for now — added per the
-  // user's own reference screenshot of a more full-featured competitor
-  // product's sidebar (not one of the original canvas mockups), landing
-  // on the same "coming soon" card as the Outbound Suite's own locked
-  // tabs (see socialsComingSoonContent.tsx) until each is built for real.
+  // The 11 sections below were added per the user's own reference
+  // screenshot of a more full-featured competitor product's sidebar (not
+  // one of the original canvas mockups) — each has a full mockup-styled
+  // page (see components/portal/socials/Socials*.tsx, one file per
+  // section) built on illustrative sample data rather than a real backing
+  // feature yet; see PreviewPill.tsx for how those pages flag that.
   {
     href: "/socials/daily-briefing",
     label: "Daily Briefing",
