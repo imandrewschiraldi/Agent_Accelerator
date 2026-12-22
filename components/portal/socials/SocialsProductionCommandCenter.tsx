@@ -1,7 +1,23 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { SocialsTabs } from "@/components/portal/socials/SocialsTabs";
+import { SocialsRecordingStudio } from "@/components/portal/socials/SocialsRecordingStudio";
+
+type Tab = "board" | "record";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "board", label: "Board" },
+  { key: "record", label: "Record" },
+];
+
 /** A real page layout — a static sample board, since there's no real
  * production-stage field on any content model yet to drive this from (see
  * PreviewPill). No drag-and-drop here, unlike the Content Calendar, since
- * there's nothing underneath for a drop to actually update. */
+ * there's nothing underneath for a drop to actually update. Folds in the
+ * old, separate Recording Studio page as a second tab — recording a take
+ * is the step right before a clip enters this board's own "Editing"
+ * column, so the two belong together. */
 const COLUMNS: { label: string; color: string; items: { title: string; meta: string }[] }[] = [
   {
     label: "Scripted",
@@ -40,15 +56,29 @@ const COLUMNS: { label: string; color: string; items: { title: string; meta: str
 ];
 
 export function SocialsProductionCommandCenter() {
+  const initialTab = useSearchParams().get("tab") === "record" ? "record" : "board";
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  if (tab === "record") {
+    return (
+      <div>
+        <SocialsTabs tabs={TABS} active={tab} onChange={setTab} />
+        <SocialsRecordingStudio />
+      </div>
+    );
+  }
+
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${COLUMNS.length}, minmax(200px, 1fr))`,
-        gap: 14,
-        overflowX: "auto",
-      }}
-    >
+    <div>
+      <SocialsTabs tabs={TABS} active={tab} onChange={setTab} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${COLUMNS.length}, minmax(200px, 1fr))`,
+          gap: 14,
+          overflowX: "auto",
+        }}
+      >
       {COLUMNS.map((column) => (
         <div key={column.label} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -75,6 +105,7 @@ export function SocialsProductionCommandCenter() {
           )}
         </div>
       ))}
+      </div>
     </div>
   );
 }

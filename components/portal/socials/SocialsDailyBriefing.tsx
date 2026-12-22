@@ -1,13 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Users, Megaphone, Heart, Scissors, Newspaper, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { SocialsTabs } from "@/components/portal/socials/SocialsTabs";
+import { SocialsDecisionCenter } from "@/components/portal/socials/SocialsDecisionCenter";
+
+type Tab = "briefing" | "suggestions";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "briefing", label: "Briefing" },
+  { key: "suggestions", label: "Suggestions" },
+];
 
 /** A real page layout (not the generic "coming soon" card) with sample
  * content, since there's no real briefing engine behind this yet — see
  * PreviewPill. Numbers/names below are illustrative, same spirit as the
  * reference mockups' own sample content (Main.dc.html's "Andy", "Maria
- * Torres", etc.), not a live feed. */
+ * Torres", etc.), not a live feed. Folds in the old, overlapping Decision
+ * Center page as a second tab — both are "what to focus on right now"
+ * feeds that read from the same sample set. */
 export function SocialsDailyBriefing() {
+  const initialTab = useSearchParams().get("tab") === "suggestions" ? "suggestions" : "briefing";
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  if (tab === "suggestions") {
+    return (
+      <div>
+        <SocialsTabs tabs={TABS} active={tab} onChange={setTab} />
+        <SocialsDecisionCenter />
+      </div>
+    );
+  }
+
   return (
     <div>
+      <SocialsTabs tabs={TABS} active={tab} onChange={setTab} />
       <div className="grid-4" style={{ marginBottom: 18 }}>
         <div className="stat-card">
           <div className="stat-top">

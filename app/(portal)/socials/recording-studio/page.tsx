@@ -1,14 +1,8 @@
-import { SuiteHeading } from "@/components/portal/SuiteHeading";
-import { PreviewPill } from "@/components/portal/socials/PreviewPill";
-import { SocialsRecordingStudio } from "@/components/portal/socials/SocialsRecordingStudio";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function RecordingStudioPage() {
-  return (
-    <div>
-      <SuiteHeading title="Recording Studio" action={<PreviewPill />} />
-      <SocialsRecordingStudio />
-    </div>
-  );
+// Recording Studio folded into Production Command Center as its
+// "Record" tab — kept as a redirect, not a deletion, so an old bookmark
+// or link still lands somewhere useful instead of 404ing.
+export default function Redirect() {
+  redirect("/socials/production?tab=record");
 }
