@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Users, Calendar, Heart, Scissors, Quote, Send, Loader2, Sparkles } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+import { ProfileMenu } from "@/components/portal/ProfileMenu";
+
+type Role = "ADMIN" | "MANAGER" | "AGENT";
+type Profile = { name: string; profileImageUrl: string | null };
 
 type QueueItem = {
   id: string;
@@ -46,14 +50,6 @@ function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-// Two-letter initials (first + last), same convention as
-// LeaderboardPanel's own avatar badge.
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
-}
-
 // Noon-cutoff "Good morning"/"Good afternoon", same spec as
 // AtlasAssistant's buildWakeGreeting, but read in the viewer's browser
 // (this page has no profile time zone fetched) rather than a server clock.
@@ -66,6 +62,12 @@ export function SocialsDashboard() {
   const [askInput, setAskInput] = useState("");
   const [asking, setAsking] = useState(false);
   const [askReply, setAskReply] = useState<string | null>(null);
+  // The dashboard header's own avatar/settings menu — not rendered by
+  // TopBarActions here (it bails out for /socials, see its own comment),
+  // so this fetches the same /api/profile every other ProfileMenu caller
+  // uses rather than duplicating profile fields onto the dashboard route.
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [role, setRole] = useState<Role>("AGENT");
 
   function loadDashboard() {
     fetch("/api/socials/dashboard")
@@ -75,6 +77,13 @@ export function SocialsDashboard() {
 
   useEffect(() => {
     loadDashboard();
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { profile: (Profile & { role: Role }) | null } | null) => {
+        if (!json?.profile) return;
+        setProfile(json.profile);
+        setRole(json.profile.role);
+      });
   }, []);
 
   async function submitAsk() {
@@ -97,6 +106,7 @@ export function SocialsDashboard() {
   }
 
   const firstName = data?.userName?.split(" ")[0] || data?.userName || "";
+  const greeting = `${partOfDay()}${firstName ? `, ${firstName}` : ""} — let's grow your personal brand`;
 
   return (
     <div style={{ paddingTop: 6 }}>
@@ -105,10 +115,7 @@ export function SocialsDashboard() {
           <p className="eyebrow">
             {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
           </p>
-          <h1 className="h1">
-            {partOfDay()}
-            {firstName ? `, ${firstName}` : ""} — let&apos;s grow your personal brand
-          </h1>
+          <h1 className="h1">{greeting}</h1>
         </div>
         {data && (
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -116,7 +123,7 @@ export function SocialsDashboard() {
               <Sparkles width={11} height={11} />
               {data.platformsConnected} platform{data.platformsConnected === 1 ? "" : "s"} connected
             </span>
-            {data.userName && <div className="avatar">{initials(data.userName)}</div>}
+            <ProfileMenu profile={profile} name={firstName || "Account"} role={role} collapsed showTour={false} menuAlign="down" />
           </div>
         )}
       </div>
@@ -248,39 +255,41 @@ export function SocialsDashboard() {
               <div className="card-head">
                 <h2 className="h2">Suggestions</h2>
               </div>
-              {data.quoteQueueRemaining > 0 && (
-                <div className="list-row">
-                  <div className="stat-icon" style={{ background: "rgba(34,211,238,0.16)", color: "var(--sm-cyan)" }}>
-                    <Quote width={14} height={14} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>Quote queue has {data.quoteQueueRemaining} quotes left</div>
-                    <div style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>Posted automatically on the daily schedule — see Quote Bank.</div>
-                  </div>
-                  <Link href="/socials/quote-bank" className="btn btn-ghost btn-sm">
-                    Open
-                  </Link>
-                </div>
-              )}
-              {data.platformsConnected < 5 && (
-                <div className="list-row">
-                  <div className="stat-icon" style={{ background: "rgba(198,109,53,0.16)", color: "var(--sm-copper)" }}>
-                    <Heart width={14} height={14} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>Connect more platforms</div>
-                    <div style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>
-                      {data.platformsConnected} of 5 connected — reach more of your audience.
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {data.quoteQueueRemaining > 0 && (
+                  <div className="list-row">
+                    <div className="stat-icon" style={{ background: "rgba(34,211,238,0.16)", color: "var(--sm-cyan)" }}>
+                      <Quote width={14} height={14} />
                     </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>Quote queue has {data.quoteQueueRemaining} quotes left</div>
+                      <div style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>Posted automatically on the daily schedule — see Quote Bank.</div>
+                    </div>
+                    <Link href="/socials/quote-bank" className="btn btn-ghost btn-sm" style={{ flex: "none" }}>
+                      Open
+                    </Link>
                   </div>
-                  <Link href="/socials/connections" className="btn btn-ghost btn-sm">
-                    Connect
-                  </Link>
-                </div>
-              )}
-              {data.quoteQueueRemaining === 0 && data.platformsConnected >= 5 && (
-                <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Nothing new to suggest right now.</p>
-              )}
+                )}
+                {data.platformsConnected < 5 && (
+                  <div className="list-row">
+                    <div className="stat-icon" style={{ background: "rgba(198,109,53,0.16)", color: "var(--sm-copper)" }}>
+                      <Heart width={14} height={14} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>Connect more platforms</div>
+                      <div style={{ fontSize: 11.5, color: "var(--sm-text-faint)" }}>
+                        {data.platformsConnected} of 5 connected — reach more of your audience.
+                      </div>
+                    </div>
+                    <Link href="/socials/connections" className="btn btn-ghost btn-sm" style={{ flex: "none" }}>
+                      Connect
+                    </Link>
+                  </div>
+                )}
+                {data.quoteQueueRemaining === 0 && data.platformsConnected >= 5 && (
+                  <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Nothing new to suggest right now.</p>
+                )}
+              </div>
             </div>
           </div>
 
