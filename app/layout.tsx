@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono } from "next/font/google";
+import { Barlow_Condensed, Barlow, Michroma, IBM_Plex_Mono, Space_Grotesk, Inter } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Providers } from "./providers";
 import { AppLoaderGate } from "@/components/loader/AppLoaderGate";
@@ -29,6 +29,31 @@ const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+});
+
+// Outbound Suite and Social Suite's own type system, ported straight from
+// the reference mockups' theme.css (Space Grotesk for display headings/
+// stat numbers, Inter for body text — see suite-mockup.css's --sm-font-*
+// variables). Neither was loaded anywhere before this: suite-mockup.css
+// referenced them by their plain Google font names, which next/font/google
+// never actually registers under (it generates its own internal
+// font-family name per font and only exposes it through this `variable`
+// CSS custom property — same reason barlowCondensed below is consumed as
+// var(--font-barlow-condensed) everywhere, never the bare string "Barlow
+// Condensed"). Without this, every h1/h2/stat-value/pill/nav-item across
+// both suites was silently falling back to the browser's own system-ui
+// font instead, which is most of why the redesign kept reading as "the
+// same app, recolored" rather than visually distinct.
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  weight: ["500", "700"],
+});
+
+const interFont = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = "https://www.agentaccelerator.org";
@@ -97,7 +122,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${barlowCondensed.variable} ${barlow.variable} ${michroma.variable} ${ibmPlexMono.variable} ${spaceGrotesk.variable} ${interFont.variable} h-full antialiased`}
     >
       <head>
         {/* Reads the saved theme choice and sets data-theme before first

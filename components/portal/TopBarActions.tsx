@@ -98,14 +98,19 @@ export function TopBarActions({
   // Scripts and Commission Calculator are both iframe-embedded tools, each
   // with its own Notifications/Sound/Tour/Sign Out equivalents in its own
   // header — our copy would just sit on top of (and visually block) theirs.
-  // Socials is a dense analytics/content-tool suite in its own right (its
-  // own filter bars, platform switcher, etc.) — the quick-links/bell/theme/
-  // avatar cluster is the same kind of clutter here as on those two, by
-  // request.
+  // Outbound and Socials are meant to look identical to their reference
+  // mockups (see HeaderDivider's own NO_OUTER_LINE_PREFIXES for the
+  // matching line suppression) — the mockups never had this quick-links/
+  // bell/theme/avatar cluster at all, just each page's own plain avatar
+  // circle inside its own .topbar (see SuiteHeading), so this was leaking
+  // the rest of the app's chrome onto what's supposed to be a distinct,
+  // self-contained suite. Was already excluded for /socials; /outbound was
+  // missed the first time around.
   if (
     pathname.startsWith("/scripts") ||
     pathname.startsWith("/commission-calculator") ||
-    pathname.startsWith("/socials")
+    pathname.startsWith("/socials") ||
+    pathname.startsWith("/outbound")
   )
     return null;
   // The Vault's own header already has its own PREV/NEXT lead navigation
