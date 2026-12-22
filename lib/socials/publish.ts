@@ -84,7 +84,9 @@ async function publishInstagram(input: PublishInput): Promise<PublishResult> {
         ? { media_type: "REELS", video_url: mediaUrl, caption: input.content }
         : { image_url: mediaUrl, caption: input.content };
   const id = await createAndPublishContainer({
-    graphHost: "https://graph.instagram.com",
+    // Unified Login's token only works against graph.facebook.com, with
+    // the Instagram account id in the path — see lib/socials/oauth/meta.ts.
+    graphHost: "https://graph.facebook.com",
     apiVersion: "v21.0",
     publishField: "media_publish",
     userId: input.externalId,

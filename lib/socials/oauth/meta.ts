@@ -14,79 +14,94 @@ async function parseJsonOrThrow(res: Response, context: string): Promise<Record<
   return data;
 }
 
-/** Instagram API with Instagram Login — the newer, Page-free flow (no
- * Facebook Page link required, unlike the older Instagram Graph API via
- * Facebook Login). Unlike Threads, Instagram does NOT get its own
- * App ID/Secret in the Meta App Dashboard (confirmed against a real app) —
- * it reuses the main app's own credentials, the same ones Facebook Login
- * for Business uses, so this reads META_APP_ID/META_APP_SECRET too. */
+/** Instagram API with Unified Login — built on Facebook Login for
+ * Business (confirmed against this app's own Meta dashboard: newer
+ * business-portfolio apps only offer "API setup with Unified login", not
+ * the older standalone "Instagram Login" product — using that old flow's
+ * instagram.com/oauth/authorize against one of these apps fails every
+ * time with "Invalid platform app", regardless of app config, since the
+ * app simply doesn't support that product at all).
+ *
+ * Login goes through facebook.com/dialog/oauth with a `config_id` (the
+ * Login Configuration created in the App Dashboard's "API setup with
+ * Unified login" tab — bundles the requested permissions/assets, not a
+ * secret itself) instead of a `scope` param. The resulting token is a
+ * Business Integration System User Access Token, valid only against
+ * graph.facebook.com (never graph.instagram.com, which only understands
+ * the old standalone flow's tokens) — see lib/socials/publish.ts and
+ * lib/socials/analytics.ts, both updated to match.
+ *
+ * A client can share more than one Instagram account per token; this
+ * adapter's one-profile-per-connect shape (PlatformOAuthAdapter.fetchProfile)
+ * only models a single connected account, so it takes the first one
+ * returned — the expected case for a single agent connecting their own
+ * one account. */
 export const instagramAdapter: PlatformOAuthAdapter = {
   platform: "INSTAGRAM",
   usesPkce: false,
   clientIdEnvVar: "META_APP_ID",
   clientSecretEnvVar: "META_APP_SECRET",
-  scopes: ["instagram_business_basic", "instagram_business_content_publish", "instagram_business_manage_insights"],
+  // Documentary only for this adapter — Unified Login has no `scope`
+  // query param (see buildAuthorizeUrl); these must instead be added to
+  // the Login Configuration itself in the App Dashboard's "API setup
+  // with Unified login" tab (Edit permissions), matching what this app
+  // actually calls: instagram_basic (required for fetchProfile's
+  // /assigned_instagram_accounts), instagram_content_publish
+  // (lib/socials/publish.ts), instagram_manage_insights
+  // (lib/socials/analytics.ts).
+  scopes: ["instagram_basic", "instagram_content_publish", "instagram_manage_insights"],
   buildAuthorizeUrl({ redirectUri, state }) {
-    const url = new URL("https://www.instagram.com/oauth/authorize");
+    const url = new URL("https://www.facebook.com/dialog/oauth");
     url.searchParams.set("client_id", requireEnv("META_APP_ID"));
+    url.searchParams.set("config_id", requireEnv("META_INSTAGRAM_CONFIG_ID"));
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("response_type", "code");
-    url.searchParams.set("scope", instagramAdapter.scopes.join(","));
+    url.searchParams.set("display", "popup");
+    url.searchParams.set("prompt", "login");
     url.searchParams.set("state", state);
     return url.toString();
   },
-  async exchangeCode({ code, redirectUri }): Promise<OAuthTokenResult> {
-    const shortLivedRes = await fetch("https://api.instagram.com/oauth/access_token", {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: requireEnv("META_APP_ID"),
-        client_secret: requireEnv("META_APP_SECRET"),
-        grant_type: "authorization_code",
-        redirect_uri: redirectUri,
-        code,
-      }),
-    });
-    const shortLived = await parseJsonOrThrow(shortLivedRes, "Instagram token exchange failed");
-
-    // Short-lived tokens (~1hr) are exchanged immediately for a long-lived
-    // one (~60 days, refreshable) — posting/analytics calls always use the
-    // long-lived token, never the short-lived one from the step above.
-    const longLivedUrl = new URL("https://graph.instagram.com/access_token");
-    longLivedUrl.searchParams.set("grant_type", "ig_exchange_token");
-    longLivedUrl.searchParams.set("client_secret", requireEnv("META_APP_SECRET"));
-    longLivedUrl.searchParams.set("access_token", String(shortLived.access_token));
-    const longLivedRes = await fetch(longLivedUrl);
-    const longLived = await parseJsonOrThrow(longLivedRes, "Instagram long-lived token exchange failed");
-
+  async exchangeCode({ code }): Promise<OAuthTokenResult> {
+    // No redirect_uri on this call — Meta's own Unified Login docs show
+    // it omitted here (unlike the authorize step), and the config_id
+    // already ties the flow to one redirect URL.
+    const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`);
+    url.searchParams.set("client_id", requireEnv("META_APP_ID"));
+    url.searchParams.set("client_secret", requireEnv("META_APP_SECRET"));
+    url.searchParams.set("code", code);
+    const res = await fetch(url);
+    const data = await parseJsonOrThrow(res, "Instagram token exchange failed");
     return {
-      accessToken: String(longLived.access_token),
-      expiresInSeconds: Number(longLived.expires_in ?? 60 * 24 * 60 * 60),
+      accessToken: String(data.access_token),
+      // Business Integration System User tokens' expiry depends entirely
+      // on the Login Configuration (can be set to never expire) — left
+      // undefined (not a made-up duration) when Meta doesn't return one,
+      // same as upsertSocialAccount already treats a falsy value (no
+      // tracked expiry) rather than a guessed one.
+      expiresInSeconds: data.expires_in ? Number(data.expires_in) : undefined,
     };
   },
-  async refreshToken(refreshTokenValue): Promise<OAuthTokenResult> {
-    // Instagram has no separate refresh token — "refreshing" re-extends
-    // the same long-lived access token, so refreshTokenValue here is
-    // actually the current access token (see lib/socials/tokens.ts, which
-    // passes the account's own access token through when this platform
-    // has no distinct refresh token stored).
-    const url = new URL("https://graph.instagram.com/refresh_access_token");
-    url.searchParams.set("grant_type", "ig_refresh_token");
-    url.searchParams.set("access_token", refreshTokenValue);
-    const res = await fetch(url);
-    const data = await parseJsonOrThrow(res, "Instagram token refresh failed");
-    return { accessToken: String(data.access_token), expiresInSeconds: Number(data.expires_in ?? 60 * 24 * 60 * 60) };
-  },
+  // No refreshToken: a Business Integration System User token is managed
+  // through the separate BISU Token Management API (keyed by the
+  // client's business ID, which this app doesn't store yet) rather than
+  // the old ig_refresh_token call — not wired up yet. If a token does
+  // expire, the account falls back to NEEDS_REAUTH like any other
+  // platform's expired connection, prompting a reconnect.
   async fetchProfile(accessToken): Promise<ConnectedProfile> {
-    const url = new URL(`https://graph.instagram.com/${GRAPH_VERSION}/me`);
+    const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/me/assigned_instagram_accounts`);
     url.searchParams.set("fields", "id,username,profile_picture_url");
     url.searchParams.set("access_token", accessToken);
     const res = await fetch(url);
-    const data = await parseJsonOrThrow(res, "Couldn't read the Instagram profile");
+    const data = await parseJsonOrThrow(res, "Couldn't read the connected Instagram accounts");
+    const accounts = (data.data as Array<{ id: string; username: string; profile_picture_url?: string }> | undefined) ?? [];
+    const account = accounts[0];
+    if (!account) {
+      throw new Error("No Instagram account was shared with this app — share at least one during login.");
+    }
     return {
-      externalId: String(data.id),
-      displayName: `@${String(data.username)}`,
-      avatarUrl: data.profile_picture_url ? String(data.profile_picture_url) : undefined,
+      externalId: account.id,
+      displayName: `@${account.username}`,
+      avatarUrl: account.profile_picture_url,
     };
   },
 };
