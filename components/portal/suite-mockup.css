@@ -149,7 +149,10 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.14em;
-    color: var(--sm-text-faint);
+    /* Matches Home's own nav-group label color (--muted) exactly, not
+       this suite's general-purpose --sm-text-faint (used all over both
+       suites for timestamps/captions, so left alone everywhere else). */
+    color: var(--muted);
     text-transform: uppercase;
     padding: 0 12px;
     margin-bottom: 6px;
@@ -157,9 +160,12 @@
   .nav-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: var(--sm-radius-sm);
+    /* gap/padding/border-radius match Home's own nav item exactly
+       (gap-3, px-3 py-2, rounded-xl) — see Sidebar.tsx's non-suiteMock
+       branch. */
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
     color: var(--sm-text-dim);
     text-decoration: none;
     font-family: var(--sm-font-condensed);
@@ -169,13 +175,36 @@
     text-transform: uppercase;
   }
   .nav-item:hover {
-    background: var(--sm-surface-hi);
-    color: var(--sm-text);
+    /* Same copper-tinted hover as Home's own nav item (bg-copper-
+       gradient-08 + copper-metal text + glow-copper-gradient), not a
+       plain neutral highlight. */
+    background-image: linear-gradient(135deg, rgb(241 140 65 / 0.08) 0%, rgb(198 109 53 / 0.08) 45%, rgb(140 44 12 / 0.08) 100%);
+    color: var(--copper-metal);
+    box-shadow:
+      0 0 10px 0px rgb(241 140 65 / 0.35),
+      0 0 20px 2px rgb(140 44 12 / 0.22);
   }
+  /* Same bold solid metal-copper fill as the rest of the app's own active
+     nav item (see app/globals.css's .metal-copper-surface), not the
+     mockup's original soft translucent tint — the two read as different
+     fonts at a glance even with identical font-family/size/weight,
+     purely from the contrast difference (solid black-on-copper vs. a
+     16%-opacity tint), so this unifies the whole app's own active-nav
+     look instead of keeping Outbound/Social Suite as a visibly softer
+     variant. */
   .nav-item.active {
-    background: var(--sm-grad-brand-soft);
-    color: var(--sm-text);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    background-image: linear-gradient(
+      135deg,
+      var(--copper-metal-hi) 0%,
+      var(--copper-metal) 32%,
+      var(--copper-metal-dk) 55%,
+      var(--copper-metal) 80%,
+      var(--copper-metal-hi) 100%
+    );
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.45),
+      inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+    color: #000;
   }
   .nav-item svg {
     flex: none;

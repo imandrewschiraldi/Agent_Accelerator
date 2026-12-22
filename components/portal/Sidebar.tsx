@@ -646,7 +646,10 @@ function NavLeaf({
   if (suiteMock) {
     const mockContent = (
       <>
-        <Icon width={16} height={16} />
+        {/* 18px, matching Home's own nav icon (h-4.5 w-4.5) exactly —
+            this used to be 16px, a visible size drift from the rest of
+            the app's sidebar. */}
+        <Icon width={18} height={18} />
         {!collapsed && <span className="truncate">{label}</span>}
         {hasBadge && !collapsed && (
           <span
