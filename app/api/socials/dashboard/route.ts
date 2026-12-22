@@ -20,7 +20,7 @@ export async function GET() {
   startOfWeek.setHours(0, 0, 0, 0);
   startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
 
-  const [platformsConnected, postsThisWeek, clipSegments, sourceVideos, quoteQueueRemaining, queue] =
+  const [platformsConnected, postsThisWeek, clipSegments, sourceVideos, quoteQueueRemaining, queue, recentClips] =
     await Promise.all([
       db.socialAccount.count({ where: { userId, status: "ACTIVE" } }),
       db.socialPost.count({
@@ -37,6 +37,12 @@ export async function GET() {
           targets: { include: { account: { select: { platform: true } } } },
         },
       }),
+      db.clipSegment.findMany({
+        where: { clip: { userId } },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        include: { posts: { include: { targets: { include: { account: { select: { platform: true } } } } }, take: 1 } },
+      }),
     ]);
 
   return NextResponse.json({
@@ -51,6 +57,16 @@ export async function GET() {
       status: p.status,
       scheduledAt: p.scheduledAt,
       platforms: p.targets.map((t) => t.account.platform),
+    })),
+    // Real — empty until the AI clip pipeline that actually fills
+    // ClipSegment rows exists (see lib/socials/clipPipeline.ts); never
+    // backfilled with sample content here.
+    recentClips: recentClips.map((c) => ({
+      id: c.id,
+      caption: c.suggestedCaption ?? c.title,
+      hookScore: c.hookScore,
+      durationSeconds: Math.max(0, Math.round(c.endSeconds - c.startSeconds)),
+      platforms: c.posts[0]?.targets.map((t) => t.account.platform) ?? [],
     })),
   });
 }
