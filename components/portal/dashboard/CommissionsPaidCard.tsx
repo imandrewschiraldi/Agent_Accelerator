@@ -9,14 +9,6 @@ import { DashboardRange } from "@/lib/dashboardRange";
 import { COMMISSION_ADVANCE_RATE } from "@/lib/commission";
 import { persistencyPayoutRate } from "@/lib/persistency";
 
-const RANGE_PILL_LABEL: Record<DashboardRange, string> = {
-  daily: "Today",
-  weekly: "This Week",
-  monthly: "This Month",
-  ytd: "This Year",
-  all: "All Time",
-};
-
 const RANGE_DELTA_LABEL: Record<DashboardRange, string> = {
   daily: "vs yesterday",
   weekly: "vs last week",
@@ -40,9 +32,9 @@ const currency = (n: number) =>
 /**
  * The dashboard's hero stat — deliberately its own card, not a KpiGrid
  * tile, since it's meant to be photogenic enough to screenshot on its own.
- * The number uses the shared .metal-copper-text gradient (app/globals.css,
- * sampled from the real logo) so it reads as the exact same copper the
- * rest of the app uses.
+ * The number renders as a dot-matrix LED scoreboard face (radial-gradient
+ * dots clipped to Orbitron glyphs) rather than the app's usual copper
+ * gradient text.
  */
 export function CommissionsPaidCard({
   data,
@@ -102,33 +94,36 @@ export function CommissionsPaidCard({
           >
             Advance
           </button>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-border px-3 py-[5px] text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
-              {RANGE_PILL_LABEL[range]}
-            </span>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/tier1-logo-transparent.png"
-              alt="Tier 1 Financial"
-              className="h-7 w-auto"
-              style={{ filter: "grayscale(1) brightness(0) invert(1)", opacity: 0.65 }}
-            />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/tier1-logo-transparent.png"
+            alt="Tier 1 Financial"
+            className="h-10 w-auto"
+            style={{ filter: "grayscale(1) brightness(0) invert(1)", opacity: 0.65 }}
+          />
         </div>
 
-        <p className="font-condensed mb-1.5 flex items-center gap-1.5 text-base font-extrabold tracking-[0.18em] uppercase">
-          <span className="metal-copper-text">
-            Commissions Paid{showAdvance ? " · 75% Advance" : ""}
-          </span>
+        <p className="font-condensed mb-1.5 text-base font-extrabold tracking-[0.18em] text-foreground uppercase">
+          Commissions Paid · {showAdvance ? "75% Advance" : "Total Income"}
         </p>
-        {/* Montserrat — not the old digital-scoreboard face (Orbitron),
-            and not plain Inter either (rejected) — a clean geometric sans
-            closer to the look of real fintech balance cards. */}
+        {/* Dot-matrix LED scoreboard face: Orbitron glyphs clipped to a
+            radial-gradient dot pattern, same dot pitch as the faint
+            "unlit" dots a real scoreboard shows around its lit segments. */}
         <p
-          className="text-[68px] leading-none font-bold tracking-tight"
-          style={{ fontFamily: "var(--font-montserrat), system-ui, sans-serif" }}
+          className="leading-none font-bold tracking-tight"
+          style={{
+            fontFamily: "var(--font-scoreboard), system-ui, sans-serif",
+            fontSize: 68,
+            backgroundImage:
+              "radial-gradient(circle, var(--copper-metal-hi) 1.8px, transparent 2.1px)",
+            backgroundSize: "5.5px 5.5px",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            color: "transparent",
+            filter: "drop-shadow(0 0 2px rgba(240,160,90,0.55))",
+          }}
         >
-          <span className="metal-copper-text">{currency(animated ?? value)}</span>
+          {currency(animated ?? value)}
         </p>
 
         {showDelta && (
