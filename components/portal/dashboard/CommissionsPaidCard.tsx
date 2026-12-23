@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useCountUp } from "@/lib/useCountUp";
 import { CommissionsPaidCardData } from "@/lib/personalDashboardShared";
 import { DashboardRange } from "@/lib/dashboardRange";
@@ -117,7 +117,6 @@ export function CommissionsPaidCard({
         </div>
 
         <p className="font-condensed mb-1.5 flex items-center gap-1.5 text-base font-extrabold tracking-[0.18em] uppercase">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--copper-metal)]" />
           <span className="metal-copper-text">
             Commissions Paid{showAdvance ? " · 75% Advance" : ""}
           </span>
