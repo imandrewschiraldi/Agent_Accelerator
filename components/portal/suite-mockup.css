@@ -99,7 +99,11 @@
     justify-content: center;
     gap: 4px;
     border-radius: 8px;
-    padding: 7px 4px;
+    /* Half its old vertical padding (was 7px) — with the per-suite icon
+       and the "Suite" half of "Outbound Suite" both dropped (see
+       Sidebar.tsx), there's no more two-line wrap forcing this taller,
+       so the padding alone was the only thing still padding it out. */
+    padding: 3px 4px;
     font-size: 10.5px;
     font-weight: 700;
     /* Matches the rest of the app's own button/badge voice (Button.tsx,

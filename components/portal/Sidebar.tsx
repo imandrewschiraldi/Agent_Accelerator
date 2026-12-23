@@ -1160,8 +1160,8 @@ function SuiteToggle({
           className={cn("suite-toggle-btn", active === "outbound" && "active")}
           style={outboundLocked ? { cursor: "not-allowed", opacity: 0.5 } : undefined}
         >
-          {outboundLocked ? <Lock width={11} height={11} /> : <Megaphone width={11} height={11} />}
-          Outbound Suite
+          {outboundLocked && <Lock width={11} height={11} />}
+          Outbound
         </button>
         <button
           type="button"
@@ -1171,7 +1171,7 @@ function SuiteToggle({
           className={cn("suite-toggle-btn", active === "socials" && "active")}
           style={socialsLocked ? { cursor: "not-allowed", opacity: 0.5 } : undefined}
         >
-          {socialsLocked ? <Lock width={11} height={11} /> : <Share2 width={11} height={11} />}
+          {socialsLocked && <Lock width={11} height={11} />}
           Socials
         </button>
       </div>
@@ -1221,7 +1221,7 @@ function SuiteToggle({
         )}
       >
         {outboundLocked && <Lock className="h-2.5 w-2.5" />}
-        Outbound Suite
+        Outbound
       </button>
       <button
         type="button"

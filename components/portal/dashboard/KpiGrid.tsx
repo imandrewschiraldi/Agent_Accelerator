@@ -83,7 +83,7 @@ function isElevatedChargeback(kpiKey: PersonalKpiKey, entry: KpiEntry | undefine
   return entry.value > entry.previousValue;
 }
 
-function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiKey; entry: KpiEntry | undefined }) {
+function KpiCard({ kpiKey, entry }: { kpiKey: PersonalKpiKey; entry: KpiEntry | undefined }) {
   const animated = useCountUp(entry?.value);
   const Icon = KPI_ICONS[kpiKey];
   const meta = PERSONAL_KPI_META[kpiKey];
@@ -95,7 +95,11 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.035, 0.35), ease: "easeOut" }}
+      // No per-card stagger (used to be index * 0.035s) — with 6+ tiles that
+      // cascades long enough to catch mid-fade in a screenshot or a quick
+      // glance, reading as broken/glitchy rather than a single clean
+      // entrance. All tiles now fade up together instead.
+      transition={{ duration: 0.35, ease: "easeOut" }}
       whileHover={{ y: -2 }}
       title={meta.explain}
     >
@@ -134,8 +138,8 @@ function KpiCard({ index, kpiKey, entry }: { index: number; kpiKey: PersonalKpiK
 export function KpiGrid({ data }: { data: PersonalKpiData }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {PERSONAL_KPI_KEYS.map((key, index) => (
-        <KpiCard key={key} index={index} kpiKey={key} entry={data[key]} />
+      {PERSONAL_KPI_KEYS.map((key) => (
+        <KpiCard key={key} kpiKey={key} entry={data[key]} />
       ))}
     </div>
   );
