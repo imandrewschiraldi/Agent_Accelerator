@@ -5,6 +5,8 @@ import Image from "next/image";
 import { PremiumPanel } from "@/components/portal/dashboard/PremiumPanel";
 import { TopProducer } from "@/lib/agencyDashboardShared";
 import { optimizableImageUrl } from "@/lib/profileImage";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Trophy } from "lucide-react";
 
 function Avatar({ url, name }: { url: string | null; name: string }) {
   const src = optimizableImageUrl(url);
@@ -25,7 +27,7 @@ export function TopProducers({ producers }: { producers: TopProducer[] }) {
     <PremiumPanel className="p-5">
       <h3 className="font-condensed mb-3 text-base font-extrabold tracking-wide text-white uppercase">Top Producers</h3>
       {producers.length === 0 ? (
-        <p className="text-sm text-muted">No issued business yet in this timeframe.</p>
+        <EmptyState icon={Trophy} message="No issued business yet in this timeframe." />
       ) : (
         <div className="space-y-1">
           {producers.map((p, i) => (

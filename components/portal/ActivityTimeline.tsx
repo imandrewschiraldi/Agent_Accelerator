@@ -15,6 +15,8 @@ import { LEAD_STATUS_LABELS, type LeadStatus } from "@/lib/leadStatus";
 import { POLICY_STATUS_LABELS } from "@/lib/policy";
 import type { ActivityEntry } from "@/lib/activity";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { History } from "lucide-react";
 
 function leadStatusLabel(status: string) {
   return LEAD_STATUS_LABELS[status as LeadStatus] ?? status;
@@ -128,7 +130,7 @@ export function ActivityTimeline({
       ) : !entries ? (
         <Skeleton rows={3} />
       ) : entries.length === 0 ? (
-        <p className="text-sm text-muted">No activity yet.</p>
+        <EmptyState icon={History} message="No activity yet." />
       ) : (
         <ol className="space-y-3">
           {entries.map((entry, i) => {

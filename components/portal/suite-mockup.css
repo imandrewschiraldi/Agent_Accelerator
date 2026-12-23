@@ -399,6 +399,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    transition: border-color 0.15s ease;
+  }
+  .camp-card:hover {
+    border-color: var(--sm-border-strong);
   }
   .stat-card {
     background: var(--sm-surface-hi);
@@ -535,6 +539,10 @@
     align-items: center;
     gap: 12px;
     padding: 11px 2px;
+    transition: background-color 0.15s ease;
+  }
+  .list-row:hover {
+    background: rgba(255, 255, 255, 0.03);
   }
   .list-row + .list-row {
     border-top: 1px solid var(--sm-border);
@@ -546,6 +554,13 @@
     overflow: clip;
     display: flex;
     flex-direction: column;
+    transition:
+      border-color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .clip-card:hover {
+    border-color: var(--sm-border-strong);
+    transform: translateY(-2px);
   }
   .clip-thumb {
     aspect-ratio: 9 / 16;

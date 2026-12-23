@@ -6,6 +6,8 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import type { LeadType } from "@/lib/leadType";
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { BarChart3 } from "lucide-react";
 
 type StageStat = { name: string; everReached: number; avgDaysInStage: number | null };
 type LostReasonStat = { reason: string; count: number };
@@ -68,7 +70,7 @@ export function PipelineAnalyticsPanel({
   if (!data) return <Skeleton rows={3} rowHeight={80} />;
 
   if (data.totalRecords === 0) {
-    return <p className="text-sm text-muted">No records in this pipeline yet.</p>;
+    return <EmptyState icon={BarChart3} message="No records in this pipeline yet." />;
   }
 
   const reachData = data.stageStats.map((s) => ({ name: s.name, value: s.everReached }));
@@ -138,7 +140,7 @@ export function PipelineAnalyticsPanel({
           records still sitting there.
         </p>
         {dwellData.length === 0 ? (
-          <p className="text-sm text-muted">No completed stage moves yet.</p>
+          <EmptyState icon={BarChart3} message="No completed stage moves yet." />
         ) : (
           <div style={{ height: Math.max(180, dwellData.length * 36) }}>
             <ResponsiveContainer width="100%" height="100%">

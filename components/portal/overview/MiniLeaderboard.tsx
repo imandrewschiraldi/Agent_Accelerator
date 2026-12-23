@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/formatMoney";
 import { WidgetAvatar } from "@/components/portal/overview/WidgetAvatar";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Ranking = {
   id: string;
@@ -73,7 +74,7 @@ export function MiniLeaderboard() {
       {!rankings ? (
         <Skeleton rows={3} />
       ) : top.length === 0 ? (
-        <p className="text-sm text-muted">No production yet this month.</p>
+        <EmptyState icon={Crown} message="No production yet this month." />
       ) : (
         <div className="flex flex-col gap-2.5">
           {top.map((r, i) => (

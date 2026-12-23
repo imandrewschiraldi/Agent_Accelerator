@@ -89,7 +89,8 @@ export function NotificationToaster() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto relative overflow-hidden rounded-[10px] border border-border bg-surface p-3 pr-8 shadow-lg"
+          className="pointer-events-auto relative overflow-hidden rounded-[10px] border border-border bg-surface p-3 pr-8 shadow-lg transition-transform duration-150 hover:-translate-y-0.5"
+          style={{ animation: "toast-slide-in 0.25s ease-out" }}
         >
           <span className="metal-copper-surface absolute inset-y-0 left-0 w-1" />
           <Link href={t.href} className="block pl-2 text-sm text-white hover:underline">

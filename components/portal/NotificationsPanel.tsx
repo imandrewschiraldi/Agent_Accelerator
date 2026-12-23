@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Bell } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { notificationMessage, notificationHref, type NotificationRecord } from "@/lib/notifications";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export function NotificationsPanel() {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
@@ -68,7 +70,7 @@ export function NotificationsPanel() {
         </div>
       )}
       {notifications.length === 0 ? (
-        <p className="text-sm text-muted">No notifications yet.</p>
+        <EmptyState icon={Bell} message="No notifications yet." />
       ) : (
         <div className="divide-y divide-border">
           {notifications.map((n) => {

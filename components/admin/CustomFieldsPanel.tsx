@@ -22,6 +22,8 @@ import { Card } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListChecks } from "lucide-react";
 
 type Phase = "LEAD" | "CLIENT";
 type FieldType = "TEXT" | "NUMBER" | "DATE" | "CHECKBOX" | "SELECT";
@@ -290,7 +292,7 @@ function PhaseColumn({
       {loading ? (
         <Skeleton rows={4} />
       ) : fields.length === 0 ? (
-        <p className="text-sm text-muted">No custom fields yet.</p>
+        <EmptyState icon={ListChecks} message="No custom fields yet." />
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={fields.map((f) => f.id)} strategy={verticalListSortingStrategy}>

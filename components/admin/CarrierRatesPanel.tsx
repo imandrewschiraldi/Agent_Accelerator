@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { getCarrierLogoFile } from "@/lib/carrierLogos";
-import { Trash2, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Trash2, ChevronDown, ChevronRight, Pencil, Percent } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Rate = { compLevel: number; payoutPercent: string };
 type Plan = {
@@ -416,9 +417,7 @@ export function CarrierRatesPanel() {
       {loading && <Skeleton rows={4} />}
 
       {!loading && carriers.length === 0 && (
-        <p className="text-sm text-muted">
-          No carriers yet — add one above to start rating plans.
-        </p>
+        <EmptyState icon={Percent} message="No carriers yet — add one above to start rating plans." />
       )}
 
       {carriers.map((carrier) => (

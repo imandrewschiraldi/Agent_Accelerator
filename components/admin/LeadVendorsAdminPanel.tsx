@@ -24,6 +24,8 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Truck } from "lucide-react";
 
 type Vendor = {
   id: string;
@@ -343,7 +345,7 @@ export function LeadVendorsAdminPanel() {
       {loading ? (
         <Skeleton rows={3} />
       ) : vendors.length === 0 ? (
-        <p className="text-sm text-muted">No vendors yet — add one above.</p>
+        <EmptyState icon={Truck} message="No vendors yet — add one above." />
       ) : (
         <DndContext
           sensors={sensors}
