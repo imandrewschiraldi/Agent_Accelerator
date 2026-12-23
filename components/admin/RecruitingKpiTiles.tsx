@@ -36,7 +36,7 @@ function DeltaBadge({ value, previousValue }: { value: number; previousValue: nu
   );
 }
 
-function KpiTile({ index, entry }: { index: number; entry: RecruitingKpiEntry }) {
+function KpiTile({ entry }: { entry: RecruitingKpiEntry }) {
   const animated = useCountUp(entry.value);
   const Icon = entry.icon;
 
@@ -44,7 +44,9 @@ function KpiTile({ index, entry }: { index: number; entry: RecruitingKpiEntry })
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.035, 0.35), ease: "easeOut" }}
+      // No per-tile stagger — cascading tiles reads as glitchy mid-load
+      // rather than a single clean entrance.
+      transition={{ duration: 0.35, ease: "easeOut" }}
       whileHover={{ y: -2 }}
     >
       <button type="button" onClick={entry.onClick} className="block w-full text-left">
@@ -86,8 +88,8 @@ function KpiTile({ index, entry }: { index: number; entry: RecruitingKpiEntry })
 export function RecruitingKpiTiles({ entries }: { entries: RecruitingKpiEntry[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {entries.map((entry, index) => (
-        <KpiTile key={entry.key} index={index} entry={entry} />
+      {entries.map((entry) => (
+        <KpiTile key={entry.key} entry={entry} />
       ))}
     </div>
   );

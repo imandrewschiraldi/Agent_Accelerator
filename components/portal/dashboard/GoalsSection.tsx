@@ -143,7 +143,7 @@ function GoalCreateModal({ onClose, onCreated }: { onClose: () => void; onCreate
   );
 }
 
-function GoalCard({ goal, index, onDeleted }: { goal: GoalWithProgress; index: number; onDeleted: () => void }) {
+function GoalCard({ goal, onDeleted }: { goal: GoalWithProgress; onDeleted: () => void }) {
   const complete = goal.percent >= 100;
   const Icon = GOAL_CATEGORY_ICONS[goal.category] ?? Target;
 
@@ -157,7 +157,7 @@ function GoalCard({ goal, index, onDeleted }: { goal: GoalWithProgress; index: n
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -2 }}
-      transition={{ duration: 0.3, delay: Math.min(index * 0.05, 0.3) }}
+      transition={{ duration: 0.3 }}
     >
       <PremiumPanel
         className={
@@ -244,8 +244,8 @@ export function GoalsSection({
         </PremiumPanel>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {goals.map((goal, i) => (
-            <GoalCard key={goal.id} goal={goal} index={i} onDeleted={onChanged} />
+          {goals.map((goal) => (
+            <GoalCard key={goal.id} goal={goal} onDeleted={onChanged} />
           ))}
         </div>
       )}

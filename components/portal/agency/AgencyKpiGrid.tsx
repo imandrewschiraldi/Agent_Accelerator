@@ -35,12 +35,10 @@ function DeltaBadge({ value, previousValue }: { value: number | undefined; previ
 const GRID_KEYS = AGENCY_KPI_KEYS.filter((key) => key !== "activeWritingRatio");
 
 function AgencyKpiCard({
-  index,
   kpiKey,
   entry,
   cornerRatio,
 }: {
-  index: number;
   kpiKey: AgencyKpiKey;
   entry: { value: number; previousValue?: number } | undefined;
   // Active Agents only — the agency-wide Active Writing Ratio, as a small
@@ -55,7 +53,9 @@ function AgencyKpiCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.035, 0.35), ease: "easeOut" }}
+      // No per-card stagger — six tiles cascading in one after another
+      // reads as glitchy mid-load rather than a single clean entrance.
+      transition={{ duration: 0.35, ease: "easeOut" }}
       whileHover={{ y: -2 }}
       title={meta.explain}
     >
@@ -96,10 +96,9 @@ function AgencyKpiCard({
 export function AgencyKpiGrid({ data }: { data: AgencyKpiData }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {GRID_KEYS.map((key, index) => (
+      {GRID_KEYS.map((key) => (
         <AgencyKpiCard
           key={key}
-          index={index}
           kpiKey={key}
           entry={data[key]}
           cornerRatio={key === "activeAgents" ? data.activeWritingRatio?.value : undefined}

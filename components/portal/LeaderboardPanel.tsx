@@ -296,7 +296,7 @@ export function LeaderboardPanel() {
                     key={agent.id}
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: i * 0.08 }}
+                    transition={{ duration: 0.35 }}
                     className={cn(
                       "flex flex-1 flex-col items-center sm:flex-none sm:basis-[180px]",
                       theme.order,
@@ -385,7 +385,7 @@ export function LeaderboardPanel() {
                     key={agent.id}
                     initial={{ opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: Math.min(i, 10) * 0.03 }}
+                    transition={{ duration: 0.3 }}
                     className="border-b py-3"
                     style={{ borderBottomColor: "rgba(255,255,255,0.06)" }}
                   >

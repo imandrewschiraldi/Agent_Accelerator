@@ -33,7 +33,9 @@ export function TopProducers({ producers }: { producers: TopProducer[] }) {
               key={p.id}
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: i * 0.05 }}
+              // No per-row stagger — rows cascading in one after another
+              // reads as glitchy mid-load rather than a single clean entrance.
+              transition={{ duration: 0.3 }}
               className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-white/[0.03]"
             >
               <span className="metal-copper-text w-5 shrink-0 text-center font-bold">{i + 1}</span>
