@@ -33,8 +33,12 @@
     rgba(241, 140, 65, 0.16) 100%
   );
   --sm-radius-sm: 10px;
-  --sm-radius-md: 16px;
-  --sm-radius-lg: 22px;
+  /* Was 16px/22px — now the same 10px as the rest of the app's own
+     standard card (components/ui/Card.tsx's rounded-[10px]), so a card
+     in Outbound/Social Suite has the same corner rounding as a card on
+     Home instead of a visibly rounder, different-feeling shape. */
+  --sm-radius-md: 10px;
+  --sm-radius-lg: 10px;
   /* These three must go through next/font's own generated variables, not
      the plain Google font names — see app/layout.tsx's spaceGrotesk/
      interFont/barlowCondensed consts for why the bare strings here never
@@ -97,8 +101,13 @@
     border-radius: 8px;
     padding: 7px 4px;
     font-size: 10.5px;
-    font-weight: 600;
-    font-family: var(--sm-font-body);
+    font-weight: 700;
+    /* Matches the rest of the app's own button/badge voice (Button.tsx,
+       StatusBadge.tsx) — condensed, uppercase, tracked — instead of plain
+       sentence-case body text. */
+    font-family: var(--sm-font-condensed);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--sm-copper-hi);
     background: none;
     border: 0;
@@ -316,13 +325,22 @@
     gap: 5px;
     font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    /* Condensed/uppercase/tracked, matching the rest of the app's own
+       chip/badge voice (StatusBadge.tsx) instead of plain body text. */
+    font-family: var(--sm-font-condensed);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     padding: 4px 9px 4px 7px;
     border-radius: 999px;
     background: var(--sm-grad-brand-soft);
     color: #ffdcc0;
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
+  /* Card corner rounding now matches the rest of the app's own standard
+     card exactly (components/ui/Card.tsx's rounded-[10px]) — see
+     --sm-radius-md/--sm-radius-lg below, both now 10px — instead of a
+     visibly rounder 16-22px that read as a different component system
+     next to Home's own cards. */
   .card {
     background: var(--sm-surface-hi);
     border: 1px solid var(--sm-border);
@@ -428,13 +446,19 @@
     color: #f5a3a3;
     background: rgba(248, 113, 113, 0.14);
   }
+  /* Condensed/uppercase/tracked/bold, matching the rest of the app's own
+     button voice (components/ui/Button.tsx) instead of plain sentence-
+     case body text — every button here used to read in a different,
+     more generic typographic voice than every button on Home. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    font-family: var(--sm-font-body);
-    font-weight: 600;
+    font-family: var(--sm-font-condensed);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     font-size: 12.5px;
     padding: 9px 15px;
     border-radius: 11px;
@@ -470,7 +494,10 @@
     align-items: center;
     gap: 5px;
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 700;
+    font-family: var(--sm-font-condensed);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     padding: 5px 10px;
     border-radius: 999px;
     background: var(--sm-surface-hi);
@@ -607,6 +634,22 @@
     color: var(--sm-text);
     font-family: var(--sm-font-body);
     font-size: 12.5px;
+  }
+  /* A plain <select class="field-sm"> had no custom chevron at all —
+     left to each browser's own native dropdown arrow, which (like the
+     rest of the app's own <select>, see components/ui/Input.tsx) can
+     render flush against the field's edge with no breathing room.
+     Same hand-drawn chevron, same 0.75rem clearance as that shared
+     Select component, so a dropdown looks and sits the same everywhere
+     in the app. */
+  select.field-sm {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23a3a3a3%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px;
+    padding-right: 34px;
   }
   .field-sm::placeholder {
     color: var(--sm-text-faint);

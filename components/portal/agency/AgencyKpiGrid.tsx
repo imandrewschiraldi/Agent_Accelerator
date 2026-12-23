@@ -75,7 +75,16 @@ function AgencyKpiCard({
           <DeltaBadge value={entry?.value} previousValue={entry?.previousValue} />
         </div>
         <p className="mt-3 truncate text-[13px] text-muted">{meta.label}</p>
-        <p className="mt-0.5 text-[26px] leading-tight font-bold text-white">{formatKpiValue(kpiKey, animated)}</p>
+        {/* Space Grotesk — matches the Outbound/Social Suite's own stat-tile
+            number (suite-mockup.css's .stat-value) instead of the plain
+            body font, so the same "big number in a tile" pattern reads as
+            one shared component everywhere it appears. */}
+        <p
+          className="mt-0.5 text-[26px] leading-tight font-bold text-white"
+          style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+        >
+          {formatKpiValue(kpiKey, animated)}
+        </p>
       </PremiumPanel>
     </motion.div>
   );

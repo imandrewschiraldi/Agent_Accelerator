@@ -61,7 +61,14 @@ function KpiTile({ index, entry }: { index: number; entry: RecruitingKpiEntry })
             <DeltaBadge value={entry.value} previousValue={entry.previousValue} />
           </div>
           <p className="mt-3 truncate text-[13px] text-muted">{entry.label}</p>
-          <p className="mt-0.5 text-[26px] leading-tight font-bold text-white">
+          {/* Space Grotesk — matches the Outbound/Social Suite's own
+              stat-tile number (suite-mockup.css's .stat-value) instead of
+              the plain body font, so the same "big number in a tile"
+              pattern reads as one shared component everywhere it appears. */}
+          <p
+            className="mt-0.5 text-[26px] leading-tight font-bold text-white"
+            style={{ fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+          >
             {Math.round(animated ?? entry.value).toLocaleString("en-US")}
           </p>
           {entry.caption && <p className="mt-0.5 text-[11px] text-muted/70">{entry.caption}</p>}
