@@ -99,7 +99,7 @@ export function PersonalDashboardClient() {
         <Skeleton rows={4} rowHeight={96} />
       ) : (
         <>
-          <CommissionsPaidCard data={overview.commissionsPaid} range={range} />
+          <CommissionsPaidCard data={overview.commissionsPaid} range={range} onRangeChange={setRange} />
 
           <KpiGrid data={overview.kpis} />
 
