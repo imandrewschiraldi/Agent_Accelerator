@@ -65,6 +65,19 @@ export type CommissionsPaidCardData = {
   trend: { label: string; value: number }[];
 };
 
+/** Top carriers by commission earned in the same window as the
+ *  Commissions Paid card above it (same range picker, same
+ *  non-Chargeback filter) — a second, complementary cut of the exact
+ *  same underlying number rather than a different metric. */
+export type CommissionsByCarrierCardData = {
+  rangeLabel: string;
+  /** Sum across every carrier in the window, not just the ones returned
+   *  below — lets the card show "X of Y carriers" or a remainder bar
+   *  without a second query. */
+  totalValue: number;
+  carriers: { carrier: string; value: number }[];
+};
+
 export type GoalWithProgress = {
   id: string;
   category: string;

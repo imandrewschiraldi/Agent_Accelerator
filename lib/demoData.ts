@@ -4,7 +4,7 @@ import { DashboardRange, rangeSince, previousRangeWindow } from "@/lib/dashboard
 import { PRODUCTS } from "@/lib/products";
 import { windowFor, bucketKey, POLICY_STATUSES } from "@/lib/productionAnalytics";
 import { computeCommissionAmount } from "@/lib/commission";
-import { PersonalKpiData, CommissionsPaidCardData, GoalWithProgress } from "@/lib/personalDashboardShared";
+import { PersonalKpiData, CommissionsPaidCardData, CommissionsByCarrierCardData, GoalWithProgress } from "@/lib/personalDashboardShared";
 import { RecentActivityItem } from "@/lib/agencyDashboardShared";
 
 /**
@@ -346,6 +346,31 @@ export function demoCommissionsPaidCard(
     // Demo Mode persistencyPct override.
     persistencyPct: 92,
     trend,
+  };
+}
+
+export function demoCommissionsByCarrierCard(
+  policies: DemoPolicy[],
+  range: DashboardRange,
+  now: Date = new Date(),
+  limit = 5,
+): CommissionsByCarrierCardData {
+  const since = rangeSince(range, now);
+  const inRange = policies.filter((p) => p.status !== "CHARGEBACK" && (!since || p.submittedAt >= since));
+
+  const buckets = new Map<string, number>();
+  for (const p of inRange) {
+    buckets.set(p.carrier, (buckets.get(p.carrier) ?? 0) + p.commissionAmount);
+  }
+
+  const rows = Array.from(buckets.entries())
+    .map(([carrier, value]) => ({ carrier, value }))
+    .sort((a, b) => b.value - a.value);
+
+  return {
+    rangeLabel: range,
+    totalValue: rows.reduce((sum, r) => sum + r.value, 0),
+    carriers: rows.slice(0, limit),
   };
 }
 

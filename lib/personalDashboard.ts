@@ -7,6 +7,7 @@ import {
   GOAL_CATEGORY_LABELS,
   GOAL_CATEGORY_FORMAT,
   CommissionsPaidCardData,
+  CommissionsByCarrierCardData,
 } from "@/lib/personalDashboardShared";
 import { parseCompLevelPercent } from "@/lib/commission";
 import { persistencyCohortWindow, computePersistencyPct } from "@/lib/persistency";
@@ -116,6 +117,38 @@ export async function computeCommissionsPaidCard(
     agentProfileImageUrl: user?.profileImageUrl ?? null,
     persistencyPct: computePersistencyPct(persistencyCohort),
     trend,
+  };
+}
+
+/** Top carriers by commission in the same window the main Commissions Paid
+ *  card uses for its own headline number (same range, same non-Chargeback
+ *  filter) — a second view of the exact same figure, not a different one. */
+export async function computeCommissionsByCarrier(
+  userId: string,
+  range: DashboardRange,
+  now: Date = new Date(),
+  limit = 5,
+): Promise<CommissionsByCarrierCardData> {
+  const since = rangeSince(range, now);
+  const groups = await db.policy.groupBy({
+    by: ["carrier"],
+    where: {
+      ...agentScopeWhere(userId),
+      status: { not: "CHARGEBACK" },
+      ...(since ? { submittedAt: { gte: since } } : {}),
+    },
+    _sum: { commissionAmount: true },
+  });
+
+  const rows = groups
+    .map((g) => ({ carrier: g.carrier, value: Number(g._sum.commissionAmount ?? 0) }))
+    .filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value);
+
+  return {
+    rangeLabel: range,
+    totalValue: rows.reduce((sum, r) => sum + r.value, 0),
+    carriers: rows.slice(0, limit),
   };
 }
 

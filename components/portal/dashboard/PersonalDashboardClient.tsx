@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { KpiGrid } from "@/components/portal/dashboard/KpiGrid";
 import { CommissionsPaidCard } from "@/components/portal/dashboard/CommissionsPaidCard";
+import { CommissionsByCarrierCard } from "@/components/portal/dashboard/CommissionsByCarrierCard";
 import { GoalsSection } from "@/components/portal/dashboard/GoalsSection";
 import { CelebrationOverlay } from "@/components/portal/dashboard/CelebrationOverlay";
 import { DashboardRangeSelect } from "@/components/portal/dashboard/DashboardRangeSelect";
@@ -10,7 +11,13 @@ import { PageHeading } from "@/components/portal/PageHeading";
 import { ProductionTimeline } from "@/components/portal/dashboard/analytics/ProductionTimeline";
 import { DistributionAnalytics } from "@/components/portal/dashboard/analytics/DistributionAnalytics";
 import { StatusAnalytics } from "@/components/portal/dashboard/analytics/StatusAnalytics";
-import { PersonalKpiData, GoalWithProgress, GOAL_CATEGORY_LABELS, CommissionsPaidCardData } from "@/lib/personalDashboardShared";
+import {
+  PersonalKpiData,
+  GoalWithProgress,
+  GOAL_CATEGORY_LABELS,
+  CommissionsPaidCardData,
+  CommissionsByCarrierCardData,
+} from "@/lib/personalDashboardShared";
 import { DashboardRange } from "@/lib/dashboardRange";
 import { Skeleton } from "@/components/ui/Skeleton";
 
@@ -26,6 +33,7 @@ type Overview = {
     statusAnalytics: { breakdown: { status: string; count: number; percent: number }[]; conversionRate: number };
   };
   commissionsPaid: CommissionsPaidCardData;
+  commissionsByCarrier: CommissionsByCarrierCardData;
 };
 
 const POLL_MS = 25000;
@@ -99,7 +107,12 @@ export function PersonalDashboardClient() {
         <Skeleton rows={4} rowHeight={96} />
       ) : (
         <>
-          <CommissionsPaidCard data={overview.commissionsPaid} range={range} onRangeChange={setRange} />
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="w-full max-w-[680px] shrink-0">
+              <CommissionsPaidCard data={overview.commissionsPaid} range={range} onRangeChange={setRange} />
+            </div>
+            <CommissionsByCarrierCard data={overview.commissionsByCarrier} />
+          </div>
 
           <KpiGrid data={overview.kpis} />
 

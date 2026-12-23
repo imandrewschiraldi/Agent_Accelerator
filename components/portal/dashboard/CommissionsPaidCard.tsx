@@ -111,20 +111,25 @@ export function CommissionsPaidCard({
             <p className="font-condensed mb-1 text-[10px] font-extrabold tracking-[0.08em] whitespace-nowrap text-foreground uppercase">
               Commissions Paid · {showAdvance ? "75% Advance" : "Total Income"}
             </p>
-            {/* Dot-matrix LED scoreboard face: Orbitron glyphs clipped to a
-                radial-gradient dot pattern, same dot pitch as the faint
-                "unlit" dots a real scoreboard shows around its lit segments. */}
+            {/* Dot-matrix LED scoreboard face: Orbitron glyphs filled with
+                the same left-to-right dark-to-light copper gradient as the
+                trend line and the Commissions by Carrier bars, then masked
+                into dots at the same pitch a real scoreboard's "unlit"
+                dots use around its lit segments. */}
             <p
               className="leading-none font-bold tracking-tight"
               style={{
                 fontFamily: "var(--font-scoreboard), system-ui, sans-serif",
                 fontSize: 56,
                 backgroundImage:
-                  "radial-gradient(circle, var(--copper-metal-hi) 1.5px, transparent 1.8px)",
-                backgroundSize: "4.6px 4.6px",
+                  "linear-gradient(90deg, var(--copper-metal), var(--copper-metal-hi))",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
                 color: "transparent",
+                WebkitMaskImage: "radial-gradient(circle, white 1.5px, transparent 1.8px)",
+                maskImage: "radial-gradient(circle, white 1.5px, transparent 1.8px)",
+                WebkitMaskSize: "4.6px 4.6px",
+                maskSize: "4.6px 4.6px",
                 filter: "drop-shadow(0 0 2px rgba(240,160,90,0.55))",
               }}
             >
@@ -160,12 +165,19 @@ export function CommissionsPaidCard({
                     <stop offset="0%" stopColor="var(--copper-metal-hi)" stopOpacity="0.35" />
                     <stop offset="100%" stopColor="var(--copper-metal-hi)" stopOpacity="0" />
                   </linearGradient>
+                  {/* Same left-to-right dark-to-light copper gradient as the
+                      bars on the Commissions by Carrier card next to this
+                      one, so the two cards' copper reads as one treatment. */}
+                  <linearGradient id="commissionsTrendStroke" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="var(--copper-metal)" />
+                    <stop offset="100%" stopColor="var(--copper-metal-hi)" />
+                  </linearGradient>
                 </defs>
                 <polygon points={areaPoints} fill="url(#commissionsTrendFill)" />
                 <polyline
                   points={linePoints}
                   fill="none"
-                  stroke="var(--copper-metal-hi)"
+                  stroke="url(#commissionsTrendStroke)"
                   strokeWidth="2"
                   strokeLinejoin="round"
                   strokeLinecap="round"
