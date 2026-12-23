@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AssignPanel } from "@/components/admin/AssignPanel";
 import { PageHeading } from "@/components/portal/PageHeading";
@@ -5,6 +7,11 @@ import { PageHeading } from "@/components/portal/PageHeading";
 export const dynamic = "force-dynamic";
 
 export default async function AssignLeadsPage() {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN" && session?.user.role !== "MANAGER") {
+    redirect("/overview");
+  }
+
   const [stateCounts, agents] = await Promise.all([
     db.lead.groupBy({
       by: ["state"],

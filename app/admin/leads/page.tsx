@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ClipboardList, Upload, Send } from "lucide-react";
+import { auth } from "@/lib/auth";
 import { Card } from "@/components/ui/Card";
 import { PageHeading } from "@/components/portal/PageHeading";
+
+export const dynamic = "force-dynamic";
 
 const SECTIONS = [
   {
@@ -24,7 +28,12 @@ const SECTIONS = [
   },
 ];
 
-export default function LeadsPage() {
+export default async function LeadsPage() {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN" && session?.user.role !== "MANAGER") {
+    redirect("/overview");
+  }
+
   return (
     <div>
       <PageHeading slug="leads" alt="Leads" />

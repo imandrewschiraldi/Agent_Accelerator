@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getAdminStats, StatsPeriod } from "@/lib/stats";
 import { DashboardFilters } from "@/components/admin/DashboardFilters";
@@ -12,6 +14,11 @@ export default async function AdminDashboardPage({
 }: {
   searchParams: Promise<{ period?: string; agentId?: string; state?: string }>;
 }) {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN" && session?.user.role !== "MANAGER") {
+    redirect("/overview");
+  }
+
   const params = await searchParams;
   const period = (params.period ?? "week") as StatsPeriod;
 

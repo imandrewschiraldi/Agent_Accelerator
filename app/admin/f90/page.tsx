@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { F90AdminPanel } from "@/components/admin/F90AdminPanel";
 import { F90MissionContentPanel } from "@/components/admin/F90MissionContentPanel";
@@ -7,6 +9,11 @@ import { F90_PHASES, type F90Link } from "@/lib/f90Content";
 export const dynamic = "force-dynamic";
 
 export default async function AdminF90Page() {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN" && session?.user.role !== "MANAGER") {
+    redirect("/overview");
+  }
+
   const [agents, settings, contentOverrides] = await Promise.all([
     db.user.findMany({
       where: { role: { in: ["AGENT", "ADMIN"] }, active: true },
