@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAnyRole } from "@/lib/apiAuth";
 import { db } from "@/lib/db";
-import { computePersonalKpis, activeGoalsFor, recentWinsFor, recentPremiumMilestonesFor, computeCommissionsPaidCard } from "@/lib/personalDashboard";
+import {
+  computePersonalKpis,
+  activeGoalsFor,
+  recentWinsFor,
+  recentPremiumMilestonesFor,
+  computeCommissionsPaidCard,
+  computeCommissionsByCarrier,
+} from "@/lib/personalDashboard";
 import { DASHBOARD_RANGES, DashboardRange } from "@/lib/dashboardRange";
 import { computeProductionTimeline, computeCarrierAnalytics, computeProductAnalytics, computePolicyStatusAnalytics } from "@/lib/productionAnalytics";
 import {
   generateDemoPolicies,
   demoPersonalKpis,
   demoCommissionsPaidCard,
+  demoCommissionsByCarrierCard,
   demoProductionTimeline,
   demoCarrierAnalytics,
   demoProductAnalytics,
@@ -65,20 +73,23 @@ export async function GET(req: NextRequest) {
           statusAnalytics: demoPolicyStatusAnalytics(demoPolicies, range),
         },
         commissionsPaid: demoCommissionsPaidCard(demoPolicies, range, user.name, user.profileImageUrl),
+        commissionsByCarrier: demoCommissionsByCarrierCard(demoPolicies, range),
       });
     }
 
-    const [goals, recentWins, recentMilestones, kpis, timeline, carriers, products, statusAnalytics, commissionsPaid] = await Promise.all([
-      activeGoalsFor(userId),
-      recentWinsFor(userId),
-      recentPremiumMilestonesFor(userId),
-      computePersonalKpis(userId, range),
-      computeProductionTimeline(userId, range),
-      computeCarrierAnalytics(userId, range),
-      computeProductAnalytics(userId, range),
-      computePolicyStatusAnalytics(userId, range),
-      computeCommissionsPaidCard(userId, range),
-    ]);
+    const [goals, recentWins, recentMilestones, kpis, timeline, carriers, products, statusAnalytics, commissionsPaid, commissionsByCarrier] =
+      await Promise.all([
+        activeGoalsFor(userId),
+        recentWinsFor(userId),
+        recentPremiumMilestonesFor(userId),
+        computePersonalKpis(userId, range),
+        computeProductionTimeline(userId, range),
+        computeCarrierAnalytics(userId, range),
+        computeProductAnalytics(userId, range),
+        computePolicyStatusAnalytics(userId, range),
+        computeCommissionsPaidCard(userId, range),
+        computeCommissionsByCarrier(userId, range),
+      ]);
 
     return NextResponse.json({
       kpis,
@@ -87,6 +98,7 @@ export async function GET(req: NextRequest) {
       recentMilestones,
       analytics: { timeline, carriers, products, statusAnalytics },
       commissionsPaid,
+      commissionsByCarrier,
     });
   } catch (err) {
     console.error("GET /api/portal/dashboard/overview failed:", err);
