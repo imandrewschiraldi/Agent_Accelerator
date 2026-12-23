@@ -25,6 +25,15 @@ const RANGE_DELTA_LABEL: Record<DashboardRange, string> = {
   all: "",
 };
 
+const RANGE_TAB_LABEL: Record<DashboardRange, string> = {
+  daily: "1D",
+  weekly: "1W",
+  monthly: "1M",
+  ytd: "1Y",
+  all: "ALL",
+};
+const RANGE_TAB_ORDER: DashboardRange[] = ["daily", "weekly", "monthly", "ytd", "all"];
+
 const currency = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -35,7 +44,15 @@ const currency = (n: number) =>
  * sampled from the real logo) so it reads as the exact same copper the
  * rest of the app uses.
  */
-export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCardData; range: DashboardRange }) {
+export function CommissionsPaidCard({
+  data,
+  range,
+  onRangeChange,
+}: {
+  data: CommissionsPaidCardData;
+  range: DashboardRange;
+  onRangeChange?: (range: DashboardRange) => void;
+}) {
   // Off by default: the headline number is the full commission the
   // business written is worth. Toggling Advance shows what's actually
   // been advanced so far — the same figure × the 9-month advance rate.
@@ -115,8 +132,8 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
           <span className="metal-copper-text">{currency(animated ?? value)}</span>
         </p>
 
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-          {showDelta ? (
+        {showDelta && (
+          <div className="mt-3 border-t border-border pt-3">
             <span
               className={`font-condensed flex items-center gap-1 text-[13px] font-extrabold tracking-[0.04em] uppercase ${
                 isUp ? "text-green-light" : "text-red-light"
@@ -127,21 +144,8 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
               {currency(Math.abs(delta))}
               {percentChange !== null ? ` (${percentChange.toFixed(1)}%)` : ""} {RANGE_DELTA_LABEL[range]}
             </span>
-          ) : (
-            <span />
-          )}
-          <div className="flex items-center gap-2">
-            {data.agentProfileImageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.agentProfileImageUrl} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />
-            ) : (
-              <div className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-surface2 text-[11px] font-bold text-muted">
-                {data.agentName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span className="text-xs font-bold text-foreground">{data.agentName}</span>
           </div>
-        </div>
+        )}
 
         <div className="mt-4 flex items-stretch gap-4 border-t border-border pt-4">
           <div className="min-w-0 flex-[3]">
@@ -171,6 +175,21 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
               />
               {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r="3.5" fill="var(--copper-metal-hi)" />}
             </svg>
+            <div className="mt-2 flex items-center gap-1">
+              {RANGE_TAB_ORDER.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  disabled={!onRangeChange}
+                  onClick={() => onRangeChange?.(r)}
+                  className={`rounded-full px-2 py-[3px] text-[10px] font-bold tracking-[0.04em] transition-colors ${
+                    r === range ? "toggle-pill-active" : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {RANGE_TAB_LABEL[r]}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex min-w-0 flex-[2] flex-col justify-between border-l border-border pl-4">
