@@ -90,7 +90,12 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
               {RANGE_PILL_LABEL[range]}
             </span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/tier1-mark-collapsed.png" alt="Tier 1 Financial" className="h-5 w-auto opacity-90" />
+            <img
+              src="/tier1-logo-transparent.png"
+              alt="Tier 1 Financial"
+              className="h-7 w-auto"
+              style={{ filter: "grayscale(1) brightness(0) invert(1)", opacity: 0.65 }}
+            />
           </div>
         </div>
 
