@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Megaphone,
 } from "lucide-react";
 import {
   DndContext,
@@ -38,6 +39,7 @@ import { Modal } from "@/components/ui/Modal";
 import { optimizableImageUrl } from "@/lib/profileImage";
 import { youtubeThumbnailUrl, youtubeEmbedUrl } from "@/lib/youtube";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   generateVideoThumbnail,
   generatePdfThumbnail,
@@ -566,7 +568,7 @@ function AdminManageModal({
           {loading ? (
             <Skeleton rows={2} />
           ) : items.length === 0 ? (
-            <p className="text-sm text-muted">No slides yet.</p>
+            <EmptyState icon={Megaphone} message="No slides yet." />
           ) : (
             <DndContext
               sensors={sensors}

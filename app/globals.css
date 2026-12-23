@@ -955,6 +955,20 @@ h4,
   }
 }
 
+/* NotificationToaster's own toast cards — used to just pop into existence
+   with no transition at all, which read as a jump cut next to everything
+   else's smoother entrances. */
+@keyframes toast-slide-in {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 /* Leaderboard podium (LeaderboardPanel) — "The Arena" theme: a cyberpunk
    HUD look (neon podium cards over a perspective grid floor) rather than
    the earlier casino/party theme. --arena-glow is set per-card via inline

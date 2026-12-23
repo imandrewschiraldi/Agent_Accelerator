@@ -6,6 +6,7 @@ import { Radar } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionLabel } from "@/components/portal/overview/SectionLabel";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Summary = {
   counts: Record<string, number>;
@@ -70,7 +71,7 @@ export function RecruitingRadarWidget() {
       {!summary ? (
         <Skeleton rows={2} />
       ) : summary.recent.length === 0 ? (
-        <p className="text-sm text-muted">No recruiting activity in the last 7 days.</p>
+        <EmptyState icon={Radar} message="No recruiting activity in the last 7 days." />
       ) : (
         <>
           <div className="mb-2">

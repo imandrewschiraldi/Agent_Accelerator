@@ -20,6 +20,8 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Link2 } from "lucide-react";
 
 type Link = {
   id: string;
@@ -213,7 +215,7 @@ export function QuickLinksAdminPanel() {
       {loading ? (
         <Skeleton rows={3} />
       ) : links.length === 0 ? (
-        <p className="text-sm text-muted">No quick links yet — add one above.</p>
+        <EmptyState icon={Link2} message="No quick links yet — add one above." />
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>

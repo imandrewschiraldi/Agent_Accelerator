@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Lesson = { id: string; title: string; moduleTitle: string };
 
@@ -20,7 +21,7 @@ export function NewTrainingWidget({ lessons, trainingHref }: { lessons: Lesson[]
       </div>
 
       {lessons.length === 0 ? (
-        <p className="text-sm text-muted">No new lessons in the last two weeks.</p>
+        <EmptyState icon={BookOpen} message="No new lessons in the last two weeks." />
       ) : (
         <div className="flex flex-col gap-2">
           {lessons.map((l) => (

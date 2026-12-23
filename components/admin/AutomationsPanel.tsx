@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Phase = "LEAD" | "CLIENT";
 type TriggerType = "STAGE_ENTERED" | "TIME_IN_STAGE" | "RECORD_CREATED" | "FIELD_THRESHOLD";
@@ -437,7 +438,7 @@ export function AutomationsPanel() {
       {loading ? (
         <Skeleton rows={4} />
       ) : rules.length === 0 ? (
-        <p className="text-sm text-muted">No automations yet.</p>
+        <EmptyState icon={Zap} message="No automations yet." />
       ) : (
         <div className="space-y-2">
           {rules.map((rule) => (

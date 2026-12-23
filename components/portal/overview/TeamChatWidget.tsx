@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { WidgetAvatar } from "@/components/portal/overview/WidgetAvatar";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type Message = {
   id: string;
@@ -53,7 +54,7 @@ export function TeamChatWidget({ messages }: { messages: Message[] }) {
       </div>
 
       {messages.length === 0 ? (
-        <p className="text-sm text-muted">No recent messages.</p>
+        <EmptyState icon={MessageCircle} message="No recent messages." />
       ) : (
         <div className="flex flex-col gap-3.5">
           {messages.map((m) => (

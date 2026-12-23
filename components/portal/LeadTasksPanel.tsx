@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/Input";
 import { formatDob } from "@/lib/formatDob";
 import { cn } from "@/lib/cn";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListTodo } from "lucide-react";
 
 type LeadTaskRow = {
   id: string;
@@ -132,7 +134,7 @@ export function LeadTasksPanel({ leadId }: { leadId: string }) {
       ) : !tasks ? (
         <Skeleton rows={3} />
       ) : tasks.length === 0 ? (
-        <p className="text-sm text-muted">No tasks yet.</p>
+        <EmptyState icon={ListTodo} message="No tasks yet." />
       ) : (
         <div className="space-y-2">
           {tasks.map((task) => {

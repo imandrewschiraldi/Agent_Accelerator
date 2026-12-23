@@ -24,6 +24,7 @@ import { cn } from "@/lib/cn";
 import { RecruitingKpiTiles, type RecruitingKpiEntry } from "@/components/admin/RecruitingKpiTiles";
 import { FunnelBars } from "@/components/admin/FunnelBars";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   APPLICATION_STATUSES,
   MAIN_FUNNEL_STATUSES,
@@ -261,7 +262,7 @@ export function JobApplicationsPanel() {
       {loading && <Skeleton rows={4} />}
 
       {!loading && applications.length === 0 ? (
-        <p className="text-sm text-muted">No applications yet — they&apos;ll show up here the moment someone applies.</p>
+        <EmptyState icon={UserPlus} message="No applications yet — they'll show up here the moment someone applies." />
       ) : (
         <>
           <RecruitingKpiTiles entries={kpiEntries} />

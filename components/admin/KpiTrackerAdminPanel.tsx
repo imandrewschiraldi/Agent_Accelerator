@@ -7,6 +7,8 @@ import { type DashboardRange } from "@/lib/dashboardRange";
 import { formatCurrency } from "@/lib/formatMoney";
 import type { AgentKpiTeamRow } from "@/lib/kpiTracker";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Users } from "lucide-react";
 
 const COLUMNS: { key: string; label: string }[] = [
   { key: "daysActive", label: "Days active" },
@@ -83,7 +85,7 @@ export function KpiTrackerAdminPanel() {
       {agents === null && !error ? (
         <Skeleton rows={4} />
       ) : agents && agents.length === 0 ? (
-        <p className="text-sm text-muted">No agents found.</p>
+        <EmptyState icon={Users} message="No agents found." />
       ) : (
         agents && (
           <div className="overflow-x-auto">

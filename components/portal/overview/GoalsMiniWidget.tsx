@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import type { GoalWithProgress } from "@/lib/personalDashboardShared";
 import { GOAL_CATEGORY_LABELS, GOAL_CATEGORY_FORMAT } from "@/lib/personalDashboardShared";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const GOAL_CATEGORY_ICONS: Record<string, LucideIcon> = {
   MONTHLY_AP: LineChart,
@@ -65,7 +66,7 @@ export function GoalsMiniWidget() {
       {!goals ? (
         <Skeleton rows={2} />
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted">No active goals yet. Set one from the Dashboard to start tracking your pace.</p>
+        <EmptyState icon={Target} message="No active goals yet. Set one from the Dashboard to start tracking your pace." />
       ) : (
         <div className="flex flex-col gap-3">
           {shown.map((goal) => {
