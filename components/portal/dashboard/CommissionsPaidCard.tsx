@@ -82,7 +82,7 @@ export function CommissionsPaidCard({
 
   return (
     <div
-      className="relative mx-auto mb-5 w-full max-w-[680px] overflow-hidden rounded-[20px] border border-border bg-surface"
+      className="relative mb-5 w-full max-w-[680px] overflow-hidden rounded-[20px] border border-border bg-surface"
       style={{ padding: "12px 26px" }}
     >
       <div className="relative">
