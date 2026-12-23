@@ -72,7 +72,13 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
             Commissions Paid{showAdvance ? " · 75% Advance" : ""}
           </span>
         </p>
-        <p className="font-scoreboard text-[68px] leading-none font-black tracking-tight">
+        {/* Plain Inter, not the old digital-scoreboard face (Orbitron) —
+            matches the clean bold-sans look of real fintech balance
+            cards instead of reading like an LCD display. */}
+        <p
+          className="text-[68px] leading-none font-bold tracking-tight"
+          style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
+        >
           <span className="metal-copper-text">{currency(animated ?? value)}</span>
         </p>
 
