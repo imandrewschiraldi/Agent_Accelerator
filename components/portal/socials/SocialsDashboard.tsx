@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Users, Calendar, Heart, Scissors, Quote, Send, Loader2, Sparkles } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { ProfileMenu } from "@/components/portal/ProfileMenu";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Role = "ADMIN" | "MANAGER" | "AGENT";
 type Profile = { name: string; profileImageUrl: string | null };
@@ -122,7 +123,7 @@ export function SocialsDashboard() {
       </div>
 
       {!data ? (
-        <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>
+        <Skeleton rows={4} suite />
       ) : (
         <>
           <div className="ask-bar">

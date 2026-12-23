@@ -5,6 +5,7 @@ import { Landmark, Copy, Check } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { getCarrierLogoFile } from "@/lib/carrierLogos";
 import { chatInitials } from "@/lib/chat";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type WritingNumberEntry = { id: string; writingNumber: string; carrier: { id: string; name: string } };
 
@@ -99,7 +100,7 @@ export function CarrierWritingNumbersWidget() {
       </div>
 
       {!entries ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : (
         <div className="flex flex-wrap gap-3">
           {entries.map((entry) => (

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { notificationMessage, notificationHref, type NotificationRecord } from "@/lib/notifications";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export function NotificationsPanel() {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
@@ -54,7 +55,7 @@ export function NotificationsPanel() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted">Loading...</p>;
+    return <Skeleton rows={4} />;
   }
 
   return (

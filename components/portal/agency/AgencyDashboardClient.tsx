@@ -13,6 +13,7 @@ import { StatusAnalytics } from "@/components/portal/dashboard/analytics/StatusA
 import { AgencyKpiData, TopProducer, RecentActivityItem } from "@/lib/agencyDashboardShared";
 import { DashboardRange } from "@/lib/dashboardRange";
 import { cn } from "@/lib/cn";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type AgencyScope = "agency" | "team";
 
@@ -105,7 +106,7 @@ export function AgencyDashboardClient() {
       {loadError ? (
         <p className="text-sm text-red-light">{loadError}</p>
       ) : !overview ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} rowHeight={96} />
       ) : (
         <>
           <AgencyKpiGrid data={overview.kpis} />

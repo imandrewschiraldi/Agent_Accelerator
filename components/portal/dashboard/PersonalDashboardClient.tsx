@@ -12,6 +12,7 @@ import { DistributionAnalytics } from "@/components/portal/dashboard/analytics/D
 import { StatusAnalytics } from "@/components/portal/dashboard/analytics/StatusAnalytics";
 import { PersonalKpiData, GoalWithProgress, GOAL_CATEGORY_LABELS, CommissionsPaidCardData } from "@/lib/personalDashboardShared";
 import { DashboardRange } from "@/lib/dashboardRange";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Overview = {
   kpis: PersonalKpiData;
@@ -95,7 +96,7 @@ export function PersonalDashboardClient() {
       {loadError ? (
         <p className="text-sm text-red-light">{loadError}</p>
       ) : !overview ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} rowHeight={96} />
       ) : (
         <>
           <CommissionsPaidCard data={overview.commissionsPaid} range={range} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Loader2, Play, ShieldAlert, Trash2, Upload, X } from "lucide-react";
 import { uploadTrainingVideo } from "@/lib/clientVideoUpload";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META } from "@/components/portal/Sidebar";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type ClipSegmentRow = {
   id: string;
@@ -234,9 +235,9 @@ export function SocialsClips() {
         </div>
         {error && <p style={{ fontSize: 13, color: "var(--sm-red)", marginTop: 8 }}>{error}</p>}
         {clips === null ? (
-          <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)", marginTop: 12 }}>
-            <Loader2 width={14} height={14} className="animate-spin" /> Loading…
-          </p>
+          <div style={{ marginTop: 12 }}>
+            <Skeleton rows={3} suite />
+          </div>
         ) : clips.length === 0 ? (
           <p style={{ fontSize: 13, color: "var(--sm-text-dim)", marginTop: 12 }}>Nothing uploaded yet.</p>
         ) : null}

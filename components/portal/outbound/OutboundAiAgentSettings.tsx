@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Settings = {
   aiAutoReplyEnabled: boolean;
@@ -83,7 +84,7 @@ export function OutboundAiAgentSettings() {
     }
   }
 
-  if (!settings) return <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>;
+  if (!settings) return <Skeleton rows={3} suite />;
 
   return (
     <div style={{ maxWidth: 640, display: "flex", flexDirection: "column", gap: 18 }}>

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { getCarrierLogoFile } from "@/lib/carrierLogos";
 import { Trash2, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Rate = { compLevel: number; payoutPercent: string };
 type Plan = {
@@ -412,7 +413,7 @@ export function CarrierRatesPanel() {
         {error && <p className="mt-2 text-sm text-red-light">{error}</p>}
       </Card>
 
-      {loading && <p className="text-sm text-muted">Loading...</p>}
+      {loading && <Skeleton rows={4} />}
 
       {!loading && carriers.length === 0 && (
         <p className="text-sm text-muted">

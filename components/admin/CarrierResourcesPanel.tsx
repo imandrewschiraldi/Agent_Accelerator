@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { getCarrierLogoFile } from "@/lib/carrierLogos";
 import { Trash2, ChevronUp, ChevronDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Contact = { id: string; label: string; phone: string; order: number };
 type Link = {
@@ -286,7 +287,7 @@ export function CarrierResourcesPanel() {
         {error && <p className="mt-2 text-sm text-red-light">{error}</p>}
       </Card>
 
-      {loading && <p className="text-sm text-muted">Loading...</p>}
+      {loading && <Skeleton rows={4} />}
 
       {!loading && carriers.length === 0 && (
         <p className="text-sm text-muted">

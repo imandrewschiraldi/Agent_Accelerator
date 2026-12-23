@@ -5,6 +5,7 @@ import { Rss, Copy, Check } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Bridge = {
   mode: "WEBHOOK" | "POLL";
@@ -201,7 +202,7 @@ export function GroupMeBridgeButton({
       >
         <div className="space-y-4 p-5">
           {loading ? (
-            <p className="text-sm text-muted">Loading...</p>
+            <Skeleton rows={2} />
           ) : bridge ? (
             <>
               <p className="text-sm text-foreground">

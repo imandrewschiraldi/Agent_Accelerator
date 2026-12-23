@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatCurrency } from "@/lib/formatMoney";
 import type { AgentKpiTeamRow } from "@/lib/kpiTracker";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Deal = {
   id: string;
@@ -119,7 +120,7 @@ export function HierarchyAgentDrilldown({ agentId, onClose }: { agentId: string;
 
   return (
     <Modal open onClose={onClose} title={data?.agent.name ?? "Agent"} maxWidthClassName="max-w-3xl">
-      {loading && <p className="text-sm text-muted">Loading...</p>}
+      {loading && <Skeleton rows={3} rowHeight={60} />}
       {error && <p className="text-sm text-red-light">{error}</p>}
 
       {data && (

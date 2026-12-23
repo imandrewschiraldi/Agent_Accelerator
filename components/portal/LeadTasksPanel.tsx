@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatDob } from "@/lib/formatDob";
 import { cn } from "@/lib/cn";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type LeadTaskRow = {
   id: string;
@@ -129,7 +130,7 @@ export function LeadTasksPanel({ leadId }: { leadId: string }) {
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !tasks ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : tasks.length === 0 ? (
         <p className="text-sm text-muted">No tasks yet.</p>
       ) : (

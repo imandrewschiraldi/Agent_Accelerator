@@ -6,6 +6,7 @@ import { Crown } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/formatMoney";
 import { WidgetAvatar } from "@/components/portal/overview/WidgetAvatar";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Ranking = {
   id: string;
@@ -70,7 +71,7 @@ export function MiniLeaderboard() {
       </div>
 
       {!rankings ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : top.length === 0 ? (
         <p className="text-sm text-muted">No production yet this month.</p>
       ) : (

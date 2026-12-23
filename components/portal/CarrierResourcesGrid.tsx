@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { CarrierLogo } from "@/components/portal/CarrierLogo";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Contact = { id: string; label: string; phone: string };
 type Link = { id: string; label: string; url: string; isAgentPortal: boolean };
@@ -48,7 +49,7 @@ export function CarrierResourcesGrid() {
     return () => clearTimeout(t);
   }, [targetId, carriers]);
 
-  if (loading) return <p className="text-sm text-muted">Loading...</p>;
+  if (loading) return <Skeleton rows={4} />;
   if (error) return <p className="text-sm text-red-light">{error}</p>;
   if (carriers.length === 0) {
     return (

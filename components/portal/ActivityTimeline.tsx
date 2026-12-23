@@ -14,6 +14,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { LEAD_STATUS_LABELS, type LeadStatus } from "@/lib/leadStatus";
 import { POLICY_STATUS_LABELS } from "@/lib/policy";
 import type { ActivityEntry } from "@/lib/activity";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 function leadStatusLabel(status: string) {
   return LEAD_STATUS_LABELS[status as LeadStatus] ?? status;
@@ -125,7 +126,7 @@ export function ActivityTimeline({
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !entries ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : entries.length === 0 ? (
         <p className="text-sm text-muted">No activity yet.</p>
       ) : (

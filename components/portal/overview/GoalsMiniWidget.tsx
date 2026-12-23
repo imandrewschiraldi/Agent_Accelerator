@@ -6,6 +6,7 @@ import { CalendarRange, LineChart, Receipt, Target, UserPlus, Wallet, type Lucid
 import { Card } from "@/components/ui/Card";
 import type { GoalWithProgress } from "@/lib/personalDashboardShared";
 import { GOAL_CATEGORY_LABELS, GOAL_CATEGORY_FORMAT } from "@/lib/personalDashboardShared";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 const GOAL_CATEGORY_ICONS: Record<string, LucideIcon> = {
   MONTHLY_AP: LineChart,
@@ -62,7 +63,7 @@ export function GoalsMiniWidget() {
       </div>
 
       {!goals ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={2} />
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted">No active goals yet. Set one from the Dashboard to start tracking your pace.</p>
       ) : (

@@ -6,6 +6,7 @@ import { DashboardRangeSelect } from "@/components/portal/dashboard/DashboardRan
 import { type DashboardRange } from "@/lib/dashboardRange";
 import { formatCurrency } from "@/lib/formatMoney";
 import type { AgentKpiTeamRow } from "@/lib/kpiTracker";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 const COLUMNS: { key: string; label: string }[] = [
   { key: "daysActive", label: "Days active" },
@@ -80,7 +81,7 @@ export function KpiTrackerAdminPanel() {
       {error && <p className="text-sm text-red-light">{error}</p>}
 
       {agents === null && !error ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <Skeleton rows={4} />
       ) : agents && agents.length === 0 ? (
         <p className="text-sm text-muted">No agents found.</p>
       ) : (
