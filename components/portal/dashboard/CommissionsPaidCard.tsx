@@ -130,7 +130,7 @@ export function CommissionsPaidCard({
                 maskImage: "radial-gradient(circle, white 1.5px, transparent 1.8px)",
                 WebkitMaskSize: "4.6px 4.6px",
                 maskSize: "4.6px 4.6px",
-                filter: "drop-shadow(0 0 2px rgba(240,160,90,0.55))",
+                filter: "brightness(1.25) drop-shadow(0 0 3px rgba(240,160,90,0.65))",
               }}
             >
               {currency(animated ?? value)}
@@ -159,7 +159,12 @@ export function CommissionsPaidCard({
                   {data.trend[data.trend.length - 1]?.label}
                 </div>
               </div>
-              <svg viewBox="0 0 300 54" preserveAspectRatio="none" className="h-[54px] w-full overflow-visible">
+              <svg
+                viewBox="0 0 300 54"
+                preserveAspectRatio="none"
+                className="h-[54px] w-full overflow-visible"
+                style={{ filter: "brightness(1.25)" }}
+              >
                 <defs>
                   <linearGradient id="commissionsTrendFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--copper-metal-hi)" stopOpacity="0.35" />
