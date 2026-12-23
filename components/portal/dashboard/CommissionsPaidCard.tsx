@@ -81,9 +81,9 @@ export function CommissionsPaidCard({
   const lastPoint = trendCoords[trendCoords.length - 1];
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface" style={{ padding: "14px 26px" }}>
+    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface" style={{ padding: "12px 26px" }}>
       <div className="relative">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-1 flex items-end justify-between gap-2">
           <button
             type="button"
             onClick={() => setShowAdvance((s) => !s)}
@@ -105,7 +105,7 @@ export function CommissionsPaidCard({
 
         <div className="flex items-stretch gap-6">
           <div className="flex min-w-0 flex-[3] flex-col justify-center">
-            <p className="font-condensed mb-1 text-[13px] font-extrabold tracking-[0.18em] text-foreground uppercase">
+            <p className="font-condensed mb-1 text-[10px] font-extrabold tracking-[0.08em] whitespace-nowrap text-foreground uppercase">
               Commissions Paid · {showAdvance ? "75% Advance" : "Total Income"}
             </p>
             {/* Dot-matrix LED scoreboard face: Orbitron glyphs clipped to a
