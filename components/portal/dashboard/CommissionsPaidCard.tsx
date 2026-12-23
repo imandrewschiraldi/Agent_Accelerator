@@ -67,28 +67,28 @@ export function CommissionsPaidCard({
   const projectedValue = value * payoutRate;
 
   // A compact SVG area/line chart (no charting library needed) tracing the
-  // trailing 6 months, scaled into a 300x72 box.
+  // trailing 6 months, scaled into a 300x54 box.
   const trendValues = data.trend.map((t) => t.value);
   const maxTrendValue = Math.max(1, ...trendValues);
   const minTrendValue = Math.min(0, ...trendValues);
   const trendRange = Math.max(1, maxTrendValue - minTrendValue);
   const trendCoords = trendValues.map((v, i) => ({
     x: trendValues.length > 1 ? (i / (trendValues.length - 1)) * 300 : 150,
-    y: 68 - ((v - minTrendValue) / trendRange) * 64,
+    y: 50 - ((v - minTrendValue) / trendRange) * 46,
   }));
   const linePoints = trendCoords.map((p) => `${p.x},${p.y}`).join(" ");
-  const areaPoints = `0,72 ${linePoints} 300,72`;
+  const areaPoints = `0,54 ${linePoints} 300,54`;
   const lastPoint = trendCoords[trendCoords.length - 1];
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface p-[18px_28px]">
+    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface" style={{ padding: "14px 26px" }}>
       <div className="relative">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setShowAdvance((s) => !s)}
             aria-pressed={showAdvance}
-            className={`rounded-full border px-3 py-[5px] text-[11px] font-bold tracking-[0.08em] uppercase transition-colors ${
+            className={`rounded-full border px-2 py-[2px] text-[9px] font-bold tracking-[0.06em] uppercase transition-colors ${
               showAdvance ? "toggle-pill-active" : "border-border text-muted hover:text-foreground"
             }`}
           >
@@ -98,112 +98,110 @@ export function CommissionsPaidCard({
           <img
             src="/tier1-logo-transparent.png"
             alt="Tier 1 Financial"
-            className="h-10 w-auto"
+            className="h-9 w-auto"
             style={{ filter: "grayscale(1) brightness(0) invert(1)", opacity: 0.65 }}
           />
         </div>
 
-        <p className="font-condensed mb-1.5 text-base font-extrabold tracking-[0.18em] text-foreground uppercase">
-          Commissions Paid · {showAdvance ? "75% Advance" : "Total Income"}
-        </p>
-        {/* Dot-matrix LED scoreboard face: Orbitron glyphs clipped to a
-            radial-gradient dot pattern, same dot pitch as the faint
-            "unlit" dots a real scoreboard shows around its lit segments. */}
-        <p
-          className="leading-none font-bold tracking-tight"
-          style={{
-            fontFamily: "var(--font-scoreboard), system-ui, sans-serif",
-            fontSize: 68,
-            backgroundImage:
-              "radial-gradient(circle, var(--copper-metal-hi) 1.8px, transparent 2.1px)",
-            backgroundSize: "5.5px 5.5px",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            color: "transparent",
-            filter: "drop-shadow(0 0 2px rgba(240,160,90,0.55))",
-          }}
-        >
-          {currency(animated ?? value)}
-        </p>
-
-        {showDelta && (
-          <div className="mt-3 border-t border-border pt-3">
-            <span
-              className={`font-condensed flex items-center gap-1 text-[13px] font-extrabold tracking-[0.04em] uppercase ${
-                isUp ? "text-green-light" : "text-red-light"
-              }`}
+        <div className="flex items-stretch gap-6">
+          <div className="flex min-w-0 flex-[3] flex-col justify-center">
+            <p className="font-condensed mb-1 text-[13px] font-extrabold tracking-[0.18em] text-foreground uppercase">
+              Commissions Paid · {showAdvance ? "75% Advance" : "Total Income"}
+            </p>
+            {/* Dot-matrix LED scoreboard face: Orbitron glyphs clipped to a
+                radial-gradient dot pattern, same dot pitch as the faint
+                "unlit" dots a real scoreboard shows around its lit segments. */}
+            <p
+              className="leading-none font-bold tracking-tight"
+              style={{
+                fontFamily: "var(--font-scoreboard), system-ui, sans-serif",
+                fontSize: 56,
+                backgroundImage:
+                  "radial-gradient(circle, var(--copper-metal-hi) 1.5px, transparent 1.8px)",
+                backgroundSize: "4.6px 4.6px",
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+                filter: "drop-shadow(0 0 2px rgba(240,160,90,0.55))",
+              }}
             >
-              <DeltaIcon className="h-3.5 w-3.5" />
-              {isUp ? "+" : "-"}
-              {currency(Math.abs(delta))}
-              {percentChange !== null ? ` (${percentChange.toFixed(1)}%)` : ""} {RANGE_DELTA_LABEL[range]}
-            </span>
+              {currency(animated ?? value)}
+            </p>
+            {showDelta && (
+              <span
+                className={`font-condensed mt-2 flex items-center gap-1 text-[12px] font-extrabold tracking-[0.04em] uppercase ${
+                  isUp ? "text-green-light" : "text-red-light"
+                }`}
+              >
+                <DeltaIcon className="h-3 w-3" />
+                {isUp ? "+" : "-"}
+                {currency(Math.abs(delta))}
+                {percentChange !== null ? ` (${percentChange.toFixed(1)}%)` : ""} {RANGE_DELTA_LABEL[range]}
+              </span>
+            )}
           </div>
-        )}
 
-        <div className="mt-4 flex items-stretch gap-4 border-t border-border pt-4">
-          <div className="min-w-0 flex-[3]">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Last 6 Months</span>
-              <div className="flex items-center gap-1.5 text-[9px] text-muted">
-                {data.trend[0]?.label}
-                <span className="opacity-50">–</span>
-                {data.trend[data.trend.length - 1]?.label}
+          <div className="flex min-w-0 flex-[2] flex-col justify-between border-l border-border pl-5">
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">Last 6 Months</span>
+                <div className="flex items-center gap-1 text-[9px] text-muted">
+                  {data.trend[0]?.label}
+                  <span className="opacity-50">–</span>
+                  {data.trend[data.trend.length - 1]?.label}
+                </div>
+              </div>
+              <svg viewBox="0 0 300 54" preserveAspectRatio="none" className="h-[54px] w-full overflow-visible">
+                <defs>
+                  <linearGradient id="commissionsTrendFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--copper-metal-hi)" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="var(--copper-metal-hi)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <polygon points={areaPoints} fill="url(#commissionsTrendFill)" />
+                <polyline
+                  points={linePoints}
+                  fill="none"
+                  stroke="var(--copper-metal-hi)"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+                {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r="3" fill="var(--copper-metal-hi)" />}
+              </svg>
+              <div className="mt-1.5 flex items-center gap-1">
+                {RANGE_TAB_ORDER.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    disabled={!onRangeChange}
+                    onClick={() => onRangeChange?.(r)}
+                    className={`rounded-full px-1.5 py-[2px] text-[9px] font-bold tracking-[0.04em] transition-colors ${
+                      r === range ? "toggle-pill-active" : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {RANGE_TAB_LABEL[r]}
+                  </button>
+                ))}
               </div>
             </div>
-            <svg viewBox="0 0 300 72" preserveAspectRatio="none" className="h-[72px] w-full overflow-visible">
-              <defs>
-                <linearGradient id="commissionsTrendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--copper-metal-hi)" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="var(--copper-metal-hi)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <polygon points={areaPoints} fill="url(#commissionsTrendFill)" />
-              <polyline
-                points={linePoints}
-                fill="none"
-                stroke="var(--copper-metal-hi)"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-              {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r="3.5" fill="var(--copper-metal-hi)" />}
-            </svg>
-            <div className="mt-2 flex items-center gap-1">
-              {RANGE_TAB_ORDER.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  disabled={!onRangeChange}
-                  onClick={() => onRangeChange?.(r)}
-                  className={`rounded-full px-2 py-[3px] text-[10px] font-bold tracking-[0.04em] transition-colors ${
-                    r === range ? "toggle-pill-active" : "text-muted hover:text-foreground"
-                  }`}
-                >
-                  {RANGE_TAB_LABEL[r]}
-                </button>
-              ))}
-            </div>
-          </div>
 
-          <div className="flex min-w-0 flex-[2] flex-col justify-between border-l border-border pl-4">
-            <div>
-              <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">After Persistency</p>
-              <p className="mt-1 text-lg font-bold" style={{ color: "var(--green-light)" }}>
-                {currency(projectedValue)}
-              </p>
-              <p className="text-[11px] text-muted">
-                {data.persistencyPct !== null ? `${Math.round(data.persistencyPct)}% persistency` : "new-agent rate"} ·{" "}
-                {Math.round(payoutRate * 100)}% payout
-              </p>
+            <div className="mt-2 flex items-end justify-between gap-2 border-t border-border pt-2">
+              <div>
+                <p className="text-[10px] font-bold tracking-[0.08em] text-muted uppercase">After Persistency</p>
+                <p className="text-sm font-bold" style={{ color: "var(--green-light)" }}>
+                  {currency(projectedValue)}{" "}
+                  <span className="text-[10px] font-normal text-muted">at {Math.round(payoutRate * 100)}% payout</span>
+                </p>
+              </div>
+              <Link
+                href="/book-of-business"
+                className="flex items-center gap-1 text-[11px] font-bold text-muted transition-colors hover:text-foreground"
+              >
+                Book of Business
+                <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
-            <Link
-              href="/book-of-business"
-              className="flex items-center gap-1 text-xs font-bold text-muted transition-colors hover:text-foreground"
-            >
-              Book of Business
-              <ArrowRight className="h-3 w-3" />
-            </Link>
           </div>
         </div>
       </div>
