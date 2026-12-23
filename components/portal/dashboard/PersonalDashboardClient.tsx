@@ -107,7 +107,7 @@ export function PersonalDashboardClient() {
         <Skeleton rows={4} rowHeight={96} />
       ) : (
         <>
-          <div className="flex flex-wrap items-start gap-5">
+          <div className="flex flex-wrap items-stretch gap-5">
             <div className="w-full max-w-[680px] shrink-0">
               <CommissionsPaidCard data={overview.commissionsPaid} range={range} onRangeChange={setRange} />
             </div>

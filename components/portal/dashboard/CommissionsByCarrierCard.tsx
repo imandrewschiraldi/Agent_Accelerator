@@ -11,7 +11,7 @@ const currency = (n: number) =>
 export function CommissionsByCarrierCard({ data }: { data: CommissionsByCarrierCardData }) {
   return (
     <div
-      className="relative mb-5 min-w-0 flex-1 overflow-hidden rounded-[20px] border border-border bg-surface"
+      className="relative mb-5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] border border-border bg-surface"
       style={{ padding: "12px 26px" }}
     >
       <p className="font-condensed mb-3 text-[10px] font-extrabold tracking-[0.08em] whitespace-nowrap text-foreground uppercase">
@@ -20,7 +20,7 @@ export function CommissionsByCarrierCard({ data }: { data: CommissionsByCarrierC
       {data.carriers.length === 0 ? (
         <p className="text-xs text-muted">No commissions in this window yet.</p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="flex flex-1 flex-col justify-center space-y-2.5">
           {data.carriers.map((c, i) => {
             const isTop = i === 0;
             const percent = data.totalValue > 0 ? Math.round((c.value / data.totalValue) * 100) : 0;
