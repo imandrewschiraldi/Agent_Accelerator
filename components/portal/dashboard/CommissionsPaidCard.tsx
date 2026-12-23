@@ -81,7 +81,10 @@ export function CommissionsPaidCard({
   const lastPoint = trendCoords[trendCoords.length - 1];
 
   return (
-    <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface" style={{ padding: "12px 26px" }}>
+    <div
+      className="relative mx-auto mb-5 w-full max-w-[680px] overflow-hidden rounded-[20px] border border-border bg-surface"
+      style={{ padding: "12px 26px" }}
+    >
       <div className="relative">
         <div className="mb-1 flex items-end justify-between gap-2">
           <button
