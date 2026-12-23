@@ -1,4 +1,5 @@
 import { PolicyStatus } from "@prisma/client";
+import { startOfMonth, subMonths, format as formatDate } from "date-fns";
 import { DashboardRange, rangeSince, previousRangeWindow } from "@/lib/dashboardRange";
 import { PRODUCTS } from "@/lib/products";
 import { windowFor, bucketKey, POLICY_STATUSES } from "@/lib/productionAnalytics";
@@ -328,12 +329,23 @@ export function demoCommissionsPaidCard(
   const current = demoMetricsForWindow(policies, since ? { gte: since } : {});
   const previous = prev ? demoMetricsForWindow(policies, { gte: prev.start, lt: prev.end }) : null;
 
+  const monthStarts = Array.from({ length: 6 }, (_, i) => startOfMonth(subMonths(now, 5 - i)));
+  const trend = monthStarts.map((start, i) => ({
+    label: formatDate(start, "MMM"),
+    value: demoMetricsForWindow(policies, { gte: start, lt: i === 5 ? undefined : monthStarts[i + 1] }).commissionsPaid,
+  }));
+
   return {
     value: current.commissionsPaid,
     previousValue: previous?.commissionsPaid ?? 0,
     rangeLabel: range,
     agentName,
     agentProfileImageUrl,
+    // A representative "doing great" figure rather than modeling a fake
+    // 6-12-month cohort — same reasoning as the real overview route's own
+    // Demo Mode persistencyPct override.
+    persistencyPct: 92,
+    trend,
   };
 }
 

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, addDays, startOfDay } from "date-fns";
+import { differenceInCalendarDays, addDays, startOfDay, startOfMonth, subMonths, format as formatDate } from "date-fns";
 import { db } from "@/lib/db";
 import { sendPushToUser } from "@/lib/push";
 import { DashboardRange, rangeSince, previousRangeWindow } from "@/lib/dashboardRange";
@@ -9,6 +9,7 @@ import {
   CommissionsPaidCardData,
 } from "@/lib/personalDashboardShared";
 import { parseCompLevelPercent } from "@/lib/commission";
+import { persistencyCohortWindow, computePersistencyPct } from "@/lib/persistency";
 import { DemoPolicy, demoGoalValueFor } from "@/lib/demoData";
 import { AgentScope, agentScopeWhere } from "@/lib/agentScope";
 import { postMilestoneAnnouncement } from "@/lib/chatBot";
@@ -66,9 +67,23 @@ export async function metricsForWindow(agentId: AgentScope, window: { gte?: Date
   };
 }
 
+/** Trailing 6 calendar months' commissions paid, oldest first — a fixed
+ *  window independent of whatever range the card's own picker is on. */
+async function commissionsTrend(userId: string, now: Date): Promise<{ label: string; value: number }[]> {
+  const monthStarts = Array.from({ length: 6 }, (_, i) => startOfMonth(subMonths(now, 5 - i)));
+  const metrics = await Promise.all(
+    monthStarts.map((start, i) =>
+      metricsForWindow(userId, { gte: start, lt: i === 5 ? undefined : monthStarts[i + 1] }),
+    ),
+  );
+  return monthStarts.map((start, i) => ({ label: formatDate(start, "MMM"), value: metrics[i].commissionsPaid }));
+}
+
 /** Everything the Commissions Paid hero card needs, in one call — the
- *  current + comparable-prior window totals (net of chargebacks) plus the
- *  agent's own display info, so the card never has to join it client-side. */
+ *  current + comparable-prior window totals (net of chargebacks), the same
+ *  6-12-month persistency rate the Bonus Volume card uses, a 6-month trend,
+ *  and the agent's own display info, so the card never has to join it
+ *  client-side. */
 export async function computeCommissionsPaidCard(
   userId: string,
   range: DashboardRange,
@@ -76,11 +91,21 @@ export async function computeCommissionsPaidCard(
 ): Promise<CommissionsPaidCardData> {
   const since = rangeSince(range, now);
   const prev = previousRangeWindow(range, now);
+  const persistencyWindow = persistencyCohortWindow(now);
 
-  const [current, previous, user] = await Promise.all([
+  const [current, previous, user, persistencyCohort, trend] = await Promise.all([
     metricsForWindow(userId, since ? { gte: since } : {}),
     prev ? metricsForWindow(userId, { gte: prev.start, lt: prev.end }) : Promise.resolve(null),
     db.user.findUnique({ where: { id: userId }, select: { name: true, profileImageUrl: true } }),
+    db.policy.findMany({
+      where: {
+        agentId: userId,
+        status: { in: ["ISSUED", "CHARGEBACK"] },
+        issuedAt: { gte: persistencyWindow.start, lt: persistencyWindow.end },
+      },
+      select: { status: true },
+    }),
+    commissionsTrend(userId, now),
   ]);
 
   return {
@@ -89,6 +114,8 @@ export async function computeCommissionsPaidCard(
     rangeLabel: range,
     agentName: user?.name ?? "Agent",
     agentProfileImageUrl: user?.profileImageUrl ?? null,
+    persistencyPct: computePersistencyPct(persistencyCohort),
+    trend,
   };
 }
 

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Sparkles } from "lucide-react";
 import { useCountUp } from "@/lib/useCountUp";
 import { CommissionsPaidCardData } from "@/lib/personalDashboardShared";
 import { DashboardRange } from "@/lib/dashboardRange";
 import { COMMISSION_ADVANCE_RATE } from "@/lib/commission";
+import { persistencyPayoutRate } from "@/lib/persistency";
 
 const RANGE_PILL_LABEL: Record<DashboardRange, string> = {
   daily: "Today",
@@ -46,6 +48,28 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
   const showDelta = range !== "all" && previousValue > 0;
   const isUp = delta >= 0;
   const DeltaIcon = isUp ? ArrowUpRight : ArrowDownRight;
+  const percentChange = showDelta ? (Math.abs(delta) / previousValue) * 100 : null;
+
+  // Same persistency rate Bonus Volume projects its own payout with —
+  // applied to whatever's currently on screen (full value, or the
+  // Advance-toggled figure) so the two numbers stay on the same basis
+  // instead of one including the advance haircut and the other not.
+  const payoutRate = persistencyPayoutRate(data.persistencyPct);
+  const projectedValue = value * payoutRate;
+
+  // A compact SVG area/line chart (no charting library needed) tracing the
+  // trailing 6 months, scaled into a 300x72 box.
+  const trendValues = data.trend.map((t) => t.value);
+  const maxTrendValue = Math.max(1, ...trendValues);
+  const minTrendValue = Math.min(0, ...trendValues);
+  const trendRange = Math.max(1, maxTrendValue - minTrendValue);
+  const trendCoords = trendValues.map((v, i) => ({
+    x: trendValues.length > 1 ? (i / (trendValues.length - 1)) * 300 : 150,
+    y: 68 - ((v - minTrendValue) / trendRange) * 64,
+  }));
+  const linePoints = trendCoords.map((p) => `${p.x},${p.y}`).join(" ");
+  const areaPoints = `0,72 ${linePoints} 300,72`;
+  const lastPoint = trendCoords[trendCoords.length - 1];
 
   return (
     <div className="relative mb-5 overflow-hidden rounded-[20px] border border-border bg-surface p-[18px_28px]">
@@ -61,9 +85,13 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
           >
             Advance
           </button>
-          <span className="rounded-full border border-border px-3 py-[5px] text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
-            {RANGE_PILL_LABEL[range]}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-border px-3 py-[5px] text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+              {RANGE_PILL_LABEL[range]}
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/tier1-mark-collapsed.png" alt="Tier 1 Financial" className="h-5 w-auto opacity-90" />
+          </div>
         </div>
 
         <p className="font-condensed mb-1.5 flex items-center gap-1.5 text-base font-extrabold tracking-[0.18em] uppercase">
@@ -72,12 +100,12 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
             Commissions Paid{showAdvance ? " · 75% Advance" : ""}
           </span>
         </p>
-        {/* Plain Inter, not the old digital-scoreboard face (Orbitron) —
-            matches the clean bold-sans look of real fintech balance
-            cards instead of reading like an LCD display. */}
+        {/* Montserrat — not the old digital-scoreboard face (Orbitron),
+            and not plain Inter either (rejected) — a clean geometric sans
+            closer to the look of real fintech balance cards. */}
         <p
           className="text-[68px] leading-none font-bold tracking-tight"
-          style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}
+          style={{ fontFamily: "var(--font-montserrat), system-ui, sans-serif" }}
         >
           <span className="metal-copper-text">{currency(animated ?? value)}</span>
         </p>
@@ -91,7 +119,8 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
             >
               <DeltaIcon className="h-3.5 w-3.5" />
               {isUp ? "+" : "-"}
-              {currency(Math.abs(delta))} {RANGE_DELTA_LABEL[range]}
+              {currency(Math.abs(delta))}
+              {percentChange !== null ? ` (${percentChange.toFixed(1)}%)` : ""} {RANGE_DELTA_LABEL[range]}
             </span>
           ) : (
             <span />
@@ -106,6 +135,57 @@ export function CommissionsPaidCard({ data, range }: { data: CommissionsPaidCard
               </div>
             )}
             <span className="text-xs font-bold text-foreground">{data.agentName}</span>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-stretch gap-4 border-t border-border pt-4">
+          <div className="min-w-0 flex-[3]">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">Last 6 Months</span>
+              <div className="flex items-center gap-1.5 text-[9px] text-muted">
+                {data.trend[0]?.label}
+                <span className="opacity-50">–</span>
+                {data.trend[data.trend.length - 1]?.label}
+              </div>
+            </div>
+            <svg viewBox="0 0 300 72" preserveAspectRatio="none" className="h-[72px] w-full overflow-visible">
+              <defs>
+                <linearGradient id="commissionsTrendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--copper-metal-hi)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--copper-metal-hi)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon points={areaPoints} fill="url(#commissionsTrendFill)" />
+              <polyline
+                points={linePoints}
+                fill="none"
+                stroke="var(--copper-metal-hi)"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              {lastPoint && <circle cx={lastPoint.x} cy={lastPoint.y} r="3.5" fill="var(--copper-metal-hi)" />}
+            </svg>
+          </div>
+
+          <div className="flex min-w-0 flex-[2] flex-col justify-between border-l border-border pl-4">
+            <div>
+              <p className="text-[11px] font-bold tracking-[0.08em] text-muted uppercase">After Persistency</p>
+              <p className="mt-1 text-lg font-bold" style={{ color: "var(--green-light)" }}>
+                {currency(projectedValue)}
+              </p>
+              <p className="text-[11px] text-muted">
+                {data.persistencyPct !== null ? `${Math.round(data.persistencyPct)}% persistency` : "new-agent rate"} ·{" "}
+                {Math.round(payoutRate * 100)}% payout
+              </p>
+            </div>
+            <Link
+              href="/book-of-business"
+              className="flex items-center gap-1 text-xs font-bold text-muted transition-colors hover:text-foreground"
+            >
+              Book of Business
+              <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
         </div>
       </div>

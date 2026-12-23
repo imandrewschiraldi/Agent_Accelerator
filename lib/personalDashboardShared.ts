@@ -55,6 +55,14 @@ export type CommissionsPaidCardData = {
   rangeLabel: string;
   agentName: string;
   agentProfileImageUrl: string | null;
+  /** Same 6-12-month-cohort persistency rate the Bonus Volume card uses
+   *  (lib/persistency.ts) — null means not enough seasoned history yet,
+   *  in which case the card falls back to the same flat new-agent rate
+   *  Bonus Volume does. */
+  persistencyPct: number | null;
+  /** Trailing 6 calendar months' commissions paid, oldest first — a fixed
+   *  window independent of the range picker above it. */
+  trend: { label: string; value: number }[];
 };
 
 export type GoalWithProgress = {
