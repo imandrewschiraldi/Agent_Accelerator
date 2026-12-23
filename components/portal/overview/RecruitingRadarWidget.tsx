@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Radar } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionLabel } from "@/components/portal/overview/SectionLabel";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Summary = {
   counts: Record<string, number>;
@@ -67,7 +68,7 @@ export function RecruitingRadarWidget() {
       </div>
 
       {!summary ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={2} />
       ) : summary.recent.length === 0 ? (
         <p className="text-sm text-muted">No recruiting activity in the last 7 days.</p>
       ) : (

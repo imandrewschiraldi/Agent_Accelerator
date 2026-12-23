@@ -50,6 +50,7 @@ import {
   type Subtitle,
 } from "@/components/portal/overview/SubtitleEditor";
 import { DEFAULT_OVERVIEW_SUBTITLE_TEXT } from "@/lib/overviewSubtitle";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type LayoutWidget = {
   id: string;
@@ -446,7 +447,7 @@ export function OverviewClient() {
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !data ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} rowHeight={96} />
       ) : editing ? (
         <DndContext
           sensors={sensors}

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Phase = "LEAD" | "CLIENT";
 type FieldType = "TEXT" | "NUMBER" | "DATE" | "CHECKBOX" | "SELECT";
@@ -287,7 +288,7 @@ function PhaseColumn({
       </Button>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} />
       ) : fields.length === 0 ? (
         <p className="text-sm text-muted">No custom fields yet.</p>
       ) : (

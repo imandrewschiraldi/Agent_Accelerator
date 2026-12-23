@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users, Smartphone, Loader2, Info } from "lucide-react";
+import { Users, Smartphone, Info } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type AnalyticsResponse = {
   connected: boolean;
@@ -27,11 +28,7 @@ export function SocialsAudienceIntelligence() {
   }, []);
 
   if (data === null) {
-    return (
-      <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)" }}>
-        <Loader2 width={14} height={14} className="animate-spin" /> Loading…
-      </p>
-    );
+    return <Skeleton rows={3} suite />;
   }
 
   if (!data.connected) {

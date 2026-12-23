@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Sparkles, Trash2, Bot, Send, Clapperboard } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type AccountRow = {
   id: string;
@@ -402,9 +403,9 @@ export function SocialsComposer() {
       </div>
       <div className="card" style={{ padding: 0, marginTop: 14 }}>
         {posts === null ? (
-          <p style={{ display: "flex", alignItems: "center", gap: 6, padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>
-            <Loader2 width={14} height={14} className="animate-spin" /> Loading…
-          </p>
+          <div style={{ padding: 16 }}>
+            <Skeleton rows={3} suite />
+          </div>
         ) : posts.length === 0 ? (
           <p style={{ padding: 16, fontSize: 13, color: "var(--sm-text-dim)" }}>Nothing queued yet.</p>
         ) : (

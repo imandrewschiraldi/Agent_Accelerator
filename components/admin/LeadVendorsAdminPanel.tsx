@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Vendor = {
   id: string;
@@ -340,7 +341,7 @@ export function LeadVendorsAdminPanel() {
       </Button>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : vendors.length === 0 ? (
         <p className="text-sm text-muted">No vendors yet — add one above.</p>
       ) : (

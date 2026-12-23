@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Link = {
   id: string;
@@ -210,7 +211,7 @@ export function QuickLinksAdminPanel() {
       </Button>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={3} />
       ) : links.length === 0 ? (
         <p className="text-sm text-muted">No quick links yet — add one above.</p>
       ) : (

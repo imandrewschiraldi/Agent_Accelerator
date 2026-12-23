@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { optimizableImageUrl } from "@/lib/profileImage";
 import { useCountUp } from "@/lib/useCountUp";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 const POLL_MS = 20000;
 
@@ -269,9 +270,9 @@ export function LeaderboardPanel() {
         </p>
 
         {loading ? (
-          <p className="py-10 text-center text-sm" style={{ color: TEXT }}>
-            Loading...
-          </p>
+          <div className="py-6">
+            <Skeleton rows={4} />
+          </div>
         ) : loadError ? (
           <p className="py-10 text-center text-sm" style={{ color: "#FF8A8A" }}>
             {loadError}

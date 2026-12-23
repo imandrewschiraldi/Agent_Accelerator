@@ -5,6 +5,7 @@ import { upload } from "@vercel/blob/client";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type ManagerRow = {
   id: string;
@@ -32,7 +33,7 @@ export function ManagerBrandingAdminPanel() {
   }, []);
 
   if (error) return <p className="text-sm text-red-light">{error}</p>;
-  if (!managers) return <p className="text-sm text-muted">Loading...</p>;
+  if (!managers) return <Skeleton rows={4} />;
 
   if (managers.length === 0) {
     return (

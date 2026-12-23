@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Plus } from "lucide-react";
 import { SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { SuiteModal } from "@/components/portal/SuiteModal";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type PostRow = {
   id: string;
@@ -211,9 +212,7 @@ export function SocialsCalendar() {
       {moveError && <p style={{ fontSize: 13, color: "var(--sm-red)", marginBottom: 12 }}>{moveError}</p>}
 
       {posts === null ? (
-        <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)" }}>
-          <Loader2 width={14} height={14} className="animate-spin" /> Loading…
-        </p>
+        <Skeleton rows={4} rowHeight={48} suite />
       ) : (
         <div
           style={{

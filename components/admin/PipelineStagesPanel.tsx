@@ -22,6 +22,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   PIPELINE_STAGE_COLOR_TOKENS,
   PIPELINE_STAGE_COLOR_CLASSES,
@@ -417,7 +418,7 @@ function PhaseColumn({
       </Button>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} />
       ) : (
         <DndContext
           sensors={sensors}

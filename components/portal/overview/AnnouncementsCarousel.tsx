@@ -37,6 +37,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { optimizableImageUrl } from "@/lib/profileImage";
 import { youtubeThumbnailUrl, youtubeEmbedUrl } from "@/lib/youtube";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   generateVideoThumbnail,
   generatePdfThumbnail,
@@ -563,7 +564,7 @@ function AdminManageModal({
 
         <div className="space-y-2">
           {loading ? (
-            <p className="text-sm text-muted">Loading...</p>
+            <Skeleton rows={2} />
           ) : items.length === 0 ? (
             <p className="text-sm text-muted">No slides yet.</p>
           ) : (

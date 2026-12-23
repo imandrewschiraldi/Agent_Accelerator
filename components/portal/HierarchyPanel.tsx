@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { HierarchyAgentDrilldown } from "@/components/portal/HierarchyAgentDrilldown";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type TreeNode = {
   id: string;
@@ -132,7 +133,7 @@ export function HierarchyPanel() {
   }, [nodes]);
 
   if (loading) {
-    return <p className="text-sm text-muted">Loading...</p>;
+    return <Skeleton rows={4} />;
   }
 
   function NodeRow({ node, depth }: { node: TreeNode; depth: number }) {

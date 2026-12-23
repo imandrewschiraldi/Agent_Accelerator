@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Kind = "TAG" | "LEAD_TYPE" | "LEAD_SOURCE";
 
@@ -346,7 +347,7 @@ function KindColumn({ kind, title, description }: { kind: Kind; title: string; d
       </Button>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} />
       ) : (
         <>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

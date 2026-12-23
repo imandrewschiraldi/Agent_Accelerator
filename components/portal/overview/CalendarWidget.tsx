@@ -29,6 +29,7 @@ import {
   type CalendarOccurrence,
 } from "@/lib/calendarRecurrence";
 import { shiftToZone, wallDateTimeToInstant } from "@/lib/timeZoneMath";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type View = "month" | "week" | "day";
 // Which endpoint a create/edit/delete goes to — an agency event is always
@@ -850,7 +851,7 @@ export function CalendarWidget({ heading = "Calendar" }: { heading?: string }) {
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !events ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={4} rowHeight={28} />
       ) : view === "month" ? (
         <MonthGrid
           monthAnchor={anchor}

@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveCo
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import type { LeadType } from "@/lib/leadType";
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type StageStat = { name: string; everReached: number; avgDaysInStage: number | null };
 type LostReasonStat = { reason: string; count: number };
@@ -64,7 +65,7 @@ export function PipelineAnalyticsPanel({
   }, [phase, leadType, filterGroup]);
 
   if (error) return <p className="text-sm text-red-light">{error}</p>;
-  if (!data) return <p className="text-sm text-muted">Loading...</p>;
+  if (!data) return <Skeleton rows={3} rowHeight={80} />;
 
   if (data.totalRecords === 0) {
     return <p className="text-sm text-muted">No records in this pipeline yet.</p>;

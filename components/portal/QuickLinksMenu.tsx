@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Grip } from "lucide-react";
 import { QuickLink } from "@/lib/quickLinks";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
  * A 3x3-grid "apps" trigger next to the theme toggle — opens a small panel
@@ -53,7 +54,7 @@ export function QuickLinksMenu() {
       {open && (
         <div className="absolute top-full right-0 z-20 mt-2 w-64 rounded-[10px] border border-border bg-surface p-3 shadow-lg">
           {loading ? (
-            <p className="p-2 text-center text-xs text-muted">Loading...</p>
+            <Skeleton rows={2} rowHeight={10} className="px-2 py-1" />
           ) : links.length === 0 ? (
             <p className="p-2 text-center text-xs text-muted">No quick links yet.</p>
           ) : (

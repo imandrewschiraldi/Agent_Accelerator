@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { MAPPABLE_FIELDS, type MappableField } from "@/lib/outbound/contactIngest";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Settings = {
   sendblueNumber: string | null;
@@ -526,7 +527,7 @@ export function OutboundManage() {
     });
   }
 
-  if (!settings) return <p style={{ fontSize: 13, color: "var(--sm-text-dim)" }}>Loading…</p>;
+  if (!settings) return <Skeleton rows={4} suite />;
 
   return (
     <div style={{ maxWidth: 820, display: "flex", flexDirection: "column", gap: 18 }}>

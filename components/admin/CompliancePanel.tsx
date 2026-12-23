@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type WritingNumber = { id: string; writingNumber: string; wholesaler: string | null; carrier: { name: string } };
 
@@ -70,7 +71,7 @@ export function CompliancePanel() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted">Loading...</p>;
+    return <Skeleton rows={4} />;
   }
 
   return (

@@ -63,6 +63,7 @@ import { PipelineAnalyticsPanel } from "@/components/portal/bob/PipelineAnalytic
 import type { BobFilterGroup, BobLeadFilterField, BobPolicyFilterField } from "@/lib/bobFilters";
 import { useClickOutside } from "@/lib/useClickOutside";
 import { SUITABILITY_FIELD_VALUES, type SuitabilityFieldSource } from "@/lib/suitabilityFieldValues";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type BobField = BobLeadFilterField | BobPolicyFilterField;
 const EMPTY_BOB_FILTER: BobFilterGroup<BobField> = { logic: "AND", conditions: [] };
@@ -1920,7 +1921,7 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
       )}
 
       {loading ? (
-        <p className="text-sm text-muted">Loading...</p>
+        <Skeleton rows={6} />
       ) : view === "board" ? (
         items.length === 0 ? (
           <div

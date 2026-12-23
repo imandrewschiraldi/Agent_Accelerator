@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { Loader2 } from "lucide-react";
 import { SOCIALS_PLATFORM_KEYS, SOCIALS_PLATFORM_META, type SocialsPlatformKey } from "@/components/portal/Sidebar";
 import { SocialsTabs } from "@/components/portal/socials/SocialsTabs";
 import { SocialsAudienceIntelligence } from "@/components/portal/socials/SocialsAudienceIntelligence";
 import { SocialsGrowthIntelligence } from "@/components/portal/socials/SocialsGrowthIntelligence";
 import { SocialsCompetitors } from "@/components/portal/socials/SocialsCompetitors";
 import { PreviewPill } from "@/components/portal/socials/PreviewPill";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 const RANGES = ["7d", "30d", "90d"] as const;
 type Range = (typeof RANGES)[number];
@@ -185,9 +185,7 @@ export function SocialsAnalyticsDashboard({ platform }: { platform: "all" | Soci
       </div>
 
       {data === null ? (
-        <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--sm-text-dim)" }}>
-          <Loader2 width={14} height={14} className="animate-spin" /> Loading…
-        </p>
+        <Skeleton rows={4} suite />
       ) : data.unavailablePlatform ? (
         <div className="card" style={{ maxWidth: 560 }}>
           <h2 className="h2" style={{ fontSize: 16, marginBottom: 8 }}>

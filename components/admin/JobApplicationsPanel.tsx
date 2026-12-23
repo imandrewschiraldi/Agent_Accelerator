@@ -23,6 +23,7 @@ import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import { RecruitingKpiTiles, type RecruitingKpiEntry } from "@/components/admin/RecruitingKpiTiles";
 import { FunnelBars } from "@/components/admin/FunnelBars";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
   APPLICATION_STATUSES,
   MAIN_FUNNEL_STATUSES,
@@ -257,7 +258,7 @@ export function JobApplicationsPanel() {
         here automatically the moment someone applies.
       </p>
 
-      {loading && <p className="text-sm text-muted">Loading...</p>}
+      {loading && <Skeleton rows={4} />}
 
       {!loading && applications.length === 0 ? (
         <p className="text-sm text-muted">No applications yet — they&apos;ll show up here the moment someone applies.</p>
