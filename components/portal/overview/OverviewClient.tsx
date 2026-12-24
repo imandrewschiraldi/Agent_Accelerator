@@ -447,7 +447,7 @@ export function OverviewClient() {
       {error ? (
         <p className="text-sm text-red-light">{error}</p>
       ) : !data ? (
-        <Skeleton rows={4} rowHeight={96} />
+        <Skeleton rows={6} rowHeight={160} cols={3} />
       ) : editing ? (
         <DndContext
           sensors={sensors}

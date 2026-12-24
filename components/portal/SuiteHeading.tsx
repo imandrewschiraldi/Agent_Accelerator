@@ -13,6 +13,13 @@
 // group) right next to it, which read as two apps bolted together
 // rather than one platform. The sidebar alone says which group a page
 // belongs to now.
+//
+// Still reserves the exact vertical space that eyebrow line used to take
+// (measured live: SocialsDashboard's own hand-rolled header — paddingTop:6
+// wrapper + its .eyebrow line — sits its own h1 ~29.6px lower than a bare
+// .topbar does), so a page using this component lines up with
+// SocialsDashboard's title row instead of sitting visibly higher just
+// because it has no date line above it.
 export function SuiteHeading({
   title,
   subtitle,
@@ -23,12 +30,14 @@ export function SuiteHeading({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="topbar">
-      <div>
-        <h1 className="h1">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px]" style={{ color: "var(--sm-text-dim)" }}>{subtitle}</p>}
+    <div style={{ paddingTop: 30 }}>
+      <div className="topbar">
+        <div>
+          <h1 className="h1">{title}</h1>
+          {subtitle && <p className="mt-1.5 max-w-[640px] text-[13.5px]" style={{ color: "var(--sm-text-dim)" }}>{subtitle}</p>}
+        </div>
+        {action}
       </div>
-      {action}
     </div>
   );
 }

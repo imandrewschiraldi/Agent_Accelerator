@@ -16,14 +16,43 @@ export function Skeleton({
   rowHeight = 14,
   gap = 8,
   suite = false,
+  cols,
   className,
 }: {
   rows?: number;
   rowHeight?: number;
   gap?: number;
   suite?: boolean;
+  // Renders `rows` equal-sized boxes in a `cols`-wide grid instead of a
+  // single-column stack — for standing in for a tile/card grid (a KPI row,
+  // a widget grid) rather than a block of text lines, so a whole-page
+  // loading state reads as placeholder cards instead of a few giant bars.
+  cols?: number;
   className?: string;
 }) {
+  if (cols) {
+    return (
+      <div
+        className={cn("grid", className)}
+        style={{ gap, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: rows }).map((_, i) => (
+          <div
+            key={i}
+            className={cn("animate-pulse", !suite && "rounded-xl bg-surface2")}
+            style={{
+              height: rowHeight,
+              animationDelay: `${i * 60}ms`,
+              ...(suite
+                ? { background: "var(--sm-surface-hi)", borderRadius: "var(--sm-radius-sm)" }
+                : undefined),
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex flex-col", className)} style={{ gap }}>
       {Array.from({ length: rows }).map((_, i) => (

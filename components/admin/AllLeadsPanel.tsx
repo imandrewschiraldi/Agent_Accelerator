@@ -87,6 +87,11 @@ export function AllLeadsPanel() {
     string | null
   >(null);
 
+  const [backfillingPipelineStage, setBackfillingPipelineStage] = useState(false);
+  const [backfillPipelineStageMessage, setBackfillPipelineStageMessage] = useState<
+    string | null
+  >(null);
+
   const [agentsWithLeads, setAgentsWithLeads] = useState<AgentOption[]>([]);
   const [unassignAgentId, setUnassignAgentId] = useState("");
   const [unassigningAgent, setUnassigningAgent] = useState(false);
@@ -466,6 +471,31 @@ export function AllLeadsPanel() {
       loadLeads();
     } else {
       setBackfillLeadNumbersMessage(data.error ?? "Backfill failed");
+    }
+  }
+
+  async function backfillPipelineStage() {
+    const confirmed = window.confirm(
+      "Put every lead with no pipeline stage yet into \"New\"? " +
+        "These leads are already counted everywhere, but invisible on every Kanban board until they have a stage. Safe to run more than once.",
+    );
+    if (!confirmed) return;
+
+    setBackfillingPipelineStage(true);
+    setBackfillPipelineStageMessage(null);
+    const res = await fetch("/api/admin/leads/backfill-pipeline-stage", {
+      method: "POST",
+    });
+    const data = await res.json();
+    setBackfillingPipelineStage(false);
+    if (res.ok) {
+      setBackfillPipelineStageMessage(
+        `Moved ${data.updated.toLocaleString()} lead(s) into the New stage.`,
+      );
+      setPage(1);
+      loadLeads();
+    } else {
+      setBackfillPipelineStageMessage(data.error ?? "Backfill failed");
     }
   }
 
@@ -911,6 +941,31 @@ export function AllLeadsPanel() {
           disabled={backfillingLeadNumbers}
         >
           {backfillingLeadNumbers ? "Assigning..." : "Assign Lead Numbers"}
+        </Button>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Assign Pipeline Stage</CardTitle>
+        </CardHeader>
+        <p className="mb-3 text-sm text-muted">
+          Puts every lead with no pipeline stage yet into &quot;New&quot;. Leads
+          imported before pipeline stages were wired into the CSV importer never
+          got one, which left them fully counted but invisible on the Book of
+          Business/Vault board. Safe to run more than once — only leads still
+          missing a stage are touched.
+        </p>
+        {backfillPipelineStageMessage && (
+          <p className="mb-3 text-sm text-teal-light">
+            {backfillPipelineStageMessage}
+          </p>
+        )}
+        <Button
+          variant="secondary"
+          onClick={backfillPipelineStage}
+          disabled={backfillingPipelineStage}
+        >
+          {backfillingPipelineStage ? "Assigning..." : "Assign Pipeline Stage"}
         </Button>
       </Card>
 

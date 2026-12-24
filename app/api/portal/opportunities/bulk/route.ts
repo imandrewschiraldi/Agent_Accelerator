@@ -10,6 +10,10 @@ import { removeFollowUpEvent, upsertFollowUpEvent } from "@/lib/calendarEvents";
 import type { LeadStatus } from "@/lib/leadStatus";
 import { PipelinePhase, PolicyStatus } from "@prisma/client";
 
+// A large "select all" batch (thousands of rows) can take a while even
+// after batching the writes themselves — see the setStage branches below.
+export const maxDuration = 300;
+
 type BulkAction =
   | { action: "setStage"; pipelineStageId: string; lostReason?: string }
   | { action: "delete" }
@@ -137,24 +141,30 @@ async function handleLeadAction(agentId: string, ids: string[], action: BulkActi
     });
     const leadIds = leads.map((l) => l.id);
 
-    await db.$transaction(
-      leadIds.map((id) =>
-        db.lead.update({
-          where: { id },
-          data: {
-            pipelineStageId: action.pipelineStageId,
-            // Every lead reaching Book of Business already has an
-            // assignedAgentId (see opportunities/route.ts's own comment on
-            // this), so it's never still sitting in the Vault — the
-            // vault-exit branch of computeVaultAwareStatusUpdate can never
-            // fire here, same as the single-lead PATCH route in that case.
-            ...(effectiveStatus
-              ? computeVaultAwareStatusUpdate(effectiveStatus, { isVaulted: false }, agentId)
-              : {}),
-          },
-        }),
-      ),
-    );
+    // A single updateMany, not one update() per id in a $transaction — every
+    // selected lead is moving to the exact same target stage/status, so
+    // there's nothing row-specific about the write itself (the vault-exit
+    // branch of computeVaultAwareStatusUpdate can never fire here either,
+    // same reasoning as the comment below), and a $transaction of one query
+    // per row reliably timed out or exceeded size limits once a selection
+    // ran into the thousands — "select all" on a large pipeline silently
+    // never completed.
+    if (leadIds.length > 0) {
+      await db.lead.updateMany({
+        where: { id: { in: leadIds } },
+        data: {
+          pipelineStageId: action.pipelineStageId,
+          // Every lead reaching Book of Business already has an
+          // assignedAgentId (see opportunities/route.ts's own comment on
+          // this), so it's never still sitting in the Vault — the
+          // vault-exit branch of computeVaultAwareStatusUpdate can never
+          // fire here, same as the single-lead PATCH route in that case.
+          ...(effectiveStatus
+            ? computeVaultAwareStatusUpdate(effectiveStatus, { isVaulted: false }, agentId)
+            : {}),
+        },
+      });
+    }
 
     if (effectiveStatus && shouldLogContact(effectiveStatus)) {
       await db.contactLogEntry.createMany({
@@ -225,23 +235,44 @@ async function handlePolicyAction(agentId: string, ids: string[], action: BulkAc
       select: { id: true, status: true, issuedAt: true, pipelineStageId: true },
     });
 
-    await db.$transaction(
-      policies.map((policy) =>
-        db.policy.update({
-          where: { id: policy.id },
-          data: {
-            pipelineStageId: action.pipelineStageId,
-            ...(effectiveStatus
-              ? {
-                  status: effectiveStatus,
-                  issuedAt:
-                    effectiveStatus === "ISSUED" ? (policy.issuedAt ?? new Date()) : policy.issuedAt,
-                }
-              : {}),
-          },
-        }),
-      ),
-    );
+    // Batched updateMany calls, not one update() per policy in a
+    // $transaction — same reasoning as the Lead branch above (a large
+    // selection reliably timed out). issuedAt is the one field that isn't
+    // identical for every row (it only needs setting on policies that
+    // don't already have one), so those two groups still need separate
+    // calls — the shared `now` keeps every policy in that second group
+    // timestamped the same, which is fine for a bulk move.
+    if (policies.length > 0) {
+      if (!effectiveStatus) {
+        await db.policy.updateMany({
+          where: { id: { in: policies.map((p) => p.id) } },
+          data: { pipelineStageId: action.pipelineStageId },
+        });
+      } else if (effectiveStatus !== "ISSUED") {
+        await db.policy.updateMany({
+          where: { id: { in: policies.map((p) => p.id) } },
+          data: { pipelineStageId: action.pipelineStageId, status: effectiveStatus },
+        });
+      } else {
+        const alreadyIssued = policies.filter((p) => p.issuedAt).map((p) => p.id);
+        const needsIssuedAt = policies.filter((p) => !p.issuedAt).map((p) => p.id);
+        const now = new Date();
+        await Promise.all([
+          alreadyIssued.length > 0
+            ? db.policy.updateMany({
+                where: { id: { in: alreadyIssued } },
+                data: { pipelineStageId: action.pipelineStageId, status: effectiveStatus },
+              })
+            : null,
+          needsIssuedAt.length > 0
+            ? db.policy.updateMany({
+                where: { id: { in: needsIssuedAt } },
+                data: { pipelineStageId: action.pipelineStageId, status: effectiveStatus, issuedAt: now },
+              })
+            : null,
+        ]);
+      }
+    }
 
     const changed = effectiveStatus ? policies.filter((p) => p.status !== effectiveStatus) : [];
     if (changed.length > 0 && effectiveStatus) {
