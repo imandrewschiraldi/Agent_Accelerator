@@ -104,7 +104,10 @@ export function PersonalDashboardClient() {
       {loadError ? (
         <p className="text-sm text-red-light">{loadError}</p>
       ) : !overview ? (
-        <Skeleton rows={4} rowHeight={96} />
+        <div className="space-y-5">
+          <Skeleton rows={1} rowHeight={220} className="max-w-[680px]" />
+          <Skeleton rows={8} rowHeight={92} cols={4} />
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-stretch gap-5">

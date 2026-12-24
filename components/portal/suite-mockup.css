@@ -175,11 +175,14 @@
     align-items: center;
     /* gap/padding/border-radius match Home's own nav item exactly
        (gap-3, px-3 py-2, rounded-xl) — see Sidebar.tsx's non-suiteMock
-       branch. */
+       branch. Same for text color: --muted (not --sm-text-dim, which is
+       noticeably brighter/whiter) so an inactive nav item reads the same
+       gray as Home's own sidebar instead of standing out as the one
+       lighter row in an otherwise-matched sidebar. */
     gap: 12px;
     padding: 8px 12px;
     border-radius: 12px;
-    color: var(--sm-text-dim);
+    color: var(--muted);
     text-decoration: none;
     font-family: var(--sm-font-condensed);
     font-size: 13px;

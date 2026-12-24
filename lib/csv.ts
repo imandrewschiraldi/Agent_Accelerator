@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import { db } from "@/lib/db";
 import { resolveStateCode } from "@/lib/usStates";
 import { generateUniqueLeadNumbers } from "@/lib/leadNumber";
+import { stageIdForSystemKey } from "@/lib/pipelineSync";
 import type { LeadType } from "@/lib/leadType";
 
 export type ParsedLeadRow = {
@@ -435,6 +436,13 @@ export async function importLeadsFromCsv(
   const isVault = destination === "vault";
   const isSelf = destination === "self" && !!assignToAgentId;
   const now = new Date();
+  // Every other lead-creation path (the manual single-add route) sets this
+  // to the "New" stage so the lead shows up on the Book of Business/Vault
+  // board right away — createMany skipped it entirely, which left every
+  // imported lead with a null pipelineStageId: still counted everywhere
+  // that queries Lead directly, but invisible on any Kanban board, whose
+  // columns only ever group by this field (see BookOfBusinessPanel.tsx).
+  const newLeadStageId = await stageIdForSystemKey("LEAD", "NEW");
 
   for (let i = 0; i < uniqueRows.length; i += IMPORT_BATCH_SIZE) {
     const chunk = uniqueRows.slice(i, i + IMPORT_BATCH_SIZE);
@@ -449,6 +457,7 @@ export async function importLeadsFromCsv(
         state: row.state,
         leadType: leadType ?? undefined,
         leadTypeOptionId: leadTypeOptionId ?? undefined,
+        pipelineStageId: newLeadStageId,
         isVaulted: isVault,
         vaultOrigin: isVault,
         sourceImportId: importRecord.id,

@@ -106,7 +106,7 @@ export function AgencyDashboardClient() {
       {loadError ? (
         <p className="text-sm text-red-light">{loadError}</p>
       ) : !overview ? (
-        <Skeleton rows={4} rowHeight={96} />
+        <Skeleton rows={8} rowHeight={92} cols={4} />
       ) : (
         <>
           <AgencyKpiGrid data={overview.kpis} />
