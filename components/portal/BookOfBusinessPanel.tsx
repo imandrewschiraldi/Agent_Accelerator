@@ -959,6 +959,12 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     Record<string, { LEAD: number; CLIENT: number }>
   >({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Set when the pipeline has more matching records than the server will
+  // return in one response (see LIST_CAP in opportunities/route.ts) — a
+  // book that's grown into the tens of thousands, so the board/list only
+  // shows the most recently updated slice rather than everything.
+  const [truncatedTotal, setTruncatedTotal] = useState<number | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<OpportunityPolicy | null>(
     null,
@@ -1055,13 +1061,20 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
     const lt = overrides?.leadType ?? leadType;
     const filters = overrides?.filters ?? filterGroup;
     setLoading(true);
+    setLoadError(null);
     const params = new URLSearchParams({ phase: p, leadType: lt });
     if (filters.conditions.length > 0) params.set("filters", JSON.stringify(filters));
     fetch(`/api/portal/opportunities?${params.toString()}`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject(res)))
       .then((data) => {
         if (p === "LEAD") setLeads(data.leads ?? []);
         else setPolicies(data.policies ?? []);
+        setTruncatedTotal(data.truncated ? data.total : null);
+      })
+      .catch(() => {
+        setLeads([]);
+        setPolicies([]);
+        setLoadError("Failed to load this pipeline — try again in a moment.");
       })
       .finally(() => setLoading(false));
   }
@@ -1664,6 +1677,14 @@ export function BookOfBusinessPanel({ isAgent }: { isAgent: boolean }) {
           </Link>
         </div>
       </div>
+
+      {loadError && <p className="text-sm text-red-light">{loadError}</p>}
+      {!loadError && truncatedTotal !== null && (
+        <p className="text-sm text-muted">
+          Showing the {items.length.toLocaleString()} most recently updated of {truncatedTotal.toLocaleString()} —
+          narrow with Filters or Search to find a specific one.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-5 border-b border-border/60">
         <button

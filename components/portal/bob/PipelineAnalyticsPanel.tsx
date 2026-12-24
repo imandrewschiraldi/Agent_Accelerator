@@ -13,6 +13,11 @@ type StageStat = { name: string; everReached: number; avgDaysInStage: number | n
 type LostReasonStat = { reason: string; count: number };
 type Analytics = {
   totalRecords: number;
+  // Every stat below is computed only over sampledCount records — the most
+  // recently created up to a cap (see SAMPLE_CAP in the route) — not the
+  // full totalRecords once a pipeline runs into the tens of thousands.
+  sampledCount: number;
+  sampled: boolean;
   stageStats: StageStat[];
   conversion: { terminalStageName: string | null; convertedCount: number; conversionRate: number };
   topLostReasons: LostReasonStat[];
@@ -80,6 +85,12 @@ export function PipelineAnalyticsPanel({
 
   return (
     <div className="space-y-4">
+      {data.sampled && (
+        <p className="text-sm text-muted">
+          Based on the {data.sampledCount.toLocaleString()} most recently created of{" "}
+          {data.totalRecords.toLocaleString()} records — narrow with Filters to analyze a specific slice.
+        </p>
+      )}
       <Card className="flex flex-wrap items-center gap-6">
         <div>
           <p className="font-condensed text-[11px] font-bold tracking-[0.1em] text-muted uppercase">
@@ -89,7 +100,7 @@ export function PipelineAnalyticsPanel({
             {data.conversion.conversionRate}%
           </p>
           <p className="text-xs text-muted">
-            {data.conversion.convertedCount} of {data.totalRecords} reached{" "}
+            {data.conversion.convertedCount} of {data.sampledCount} reached{" "}
             {data.conversion.terminalStageName ?? "the terminal stage"}
           </p>
         </div>

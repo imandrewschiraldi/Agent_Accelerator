@@ -13,6 +13,16 @@ import { PipelinePhase, Prisma } from "@prisma/client";
 
 const PHASES: PipelinePhase[] = ["LEAD", "CLIENT"];
 
+// A pipeline that's grown into the tens of thousands (a bulk-assigned or
+// bulk-imported book) made this fully unbounded findMany take minutes and
+// sometimes fail outright — nobody can usefully browse/drag that many
+// cards in one Kanban column anyway, so this caps it to the most recently
+// touched records and tells the client how many more exist (see
+// `truncated`/`total` below) instead of silently dropping the rest.
+const LIST_CAP = 2000;
+
+export const maxDuration = 300;
+
 export async function GET(req: NextRequest) {
   const guard = await requireAnyRole();
   if ("error" in guard) return guard.error;
@@ -80,20 +90,24 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ total });
     }
 
-    const leads = await db.lead.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        assignedAgent: { select: { name: true } },
-        pipelineStage: true,
-        leadTypeOption: { select: { label: true } },
-        // Card icon-row counts (tags/notes/open tasks) — GHL-style glance
-        // indicators on the opportunity card, cheap to aggregate since
-        // Prisma counts these without fetching the actual rows.
-        _count: { select: { notes: true, tasks: { where: { completed: false } } } },
-      },
-    });
-    return NextResponse.json({ phase, leads });
+    const [leads, total] = await Promise.all([
+      db.lead.findMany({
+        where,
+        orderBy: { updatedAt: "desc" },
+        take: LIST_CAP,
+        include: {
+          assignedAgent: { select: { name: true } },
+          pipelineStage: true,
+          leadTypeOption: { select: { label: true } },
+          // Card icon-row counts (tags/notes/open tasks) — GHL-style glance
+          // indicators on the opportunity card, cheap to aggregate since
+          // Prisma counts these without fetching the actual rows.
+          _count: { select: { notes: true, tasks: { where: { completed: false } } } },
+        },
+      }),
+      db.lead.count({ where }),
+    ]);
+    return NextResponse.json({ phase, leads, total, truncated: total > leads.length });
   }
 
   const baseWhere: Prisma.PolicyWhereInput = { leadType, agentId };
@@ -107,10 +121,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ total });
   }
 
-  const policies = await db.policy.findMany({
-    where,
-    orderBy: { updatedAt: "desc" },
-    include: { agent: { select: { name: true } }, pipelineStage: true },
-  });
-  return NextResponse.json({ phase, policies });
+  const [policies, total] = await Promise.all([
+    db.policy.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      take: LIST_CAP,
+      include: { agent: { select: { name: true } }, pipelineStage: true },
+    }),
+    db.policy.count({ where }),
+  ]);
+  return NextResponse.json({ phase, policies, total, truncated: total > policies.length });
 }
