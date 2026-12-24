@@ -13,6 +13,18 @@ import { Prisma } from "@prisma/client";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
+// Every stat here is reconstructed in JS from the raw record + history
+// rows, not a SQL aggregate — fine at normal volume, but a pipeline that's
+// grown into the tens of thousands (a bulk-assigned/imported book) made
+// both unbounded findManys below (and the history lookup's resulting
+// `id IN (...)` with tens of thousands of entries) take minutes or fail
+// outright. Caps the sample to the most recently created records and
+// reports the true total separately, so the numbers read as "based on the
+// most recent N of M" instead of silently timing out.
+const SAMPLE_CAP = 5000;
+
+export const maxDuration = 300;
+
 function mergeFilterWhere<W extends object>(base: W, extra: W | null): W {
   return extra ? ({ AND: [base, extra] } as unknown as W) : base;
 }
@@ -66,22 +78,35 @@ export async function GET(req: NextRequest) {
   });
   const stageNameById = new Map(stages.map((s) => [s.id, s.name]));
 
-  const records =
+  const leadWhere = mergeFilterWhere<Prisma.LeadWhereInput>(
+    { leadType, assignedAgentId: agentId },
+    leadFilterGroupToWhere(filterGroup as BobFilterGroup<BobLeadFilterField> | null),
+  );
+  const policyWhere = mergeFilterWhere<Prisma.PolicyWhereInput>(
+    { leadType, agentId },
+    policyFilterGroupToWhere(filterGroup as BobFilterGroup<BobPolicyFilterField> | null),
+  );
+
+  const [records, trueTotal] =
     phase === "LEAD"
-      ? await db.lead.findMany({
-          where: mergeFilterWhere<Prisma.LeadWhereInput>(
-            { leadType, assignedAgentId: agentId },
-            leadFilterGroupToWhere(filterGroup as BobFilterGroup<BobLeadFilterField> | null),
-          ),
-          select: { id: true, createdAt: true, pipelineStageId: true },
-        })
-      : await db.policy.findMany({
-          where: mergeFilterWhere<Prisma.PolicyWhereInput>(
-            { leadType, agentId },
-            policyFilterGroupToWhere(filterGroup as BobFilterGroup<BobPolicyFilterField> | null),
-          ),
-          select: { id: true, createdAt: true, pipelineStageId: true },
-        });
+      ? await Promise.all([
+          db.lead.findMany({
+            where: leadWhere,
+            orderBy: { createdAt: "desc" },
+            take: SAMPLE_CAP,
+            select: { id: true, createdAt: true, pipelineStageId: true },
+          }),
+          db.lead.count({ where: leadWhere }),
+        ])
+      : await Promise.all([
+          db.policy.findMany({
+            where: policyWhere,
+            orderBy: { createdAt: "desc" },
+            take: SAMPLE_CAP,
+            select: { id: true, createdAt: true, pipelineStageId: true },
+          }),
+          db.policy.count({ where: policyWhere }),
+        ]);
   const recordIds = records.map((r) => r.id);
 
   const history =
@@ -182,7 +207,13 @@ export async function GET(req: NextRequest) {
     .slice(0, 10);
 
   return NextResponse.json({
-    totalRecords: records.length,
+    totalRecords: trueTotal,
+    // Every stat above is computed only over the capped sample (`records`)
+    // — true at any volume, but worth calling out once the real total
+    // exceeds what was sampled, since the numbers are only representative
+    // of that slice rather than the whole pipeline at that point.
+    sampledCount: records.length,
+    sampled: trueTotal > records.length,
     stageStats,
     conversion: {
       terminalStageName: terminalStage?.name ?? null,

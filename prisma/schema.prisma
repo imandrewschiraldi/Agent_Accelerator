@@ -714,6 +714,11 @@ model Lead {
   // The default "All Contacts" view (no status filter) sorts by assignedAt —
   // the existing [assignedAgentId, status] index doesn't help that sort.
   @@index([assignedAgentId, assignedAt])
+  // Book of Business's own opportunities/pipeline-analytics routes filter on
+  // exactly {assignedAgentId, leadType} and (opportunities) sort on
+  // updatedAt — an agent whose book runs into the tens of thousands makes
+  // the planner's job much harder without this exact shape backing it.
+  @@index([assignedAgentId, leadType, updatedAt])
   @@map("leads")
 }
 

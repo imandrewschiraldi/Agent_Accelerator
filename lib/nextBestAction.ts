@@ -5,6 +5,15 @@ import { UNRESPONSIVE_TAG } from "@/lib/autoTagUnresponsiveLeads";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
+// A book that's grown into the tens of thousands (a bulk-assigned or
+// bulk-imported batch) made the unbounded lead fetch below — and the
+// resulting `leadId IN (...)` lookup it feeds, sized to match — take
+// minutes or fail outright with a 500 on every single Overview load, since
+// this runs on every page view, not just once. Oldest-created first, since
+// a genuinely stale lead is more likely to be an old one than a recent
+// one, and this only ever surfaces `limit` (default 8) items anyway.
+const STALE_CANDIDATE_CAP = 2000;
+
 export type NextBestActionKind = "taskOverdue" | "taskDueToday" | "followUpOverdue" | "annualReview" | "staleLead";
 
 export type NextBestActionItem = {
@@ -57,6 +66,8 @@ export async function computeNextBestActions(agentId: string, now: Date = new Da
     }),
     db.lead.findMany({
       where: { assignedAgentId: agentId, isArchived: false, isVaulted: false, NOT: { tags: { has: UNRESPONSIVE_TAG } } },
+      orderBy: { createdAt: "asc" },
+      take: STALE_CANDIDATE_CAP,
       select: {
         id: true,
         firstName: true,
