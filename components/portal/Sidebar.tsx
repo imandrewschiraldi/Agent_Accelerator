@@ -1548,15 +1548,11 @@ export function Sidebar({
               <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
             ) : (
               <Image
-                // Holiday-only swap through Jan 1 — see the scheduled revert
-                // task. Sized up from the normal wordmark's h-12 since the
-                // Santa hat eats into the file's own aspect ratio, which
-                // would otherwise render this noticeably narrower.
-                src="/tier1-logo-holiday.png"
+                src="/tier1-logo-transparent.png"
                 alt="Tier 1 Financial"
                 width={1560}
                 height={558}
-                className="h-16 w-auto"
+                className="h-12 w-auto"
                 priority
               />
             )}
@@ -1642,10 +1638,7 @@ export function Sidebar({
               <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
             ) : collapsed ? (
               <Image
-                // Holiday-only swap through Jan 1 — see the scheduled
-                // revert task. Same 950x1112 canvas/className as the
-                // normal mark, so no size adjustment is needed here.
-                src="/tier1-mark-collapsed-holiday.png"
+                src="/tier1-mark-collapsed.png"
                 alt="Tier 1 Financial"
                 width={950}
                 height={1112}
@@ -1654,15 +1647,11 @@ export function Sidebar({
               />
             ) : (
               <Image
-                // Holiday-only swap through Jan 1 — see the scheduled revert
-                // task. Sized up from the normal wordmark's h-12 since the
-                // Santa hat eats into the file's own aspect ratio, which
-                // would otherwise render this noticeably narrower.
-                src="/tier1-logo-holiday.png"
+                src="/tier1-logo-transparent.png"
                 alt="Tier 1 Financial"
                 width={1560}
                 height={558}
-                className="h-16 w-auto"
+                className="h-12 w-auto"
                 priority
               />
             )}

@@ -45,15 +45,11 @@ export function PageHeader({
           <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
         ) : (
           <Image
-            // Holiday-only swap through Jan 1 — see the scheduled revert
-            // task. Same reasoning as the normal logo (flattened onto black
-            // to match this bar's own bg-black, no transparency needed) and
-            // sized up to h-16 for the same reason as the Sidebar's version.
-            src="/tier1-logo-holiday.jpg"
+            src="/tier1-logo.jpg"
             alt="Tier 1 Financial"
             width={1560}
             height={558}
-            className="h-16 w-auto"
+            className="h-12 w-auto"
             priority
           />
         )}
