@@ -1548,11 +1548,11 @@ export function Sidebar({
               <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
             ) : (
               <Image
-                src="/tier1-logo-transparent.png"
+                src="/tier1-logo-home.png"
                 alt="Tier 1 Financial"
-                width={1560}
-                height={558}
-                className="h-12 w-auto"
+                width={411}
+                height={147}
+                className="h-14 w-auto"
                 priority
               />
             )}
@@ -1647,11 +1647,11 @@ export function Sidebar({
               />
             ) : (
               <Image
-                src="/tier1-logo-transparent.png"
+                src="/tier1-logo-home.png"
                 alt="Tier 1 Financial"
-                width={1560}
-                height={558}
-                className="h-12 w-auto"
+                width={411}
+                height={147}
+                className="h-14 w-auto"
                 priority
               />
             )}
