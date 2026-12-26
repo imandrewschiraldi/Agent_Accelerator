@@ -9,12 +9,7 @@ import { optimizableImageUrl } from "@/lib/profileImage";
 /** Mobile-only top bar (hamburger + logo) shown in place of the desktop
  * sidebar's own logo, which the mobile drawer doesn't have room for. Desktop
  * is untouched — the sidebar keeps its logo exactly as before, and this
- * renders nothing at the lg breakpoint and up.
- *
- * Uses tier1-logo.jpg (the plain, uncut artwork on its own black backdrop)
- * rather than the transparent cutout — this bar's background is a fixed
- * `bg-black`, an exact match for the jpg's own backdrop, so there's no
- * reason to pay for the cutout's rough/noisy matted edges here. */
+ * renders nothing at the lg breakpoint and up. */
 export function PageHeader({
   onOpenMenu,
   logoUrl = null,
@@ -45,11 +40,11 @@ export function PageHeader({
           <img src={customLogoUrl} alt="" className="h-16 w-auto object-contain" />
         ) : (
           <Image
-            src="/tier1-logo.jpg"
+            src="/tier1-logo-home.png"
             alt="Tier 1 Financial"
-            width={1560}
-            height={558}
-            className="h-12 w-auto"
+            width={411}
+            height={147}
+            className="h-14 w-auto"
             priority
           />
         )}
