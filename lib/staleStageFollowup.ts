@@ -8,6 +8,19 @@ export const STALE_STAGE_DAYS = 7;
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
+// Keeps each `leadId IN (...)` query's parameter list under the database's
+// bound-parameter limit — the same P2029 this app has already hit at scale
+// in /api/portal/pipeline-analytics and lib/nextBestAction.ts. Those are
+// user-facing lists, so they cap-and-truncate; this cron job has to account
+// for every lead's book regardless of size, so it chunks and merges instead.
+const ID_CHUNK_SIZE = 2000;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
+  return chunks;
+}
+
 /** One of this app's 3 specific hardcoded automations (no generic workflow
  *  engine — see the gap-analysis this was scoped from): a Lead that's been
  *  sitting in the same stage for STALE_STAGE_DAYS+ with no move gets a
@@ -40,17 +53,28 @@ export async function createStaleStageFollowupTasks(now: Date = new Date()) {
   if (leads.length === 0) return { checked: 0, created: 0 };
 
   const leadIds = leads.map((l) => l.id);
-  const [lastMoves, openAutoTasks] = await Promise.all([
-    db.pipelineStageHistory.findMany({
-      where: { leadId: { in: leadIds } },
-      orderBy: { createdAt: "desc" },
-      select: { leadId: true, createdAt: true },
-    }),
-    db.leadTask.findMany({
-      where: { leadId: { in: leadIds }, completed: false, createdById: null },
-      select: { leadId: true },
-    }),
+  const idChunks = chunk(leadIds, ID_CHUNK_SIZE);
+  const [lastMoveChunks, openAutoTaskChunks] = await Promise.all([
+    Promise.all(
+      idChunks.map((ids) =>
+        db.pipelineStageHistory.findMany({
+          where: { leadId: { in: ids } },
+          orderBy: { createdAt: "desc" },
+          select: { leadId: true, createdAt: true },
+        }),
+      ),
+    ),
+    Promise.all(
+      idChunks.map((ids) =>
+        db.leadTask.findMany({
+          where: { leadId: { in: ids }, completed: false, createdById: null },
+          select: { leadId: true },
+        }),
+      ),
+    ),
   ]);
+  const lastMoves = lastMoveChunks.flat();
+  const openAutoTasks = openAutoTaskChunks.flat();
 
   // First occurrence per leadId wins — lastMoves is ordered newest first.
   const lastMoveByLead = new Map<string, Date>();
