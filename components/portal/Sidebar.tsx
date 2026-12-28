@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -544,18 +544,22 @@ export const SOCIALS_NAV_ITEMS: NavItem[] = [
   },
 ];
 
-// "/admin/leads" is a strict prefix of "/admin/leads/vault", so a plain
-// startsWith() would light up both nav items whenever Vault is the active
-// page. Leads is active for itself and its all/import/assign children, but
-// never for /vault.
-function isItemActive(pathname: string, href: string) {
-  if (href === "/admin/leads") {
-    return (
-      pathname === href ||
-      (pathname.startsWith(`${href}/`) && !pathname.startsWith(`${href}/vault`))
-    );
+// Picks the single nav item whose href best matches the current pathname,
+// rather than testing each item in isolation — a plain per-item
+// `pathname.startsWith(href)` would mark BOTH a suite's root item (e.g.
+// Socials' "/socials" Dashboard) and the specific sub-page actually being
+// viewed (e.g. "/socials/clips") as active, since every sibling page lives
+// under the root's own path. Matching on exact equality or a `/`-bounded
+// prefix, then taking the longest (most specific) match, naturally picks
+// only the one real match — including nested cases like "/admin/leads" vs.
+// its own "/admin/leads/vault" sibling, with no per-pair special-casing.
+function pickActiveHref(pathname: string, items: { href: string }[]): string | undefined {
+  let best: string | undefined;
+  for (const { href } of items) {
+    const matches = pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (!best || href.length > best.length)) best = href;
   }
-  return pathname.startsWith(href);
+  return best;
 }
 
 export type SidebarProfile = {
@@ -1269,8 +1273,9 @@ function NavLinks({
   // flat list with an occasional divider/header floated above it.
   suiteMock?: boolean;
 }) {
+  const activeHref = useMemo(() => pickActiveHref(pathname, items), [pathname, items]);
   function leafFor(item: NavItem) {
-    const active = isItemActive(pathname, item.href);
+    const active = item.href === activeHref;
     const showDot = Boolean(item.href === "/chat" && chatUnread && !active);
     const badgeCount = item.href === "/outbound/inbox" && !active ? outboundInboxUnreadCount : undefined;
     const locked = item.section === "outbound" && item.href !== "/outbound/overview" && role !== "ADMIN";
